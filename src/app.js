@@ -220,12 +220,17 @@
 
   function netCard() {
     if (!Net.online) return '';
+    const isHost = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
     const addrs = (Net.info.addresses || []).map((a) => `<li><code>${esc(location.protocol + '//' + a.ip + ':' + location.port + '/')}</code> <small>${esc(a.name || '')}</small></li>`).join('');
     return `
       <section class="card net">
         <h2>🌐 Sala na rede</h2>
-        <p class="muted small">Quem estiver na mesma rede (Wi-Fi, cabo ou Radmin VPN) abre um destes endereços e entra na mesma partida:</p>
-        <ul class="addr">${addrs || '<li class="muted">(nenhum endereço de rede encontrado)</li>'}</ul>
+        ${isHost ? `
+          <p class="muted small">Para os amigos entrarem sem digitar nada, mande o convite para eles (WhatsApp, Discord…). Eles dão dois cliques e o jogo abre. Precisa estar na mesma rede: mesmo Wi-Fi ou mesma rede no Radmin VPN.</p>
+          <a class="btn" href="api/convite" download="Entrar no jogo.bat">⬇️ Baixar convite (Entrar no jogo.bat)</a>` : ''}
+        <details class="help"><summary>Endereços da sala</summary>
+          <ul class="addr">${addrs || '<li class="muted">(nenhum endereço de rede encontrado)</li>'}</ul>
+        </details>
         ${meFields()}
       </section>`;
   }

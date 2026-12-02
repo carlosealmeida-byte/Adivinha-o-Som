@@ -1,5 +1,10 @@
 # Versões
 
+## v1.1.1
+- **Ninguém precisa digitar IP.** O `Jogar.bat` libera a rede sozinho na primeira vez (um pedido de administrador) e cria o arquivo **"Entrar no jogo (mande para os amigos).bat"**. Os amigos dão dois cliques nele e o jogo abre no navegador.
+- **`Entrar.bat`** para quem baixou o jogo inteiro: procura o jogo na rede (Wi-Fi ou Radmin VPN) e abre sozinho.
+- O convite também pode ser baixado pelo próprio jogo, no computador de quem hospeda.
+
 ## v1.1.0
 - **Jogar em rede (Wi-Fi, cabo ou Radmin VPN):** `Jogar.bat` abre o jogo no navegador e libera a sala para os amigos. Todo mundo vê o mesmo placar, e a música toca em cada aparelho ao mesmo tempo (ou só no da caixinha).
 - **Offline:** pasta `musicas/` (ex.: `musicas/Funk/Anitta/Envolver.mp3`) ou escolher uma pasta no navegador.

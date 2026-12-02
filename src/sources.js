@@ -67,6 +67,25 @@
     },
   };
 
+  // ----- Álbuns (batalha de capas) -----
+  function albumKey(title) { return title.replace(/\s*[([].*?[)\]]/g, '').toLowerCase().trim(); }
+  Deezer.artistAlbums = async function (name) {
+    const found = await Deezer.searchArtist(name);
+    if (!found.length) return [];
+    const a = found[0];
+    const d = await jsonp(`https://api.deezer.com/artist/${a.id}/albums?limit=100`);
+    const seen = new Set();
+    return (d.data || [])
+      .filter((x) => x.record_type === 'album' || x.record_type === 'ep')
+      .filter((x) => { const k = albumKey(x.title); if (seen.has(k)) return false; seen.add(k); return true; })
+      .map((x) => ({ id: 'dz:' + x.id, dzId: x.id, source: 'deezer', title: x.title, artist: a.name, cover: x.cover_big || x.cover_medium || x.cover, year: (x.release_date || '').slice(0, 4) }));
+  };
+  Deezer.albumTopTrack = async function (dzId) {
+    const d = await jsonp(`https://api.deezer.com/album/${dzId}/tracks?limit=100`);
+    const ts = (d.data || []).filter((t) => t.preview).sort((a, b) => (b.rank || 0) - (a.rank || 0));
+    return ts[0] ? { key: 'dz:' + ts[0].id, source: 'deezer', title: ts[0].title_short || ts[0].title, url: ts[0].preview } : null;
+  };
+
   const YouTube = {
     id: 'youtube',
     label: 'YouTube (música inteira)',

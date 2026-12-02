@@ -4,6 +4,7 @@
 Uso: python3 servidor.py [porta]
 Serve o jogo, a pasta "musicas" e a sala compartilhada para a rede local / VPN.
 """
+import base64
 import json
 import mimetypes
 import os
@@ -19,6 +20,8 @@ ROOT = os.path.dirname(os.path.abspath(__file__))
 MUSIC = os.path.join(ROOT, 'musicas')
 AUDIO_EXT = {'.mp3', '.m4a', '.aac', '.ogg', '.opus', '.wav', '.flac', '.webm'}
 CHUNK = 2 * 1024 * 1024
+DISCOVERY_PORT = 47811
+INVITE = 'Entrar no jogo (mande para os amigos).bat'
 
 state = {'ver': 0, 'data': 'null'}
 lock = threading.Lock()
@@ -104,6 +107,18 @@ class Handler(BaseHTTPRequestHandler):
                         files.append(os.path.relpath(os.path.join(base, name), MUSIC).replace(os.sep, '/'))
             return self.send_json(sorted(files))
 
+        if path == '/api/convite':
+            f = os.path.join(ROOT, INVITE)
+            if not os.path.isfile(f):
+                return self.send_error(404)
+            data = open(f, 'rb').read()
+            self.send_response(200)
+            self.send_header('Content-Type', 'application/octet-stream')
+            self.send_header('Content-Disposition', 'attachment; filename="Entrar no jogo.bat"')
+            self.send_header('Content-Length', str(len(data)))
+            self.end_headers()
+            self.wfile.write(data)
+            return
         if path in ('', '/'):
             path = '/index.html'
         full = os.path.realpath(os.path.join(ROOT, path.lstrip('/')))
@@ -161,14 +176,48 @@ class Handler(BaseHTTPRequestHandler):
                 pass
 
 
+def discovery_responder(port):
+    """Responde ao Entrar.bat, que procura o jogo na rede sem precisar de IP."""
+    sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+    try:
+        sock.bind(('', DISCOVERY_PORT))
+    except OSError:
+        return
+    while True:
+        data, addr = sock.recvfrom(256)
+        if data == b'ADIVINHA-O-SOM?':
+            sock.sendto(('ADIVINHA-O-SOM:%d' % port).encode(), addr)
+
+
+def write_invite(port):
+    """Cria um .bat para Windows com o endereço deste computador já dentro."""
+    try:
+        ips = [a['ip'] for a in lan_addresses()]
+        ips.sort(key=lambda ip: not ip.startswith('26.'))  # Radmin VPN primeiro
+        hosts = ','.join("'http://%s:%d/'" % (ip, port) for ip in ips)
+        with open(os.path.join(ROOT, 'entrar.ps1'), encoding='utf-8') as f:
+            body = '\n'.join(f.read().splitlines()[1:])
+        script = '$Hosts = @(%s)\n%s' % (hosts, body)
+        enc = base64.b64encode(script.encode('utf-16-le')).decode()
+        bat = '@echo off\r\ntitle Adivinha o Som - entrar\r\npowershell -NoProfile -ExecutionPolicy Bypass -EncodedCommand %s\r\n' % enc
+        with open(os.path.join(ROOT, INVITE), 'w', newline='') as f:
+            f.write(bat)
+    except OSError:
+        pass
+
+
 def main():
     nums = [a for a in sys.argv[1:] if a.isdigit()]
     port = int(nums[0]) if nums else 8080
     os.makedirs(MUSIC, exist_ok=True)
     httpd = ThreadingHTTPServer(('0.0.0.0', port), Handler)
+    threading.Thread(target=discovery_responder, args=(port,), daemon=True).start()
+    write_invite(port)
     print('\n  ADIVINHA O SOM  v' + version())
     print('  Neste computador:  http://localhost:%d/' % port)
-    print('  Para os amigos (mesma rede ou VPN):')
+    print('  Amigos no Windows: mande o arquivo "%s" (nesta pasta).' % INVITE)
+    print('  Ou eles abrem um destes endereços (mesma rede ou VPN):')
     for a in lan_addresses():
         print('     http://%s:%d/' % (a['ip'], port))
     print('  Musicas offline: coloque na pasta ' + MUSIC)

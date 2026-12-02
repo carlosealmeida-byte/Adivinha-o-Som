@@ -58,9 +58,38 @@
     return URL.createObjectURL(new Blob([buf], { type: 'audio/wav' }));
   }
 
+  const ADJ = ['Azul', 'Elétrico', 'Perdido', 'de Ouro', 'Noturno', 'Selvagem', 'Infinito', 'Quieto', 'Dourado', 'Distante', 'Veloz', 'Secreto'];
+  const NOUN = ['Céu', 'Asfalto', 'Verão', 'Satélite', 'Bairro', 'Oceano', 'Deserto', 'Labirinto', 'Planeta', 'Viaduto', 'Jardim', 'Motor'];
+  const BANDS = ['Os Ruídos', 'MC Demo', 'Lua Ácida', 'Trem Fantasma', 'Duo Sintético', 'Banda Exemplo', 'Rimas Falsas', 'Coral Binário'];
+  function cover(i, title) {
+    const c = document.createElement('canvas');
+    c.width = c.height = 240;
+    const g = c.getContext('2d');
+    const h1 = (i * 47) % 360, h2 = (h1 + 60 + (i * 13) % 120) % 360;
+    const grd = g.createLinearGradient(0, 0, 240, 240);
+    grd.addColorStop(0, `hsl(${h1},70%,45%)`); grd.addColorStop(1, `hsl(${h2},70%,25%)`);
+    g.fillStyle = grd; g.fillRect(0, 0, 240, 240);
+    g.globalAlpha = 0.35; g.fillStyle = '#fff';
+    for (let k = 0; k < 3; k++) { g.beginPath(); g.arc(40 + ((i * 37 + k * 71) % 160), 40 + ((i * 53 + k * 29) % 160), 20 + ((i + k) * 17) % 60, 0, Math.PI * 2); g.fill(); }
+    g.globalAlpha = 1; g.fillStyle = '#fff'; g.font = 'bold 22px system-ui, sans-serif'; g.textAlign = 'center';
+    g.fillText(title.length > 18 ? title.slice(0, 17) + '…' : title, 120, 215);
+    return c.toDataURL('image/jpeg', 0.7);
+  }
+
   const cache = {};
   Sources.demo = {
     id: 'demo',
+    albums(n) {
+      return Array.from({ length: Math.min(n, 64) }, (_, i) => {
+        const title = NOUN[i % NOUN.length] + ' ' + ADJ[(i * 5 + Math.floor(i / NOUN.length)) % ADJ.length];
+        return { id: 'demoalb:' + i, source: 'demo', title, artist: BANDS[i % BANDS.length], cover: cover(i, title), song: i % SONGS.length, year: String(1990 + (i * 7) % 35) };
+      });
+    },
+    albumTopTrack(album) {
+      const i = album.song;
+      if (!cache[i]) cache[i] = synth(SONGS[i], i + 1);
+      return { key: 'demo:' + i, source: 'demo', title: SONGS[i].title, url: cache[i] };
+    },
     async getTracks(player) {
       return SONGS.map((s, i) => {
         if (!cache[i]) cache[i] = synth(s, i + 1);

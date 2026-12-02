@@ -30,11 +30,13 @@ Nenhuma fonte pública de música informa "em que segundo a voz entra" ou "onde 
 ## Jogar no computador, em rede (Radmin VPN / Wi-Fi) ou offline
 
 1. Baixe o `.zip` da última versão em **Releases** (ou *Code → Download ZIP*) e extraia.
-2. Dê dois cliques em **`Jogar.bat`**. Ele abre o jogo no navegador e mostra os endereços para os amigos.
-3. **Na primeira vez**, rode **`Liberar-rede.bat`** (pede administrador) para liberar a porta no Windows. Sem isso só o seu computador abre o jogo.
-4. Os amigos na mesma rede (mesmo Wi-Fi ou mesma rede no **Radmin VPN**) abrem o endereço que aparece, por exemplo `http://26.123.45.67:8080/` (no Radmin o IP começa com `26.`).
+2. Dê dois cliques em **`Jogar.bat`**. Na primeira vez o Windows pede permissão de administrador (é para liberar o jogo na rede). O jogo abre no navegador.
+3. Na pasta do jogo aparece o arquivo **"Entrar no jogo (mande para os amigos).bat"**. Mande para os amigos (WhatsApp, Discord…). Eles dão dois cliques e o jogo abre, **sem digitar IP**. Precisa estar na mesma rede: mesmo Wi-Fi ou mesma rede no **Radmin VPN**.
+4. Quem baixou o jogo inteiro também pode usar o **`Entrar.bat`**, que procura o jogo na rede sozinho.
 5. Em cada aparelho, em *Este aparelho é de*, escolha o seu nome. Assim quem é DJ vê as músicas e quem adivinha não vê.
 6. **Som:** todo mundo na mesma sala? Deixe o som ligado só no aparelho da caixinha. Cada um na sua casa? Deixe ligado em todos, e a música toca sincronizada em cada um.
+
+Se o Windows mostrar "O Windows protegeu o computador" ao abrir um `.bat`, clique em *Mais informações → Executar assim mesmo*.
 
 **Offline:** coloque suas músicas na pasta `musicas` ao lado do `Jogar.bat`, assim:
 

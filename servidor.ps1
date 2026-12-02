@@ -127,6 +127,12 @@ function Handle($ctx) {
     Send-Text $ctx ('{"ver":' + $script:StateVer + ',"now":' + (NowMs) + ',"data":' + $script:StateData + '}'); return
   }
   if ($path -eq '/api/musicas') { Send-Text $ctx (Get-MusicList); return }
+  if ($path -eq '/api/convite') {
+    $f = Join-Path $Root $inviteName
+    if (-not [IO.File]::Exists($f)) { Send-Text $ctx 'sem convite' 'text/plain' 404; return }
+    $ctx.Response.Headers['Content-Disposition'] = 'attachment; filename="Entrar no jogo.bat"'
+    Send-Bytes $ctx ([IO.File]::ReadAllBytes($f)) 'application/octet-stream'; return
+  }
 
   if ($path -eq '/' -or $path -eq '') { $path = '/index.html' }
   $full = [IO.Path]::GetFullPath((Join-Path $Root ($path.TrimStart('/').Replace('/', '\'))))
@@ -153,6 +159,38 @@ for ($p = $Port; $p -lt $Port + 10; $p++) {
 }
 if (-not $listener) { Write-Host 'Nao consegui abrir o servidor (portas 8080-8089 ocupadas?).' -ForegroundColor Red; exit 1 }
 
+# Responde quem procura o jogo na rede (Entrar.bat), para ninguem precisar digitar IP
+$udpJob = $null
+if ($lanOk) {
+  $udpJob = Start-Job -ArgumentList $Port -ScriptBlock {
+    param($p)
+    $u = New-Object System.Net.Sockets.UdpClient(47811)
+    while ($true) {
+      $ep = New-Object System.Net.IPEndPoint([System.Net.IPAddress]::Any, 0)
+      $d = $u.Receive([ref]$ep)
+      if ([Text.Encoding]::ASCII.GetString($d) -eq 'ADIVINHA-O-SOM?') {
+        $r = [Text.Encoding]::ASCII.GetBytes("ADIVINHA-O-SOM:$p")
+        [void]$u.Send($r, $r.Length, $ep)
+      }
+    }
+  }
+}
+
+# Cria um .bat com o endereco deste computador ja dentro, para mandar aos amigos
+$inviteName = 'Entrar no jogo (mande para os amigos).bat'
+if ($lanOk) {
+  try {
+    $addrs = @(Get-LanAddresses)
+    $ordered = @($addrs | Where-Object { $_.name -match 'Radmin' -or $_.ip.StartsWith('26.') }) + @($addrs | Where-Object { -not ($_.name -match 'Radmin' -or $_.ip.StartsWith('26.')) })
+    $list = ($ordered | ForEach-Object { "'http://" + $_.ip + ":" + $Port + "/'" }) -join ','
+    $body = (Get-Content (Join-Path $Root 'entrar.ps1') | Select-Object -Skip 1) -join "`n"
+    $script = '$Hosts = @(' + $list + ")`n" + $body
+    $enc = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($script))
+    $bat = "@echo off`r`ntitle Adivinha o Som - entrar`r`npowershell -NoProfile -ExecutionPolicy Bypass -EncodedCommand $enc`r`n"
+    [IO.File]::WriteAllText((Join-Path $Root $inviteName), $bat, [Text.Encoding]::ASCII)
+  } catch {}
+}
+
 Write-Host ''
 Write-Host "  ADIVINHA O SOM  v$Version" -ForegroundColor Magenta
 Write-Host '  ------------------------------------------------'
@@ -163,10 +201,15 @@ if ($lanOk) {
     $color = 'Gray'; if ($a.name -match 'Radmin') { $color = 'Yellow' }
     Write-Host ("     http://{0}:{1}/   ({2})" -f $a.ip, $Port, $a.name) -ForegroundColor $color
   }
+  Write-Host ''
+  Write-Host '  AMIGOS: mande para eles o arquivo' -ForegroundColor Cyan
+  Write-Host "     $inviteName" -ForegroundColor Cyan
+  Write-Host '  (esta nesta pasta). Eles so dao dois cliques e o jogo abre.'
+  Write-Host '  Quem baixou o jogo inteiro pode usar o Entrar.bat, que acha o jogo sozinho.'
   Write-Host '  Se o Windows perguntar sobre o firewall, clique em Permitir.'
 } else {
   Write-Host '  So este computador consegue abrir. Para liberar para os amigos,' -ForegroundColor Yellow
-  Write-Host '  feche esta janela e rode "Liberar-rede.bat" uma vez (pede administrador).' -ForegroundColor Yellow
+  Write-Host '  feche esta janela, abra o Jogar.bat de novo e aceite o pedido de administrador.' -ForegroundColor Yellow
 }
 Write-Host "  Musicas offline: coloque na pasta  $MusicDir"
 Write-Host '  Para desligar, feche esta janela.'
@@ -174,6 +217,9 @@ Write-Host ''
 
 if (-not $NoBrowser) { Start-Process "http://localhost:$Port/" }
 
+if ($lanOk) { Start-Process explorer.exe -ArgumentList ('/select,"' + (Join-Path $Root $inviteName) + '"') }
+
+try {
 while ($listener.IsListening) {
   try {
     $ctx = $listener.GetContext()
@@ -184,4 +230,7 @@ while ($listener.IsListening) {
   } catch {
     if (-not $listener.IsListening) { break }
   }
+}
+} finally {
+  if ($udpJob) { Stop-Job $udpJob -ErrorAction SilentlyContinue; Remove-Job $udpJob -Force -ErrorAction SilentlyContinue }
 }
