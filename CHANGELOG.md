@@ -1,5 +1,12 @@
 # Versões
 
+## v1.8.0
+
+- Batalha de capas: escolha entre só álbuns (e EPs), só singles, ou os dois misturados. O jogo confere o número de faixas de cada lançamento no Deezer, porque às vezes um single vem marcado como álbum. Cada capa mostra se é Álbum, EP ou Single.
+- Não entram mais lançamentos de outros artistas em que o artista só participa (ex.: um single do MC IG com participação do Borges aparecia como se fosse do Borges, com a capa errada).
+- Busca mais justa: pega um lançamento de cada artista por vez, até completar o tamanho escolhido, em vez de lotar de um artista só.
+- Mensagem mais clara quando não dá para completar o chaveamento (ele usa 4, 8, 16, 32, 64, 128 ou 256).
+
 ## v1.7.0
 
 - Atualização automática: ao abrir o Jogar.bat, o jogo confere a última versão no GitHub e, se tiver uma nova, baixa e troca os arquivos sozinho. A pasta de músicas e as configurações continuam. Sem internet, abre a versão que já está na pasta.

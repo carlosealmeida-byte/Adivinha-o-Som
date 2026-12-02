@@ -134,11 +134,10 @@
         let r;
         try { r = await Api.api(url); } catch (e) { if (page) break; r = await Api.api(`/artists/${a.id}/albums?include_groups=album&limit=10`); }
         (r.items || []).forEach((x) => {
-          if (x.album_type === 'single' && (x.total_tracks || 0) < 4) return; // só álbuns e EPs
           const k = x.name.replace(/\s*[([].*?[)\]]/g, '').toLowerCase().trim();
           if (seen.has(k)) return;
           seen.add(k);
-          out.push({ id: 'sp:' + x.id, spId: x.id, source: 'spotify', title: x.name, artist: a.name, cover: ((x.images || [])[0] || {}).url || '', year: (x.release_date || '').slice(0, 4) });
+          out.push({ id: 'sp:' + x.id, spId: x.id, source: 'spotify', title: x.name, artist: a.name, cover: ((x.images || [])[0] || {}).url || '', year: (x.release_date || '').slice(0, 4), kind: Sources.releaseKind(x.album_type, x.total_tracks || 0) });
         });
         url = r.next ? r.next.replace('https://api.spotify.com/v1', '') : null;
       }
