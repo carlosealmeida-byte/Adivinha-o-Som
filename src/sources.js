@@ -34,7 +34,7 @@
     async searchArtist(name) {
       const data = await jsonp('https://api.deezer.com/search/artist?limit=5&q=' + encodeURIComponent(name));
       if (data.error) throw new Error(data.error.message || 'Erro no Deezer.');
-      return (data.data || []).map((a) => ({ id: a.id, name: a.name, picture: a.picture_medium || a.picture }));
+      return (data.data || []).map((a) => ({ id: a.id, name: a.name, picture: a.picture_medium || a.picture, pictureXl: a.picture_xl || a.picture_big || a.picture_medium }));
     },
     async getTracks(player) {
       let artistId = player.artistId;
@@ -56,6 +56,7 @@
           title: t.title_short || t.title,
           artist: (t.artist && t.artist.name) || artistName,
           cover: t.album && (t.album.cover_medium || t.album.cover),
+          coverBig: t.album && (t.album.cover_xl || t.album.cover_big),
           url: t.preview,
         }))
         .filter((t) => {
@@ -110,6 +111,7 @@
         title: decodeHtml(it.snippet.title),
         artist: decodeHtml(it.snippet.channelTitle),
         cover: it.snippet.thumbnails && (it.snippet.thumbnails.medium || it.snippet.thumbnails.default).url,
+        coverBig: `https://i.ytimg.com/vi/${it.id.videoId}/hqdefault.jpg`,
       }));
     },
     // Aceita links do tipo youtube.com/watch?v=, youtu.be/, music.youtube.com, shorts

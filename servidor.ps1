@@ -194,7 +194,7 @@ if ($lanOk) {
 Write-Host ''
 Write-Host "  ADIVINHA O SOM  v$Version" -ForegroundColor Magenta
 Write-Host '  ------------------------------------------------'
-Write-Host "  Neste computador:  http://localhost:$Port/" -ForegroundColor Green
+Write-Host "  Neste computador:  http://127.0.0.1:$Port/" -ForegroundColor Green
 if ($lanOk) {
   Write-Host '  Para os amigos (mesma rede, Wi-Fi ou Radmin VPN):'
   foreach ($a in (Get-LanAddresses)) {
@@ -215,7 +215,7 @@ Write-Host "  Musicas offline: coloque na pasta  $MusicDir"
 Write-Host '  Para desligar, feche esta janela.'
 Write-Host ''
 
-if (-not $NoBrowser) { Start-Process "http://localhost:$Port/" }
+if (-not $NoBrowser) { Start-Process "http://127.0.0.1:$Port/" }
 
 if ($lanOk) { Start-Process explorer.exe -ArgumentList ('/select,"' + (Join-Path $Root $inviteName) + '"') }
 

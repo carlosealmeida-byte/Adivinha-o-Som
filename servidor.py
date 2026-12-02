@@ -215,7 +215,7 @@ def main():
     threading.Thread(target=discovery_responder, args=(port,), daemon=True).start()
     write_invite(port)
     print('\n  ADIVINHA O SOM  v' + version())
-    print('  Neste computador:  http://localhost:%d/' % port)
+    print('  Neste computador:  http://127.0.0.1:%d/' % port)
     print('  Amigos no Windows: mande o arquivo "%s" (nesta pasta).' % INVITE)
     print('  Ou eles abrem um destes endereços (mesma rede ou VPN):')
     for a in lan_addresses():
@@ -223,7 +223,7 @@ def main():
     print('  Musicas offline: coloque na pasta ' + MUSIC)
     print('  Ctrl+C para desligar.\n')
     if '--sem-navegador' not in sys.argv:
-        threading.Timer(0.8, lambda: webbrowser.open('http://localhost:%d/' % port)).start()
+        threading.Timer(0.8, lambda: webbrowser.open('http://127.0.0.1:%d/' % port)).start()
     try:
         httpd.serve_forever()
     except KeyboardInterrupt:

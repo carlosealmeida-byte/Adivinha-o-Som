@@ -93,7 +93,8 @@
     async getTracks(player) {
       return SONGS.map((s, i) => {
         if (!cache[i]) cache[i] = synth(s, i + 1);
-        return { key: 'demo:' + i, source: 'demo', title: s.title, artist: player.artist + ' (demo)', url: cache[i], cover: '' };
+        const art = cover(i * 3 + 1, s.title);
+        return { key: 'demo:' + i, source: 'demo', title: s.title, artist: player.artist + ' (demo)', url: cache[i], cover: art, coverBig: art };
       });
     },
   };

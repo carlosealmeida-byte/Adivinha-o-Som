@@ -1,5 +1,12 @@
 # Versões
 
+## v1.5.0
+- **Spotify Premium (só no PC de quem hospeda):** conecte sua conta em Ajustes e as músicas tocam inteiras pelo Spotify, nos três modos de áudio e na batalha de capas (capas e música mais famosa do álbum vêm do Spotify). Precisa criar um app grátis no painel de desenvolvedor do Spotify; o passo a passo está em Ajustes. As regras de desenvolvedor do Spotify não permitem jogos, então ele pode desativar a chave do app.
+- **Capa do álbum:** sem som; a capa aparece pixelada e vai ficando nítida (sozinha ou no botão "Mais nítido").
+- **Foto do artista:** sem som; foto de um artista sorteado do gênero, pixelada. Adivinhe quem é.
+- **Videoclipe sem som:** o clipe do YouTube toca mudo e sem o título.
+- O `Jogar.bat` agora abre `http://127.0.0.1:8080/` (o endereço que o Spotify exige).
+
 ## v1.4.0
 - **Visual novo, minimalista:** fundo neutro, uma cor de destaque, linhas finas no lugar de caixas e gradientes, sem emojis decorativos. Segue o tema claro/escuro do aparelho.
 - "Configurações" virou "Ajustes".
