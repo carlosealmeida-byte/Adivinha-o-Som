@@ -1,5 +1,14 @@
 # Versões
 
+## v1.12.0
+
+- **Visual novo**: escuro por padrão, com fundo quase preto, um verde-limão de destaque e títulos com fonte própria. O tema claro continua no botão do topo, e em Ajustes dá para deixar automático.
+- Menos caixas: as seções da tela viram blocos abertos separados por uma linha, e só as opções que você toca têm moldura.
+- Cantos menores em tudo (botões, campos, cartões) e sem sombras.
+- Barra do topo reta, de ponta a ponta, e abas (Adivinhar, Batalha, Infinito, Personagens) com sublinhado.
+- Ícones desenhados no lugar de emojis e símbolos: cadeado dos itens bloqueados, tocar, parar, voltar, subir, descer, remover, sortear e baixar convite.
+- Corrigido: no celular, os gêneros do modo Infinito deixavam a tela andar para o lado.
+
 ## v1.11.0
 
 - **Quatro jeitos de jogar**, escolhidos no começo da tela por quem hospeda:

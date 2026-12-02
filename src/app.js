@@ -19,12 +19,28 @@
   };
 
   // ---------- Tema claro / escuro ----------
+  // Ícones desenhados (no lugar de emojis e símbolos de texto)
+  const ICONS = {
+    play: '<path d="M8 5.5v13l10.5-6.5z" fill="currentColor" stroke="none"/>',
+    stop: '<rect x="6.5" y="6.5" width="11" height="11" rx="1.5" fill="currentColor" stroke="none"/>',
+    back: '<path d="M14.5 6 8.5 12l6 6"/>',
+    up: '<path d="m6 14.5 6-6 6 6"/>',
+    down: '<path d="m6 9.5 6 6 6-6"/>',
+    close: '<path d="M7 7l10 10M17 7 7 17"/>',
+    check: '<path d="m5.5 12.5 4 4 9-9"/>',
+    lock: '<rect x="5.5" y="10.5" width="13" height="9" rx="1.5"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/>',
+    reroll: '<path d="M19 12a7 7 0 1 1-2.05-4.95"/><path d="M19 5v4h-4"/>',
+    download: '<path d="M12 4.5v10M7.5 10.5 12 15l4.5-4.5M5 19.5h14"/>',
+    note: '<path d="M9.5 17.5V6l9-2v11.5"/><circle cx="7" cy="17.5" r="2.5"/><circle cx="16" cy="15.5" r="2.5"/>',
+  };
+  function icon(n) { return `<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[n] || ''}</svg>`; }
+
   const Theme = {
-    pref() { const t = store.get('ados.theme', 'auto'); return t === 'light' || t === 'dark' ? t : 'auto'; },
+    pref() { const t = store.get('ados.theme', 'dark'); return t === 'light' || t === 'auto' ? t : 'dark'; }, // escuro é o padrão desde a v1.12
     effective() { const p = Theme.pref(); return p !== 'auto' ? p : (window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'); },
     set(t) {
       store.set('ados.theme', t);
-      if (t === 'auto') delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = t;
+      document.documentElement.dataset.theme = t;
       Theme.paint();
     },
     toggle() { Theme.set(Theme.effective() === 'dark' ? 'light' : 'dark'); },
@@ -537,7 +553,7 @@
         <h2>Sala na rede</h2>
         ${host ? `
           <p class="muted small">Para os amigos entrarem sem digitar nada, mande o convite para eles (WhatsApp, Discord…). Eles dão dois cliques e o jogo abre. Precisa estar na mesma rede: mesmo Wi-Fi ou mesma rede no Radmin VPN.</p>
-          <a class="btn" href="api/convite" download="Entrar no jogo.bat">⬇️ Baixar convite (Entrar no jogo.bat)</a>` : ''}
+          <a class="btn" href="api/convite" download="Entrar no jogo.bat">${icon('download')} Baixar convite (Entrar no jogo.bat)</a>` : ''}
         <details class="help"><summary>Endereços da sala</summary>
           <ul class="addr">${addrs || '<li class="muted">(nenhum endereço de rede encontrado)</li>'}</ul>
         </details>
@@ -607,8 +623,8 @@
 
   function kindSwitch() {
     return `<div class="kind-switch" role="tablist">
-      <button class="${!ui.page && game.kind !== 'battle' ? 'on' : ''}" data-action="kind" data-kind="guess" role="tab">Adivinhar música</button>
-      <button class="${!ui.page && game.kind === 'battle' ? 'on' : ''}" data-action="kind" data-kind="battle" role="tab">Batalha de capas</button>
+      <button class="${!ui.page && game.kind !== 'battle' ? 'on' : ''}" data-action="kind" data-kind="guess" role="tab">Adivinhar</button>
+      <button class="${!ui.page && game.kind === 'battle' ? 'on' : ''}" data-action="kind" data-kind="battle" role="tab">Batalha</button>
       <button class="${ui.page === 'inf' ? 'on' : ''}" data-action="kind" data-kind="inf" role="tab">Infinito</button>
       <button class="${ui.page === 'chars' ? 'on' : ''}" data-action="kind" data-kind="chars" role="tab">Personagens</button>
     </div>`;
@@ -693,13 +709,13 @@
                 </div>
                 ${genreOnly() ? '' : `<div class="artist-line">
                   <input type="text" placeholder="${random ? 'Sorteie ou digite' : 'Artista escolhido'}" value="${esc(p.artist)}"  data-field="artist" data-i="${i}" maxlength="60" autocomplete="off" ${own ? '' : 'disabled'} ${localArtists.length ? 'list="artists-dl"' : ''}>
-                  ${random && own ? `<button class="mini dice" data-action="roll" data-i="${i}" aria-label="Sortear artista">↻</button>` : ''}
+                  ${random && own ? `<button class="mini dice" data-action="roll" data-i="${i}" aria-label="Sortear artista">${icon('reroll')}</button>` : ''}
                 </div>`}
               </div>
               <div class="row-btns" ${isHost() ? '' : 'hidden'}>
-                <button class="mini" data-action="up" data-i="${i}" aria-label="Subir" ${i === 0 ? 'disabled' : ''}>▲</button>
-                <button class="mini" data-action="down" data-i="${i}" aria-label="Descer" ${i === ps.length - 1 ? 'disabled' : ''}>▼</button>
-                <button class="mini danger" data-action="remove" data-i="${i}" aria-label="Remover" ${ps.length <= 1 ? 'disabled' : ''}>✕</button>
+                <button class="mini" data-action="up" data-i="${i}" aria-label="Subir" ${i === 0 ? 'disabled' : ''}>${icon('up')}</button>
+                <button class="mini" data-action="down" data-i="${i}" aria-label="Descer" ${i === ps.length - 1 ? 'disabled' : ''}>${icon('down')}</button>
+                <button class="mini danger" data-action="remove" data-i="${i}" aria-label="Remover" ${ps.length <= 1 ? 'disabled' : ''}>${icon('close')}</button>
               </div>
             </div>`; }).join('')}
         </div>
@@ -814,7 +830,7 @@
         ui.loading = true;
         loadTracks().then((ts) => { ui.tracks = ts; ui.tracksTurn = game.turn; ui.filter = ''; }, (e) => { ui.error = e.message || String(e); }).then(() => { ui.loading = false; render(); });
       }
-      return ui.error ? `<section class="card"><p class="error">${esc(ui.error)}</p><button class="btn" data-action="back-turn">← Voltar</button></section>` : waitingCard('Buscando as músicas…');
+      return ui.error ? `<section class="card"><p class="error">${esc(ui.error)}</p><button class="btn" data-action="back-turn">${icon('back')} Voltar</button></section>` : waitingCard('Buscando as músicas…');
     }
     const g = guesser();
     const tracks = ui.tracks || [];
@@ -823,7 +839,7 @@
     return `
       <section class="card">
         <div class="head-row">
-          <button class="btn ghost small" data-action="back-turn">← Voltar</button>
+          <button class="btn ghost small" data-action="back-turn">${icon('back')} Voltar</button>
           <p class="eyebrow">Só o DJ olha</p>
         </div>
         <h1>${esc(g.artist)}</h1>
@@ -840,7 +856,7 @@
             const played = game.played.includes(t.key);
             const m = marks[t.key];
             return `<li><button class="track ${played ? 'played' : ''}" data-action="choose" data-key="${esc(t.key)}">
-              ${t.cover ? `<img src="${esc(t.cover)}" alt="" loading="lazy">` : '<span class="noimg">♪</span>'}
+              ${t.cover ? `<img src="${esc(t.cover)}" alt="" loading="lazy">` : `<span class="noimg">${icon('note')}</span>`}
               <span class="t-title">${esc(t.title)}${played ? ' <em>(já tocou)</em>' : ''}</span>
               ${m && (m.vocal != null || m.mutes.length) ? '<span class="t-mark" title="Tem marcações salvas">•</span>' : ''}
             </button></li>`;
@@ -912,7 +928,7 @@
     const waiting = ui.sentGuess && !tries.includes(ui.sentGuess) ? `<p class="muted small">Chute enviado: "${esc(ui.sentGuess)}". Conferindo…</p>` : '';
     const sugg = ui.tracks && ui.tracksTurn === game.turn && game.mode !== 'artist' ? ui.tracks.map((t) => t.title) : [];
     const what = game.mode === 'artist' ? 'Nome do artista' : 'Nome da música';
-    const list = tries.length ? `<ul class="tries">${tries.map((t) => `<li>✕ ${esc(t)}</li>`).join('')}</ul>` : '';
+    const list = tries.length ? `<ul class="tries">${tries.map((t) => `<li>${icon('close')} ${esc(t)}</li>`).join('')}</ul>` : '';
     if (!canGuess()) return list ? `<p class="muted small">${esc(guesser().name)} já chutou:</p>${list}` : '';
     return `
       <div class="guess-box">
@@ -1038,7 +1054,7 @@
     const markCount = Object.values(marks).filter((m) => m.vocal != null || (m.mutes && m.mutes.length)).length;
     return `
       <section class="card">
-        <div class="head-row"><button class="btn ghost small" data-action="close-settings">← Voltar</button><span class="muted small">Versão ${esc(VERSION)}</span></div>
+        <div class="head-row"><button class="btn ghost small" data-action="close-settings">${icon('back')} Voltar</button><span class="muted small">Versão ${esc(VERSION)}</span></div>
         <h1>Ajustes</h1>
         <p class="muted small">Estas configurações valem só para este aparelho.</p>
         ${Net.online ? meFields() : ''}
@@ -1068,7 +1084,7 @@
         <h2>Aparência</h2>
         <label class="field">Tema
           <select data-field="theme">
-            ${[['auto', 'Automático (igual ao sistema)'], ['light', 'Claro'], ['dark', 'Escuro']].map(([v, l]) => `<option value="${v}" ${Theme.pref() === v ? 'selected' : ''}>${l}</option>`).join('')}
+            ${[['dark', 'Escuro'], ['light', 'Claro'], ['auto', 'Automático (igual ao sistema)']].map(([v, l]) => `<option value="${v}" ${Theme.pref() === v ? 'selected' : ''}>${l}</option>`).join('')}
           </select>
         </label>
         <h2>Jogo</h2>
@@ -1940,7 +1956,7 @@
         return `<h2>${label}</h2><div class="swatches">${part === 'beardColor' ? `<button class="sw sw-same ${!c.beardColor ? 'on' : ''}" style="--sw:${c.hairColor}" data-action="av-set" data-part="beardColor" data-value="" title="Igual ao cabelo">=</button>` : ''}${CH.COLOR_PARTS[part].map((col) => {
           const req = (CH.COLOR_REQ[part] || {})[col] || 1;
           const ok = CH.unlocked(req, ctx);
-          return `<button class="sw ${c[part] === col ? 'on' : ''}" style="--sw:${col}" data-action="${ok ? 'av-set' : 'av-locked'}" data-part="${part}" data-value="${col}" ${ok ? '' : `aria-disabled="true" data-req="${esc(reqLabel(req))}"`} title="${ok ? '' : esc(reqLabel(req))}">${ok ? '' : '🔒'}</button>`;
+          return `<button class="sw ${c[part] === col ? 'on' : ''}" style="--sw:${col}" data-action="${ok ? 'av-set' : 'av-locked'}" data-part="${part}" data-value="${col}" ${ok ? '' : `aria-disabled="true" data-req="${esc(reqLabel(req))}"`} title="${ok ? '' : esc(reqLabel(req))}">${ok ? '' : icon('lock')}</button>`;
         }).join('')}</div>`;
       }
       return `<h2>${label}</h2><div class="parts">${CH.PARTS[part].map(([id, name, req]) => {
@@ -1950,7 +1966,7 @@
           ? `<span class="av av-md" data-frame="${esc(id)}">${CH.render(c)}</span>`
           : CH.render(preview);
         return `<button class="part ${c[part] === id ? 'on' : ''} ${ok ? '' : 'locked'}" data-action="${ok ? 'av-set' : 'av-locked'}" data-part="${part}" data-value="${esc(id)}" ${ok ? '' : `aria-disabled="true" data-req="${esc(reqLabel(req))}"`}>
-          <span class="part-art">${thumb}</span><span class="part-name">${esc(name)}</span>${ok ? '' : `<span class="part-lock">🔒 ${esc(reqLabel(req))}</span>`}</button>`;
+          <span class="part-art">${thumb}</span><span class="part-name">${esc(name)}</span>${ok ? '' : `<span class="part-lock">${icon('lock')} ${esc(reqLabel(req))}</span>`}</button>`;
       }).join('')}</div>`;
     };
     // Próximos itens que o nível libera
@@ -1961,7 +1977,7 @@
     const nextTier = TIERS.slice().reverse().find((t) => t[0] > lv);
     return `
       <section class="card av-editor">
-        <div class="head-row"><button class="btn ghost small" data-action="close-avatar">← Voltar</button><button class="btn small" data-action="av-random">Aleatório</button></div>
+        <div class="head-row"><button class="btn ghost small" data-action="close-avatar">${icon('back')} Voltar</button><button class="btn small" data-action="av-random">Aleatório</button></div>
         <div class="av-hero">
           ${avatar(p, 'xl')}
           <div>
@@ -1994,7 +2010,7 @@
           <div class="titles">
             ${TITLES.map((t) => {
               const has = ctx.titles.includes(t[0]);
-              return `<button class="title-opt ${p.title === t[0] ? 'on' : ''}" data-action="${has ? 'av-title' : 'noop'}" data-value="${t[0]}" ${has ? '' : 'aria-disabled="true"'}><b>${has ? '' : '🔒 '}${esc(t[1])}</b><small>${esc(t[2])}</small></button>`;
+              return `<button class="title-opt ${p.title === t[0] ? 'on' : ''}" data-action="${has ? 'av-title' : 'noop'}" data-value="${t[0]}" ${has ? '' : 'aria-disabled="true"'}><b>${has ? '' : icon('lock') + ' '}${esc(t[1])}</b><small>${esc(t[2])}</small></button>`;
             }).join('')}
           </div>
           <p class="muted small">Alguns títulos também liberam itens: Fone (DJ da Galera), Coroa e fundo Ouro (Lenda da Festa), Grillz e Camisa 10 (Campeão da Noite) e outros.</p>` : tab[2].map(partRow).join('')}
@@ -2145,7 +2161,7 @@
     const b = document.getElementById('inf-play');
     if (!b || !ui.inf) return;
     const st = ui.inf;
-    b.textContent = st.playing ? '■ Parar' : st.status === 'reveal' ? '▶ Ouvir a prévia' : `▶ Tocar ${STAGES[st.stage]}s`;
+    b.innerHTML = st.playing ? `${icon('stop')} Parar` : st.status === 'reveal' ? `${icon('play')} Ouvir a prévia` : `${icon('play')} Tocar ${STAGES[st.stage]}s`;
   }
 
   function infGuess() {
@@ -2236,8 +2252,8 @@
       const g = st.guesses.find((x) => x.stage === i && x.kind !== 'artist');
       const hit = reveal && st.result.ok && i === st.stage;
       const cls = hit ? 'hit' : g ? g.kind : i === st.stage && !reveal ? 'now' : '';
-      const label = hit ? `✓ ${song.title}` : g ? g.text : '';
-      return `<li class="${cls}"><span class="inf-sec">${sec}s</span><span>${esc(label)}</span></li>`;
+      const label = hit ? `${icon('check')} ${esc(song.title)}` : esc(g ? g.text : '');
+      return `<li class="${cls}"><span class="inf-sec">${sec}s</span><span>${label}</span></li>`;
     }).join('');
     const extra = '';
     return `
@@ -2262,7 +2278,7 @@
             </div>` : `
             <p class="inf-artist ${st.artistShown ? 'on' : ''}">Artista: <b>${st.artistShown ? esc(song.artist) : '???'}</b></p>`}
         </div>
-        <button class="btn big ${reveal ? '' : 'primary'}" id="inf-play" data-action="inf-play">${st.playing ? '■ Parar' : reveal ? '▶ Ouvir a prévia' : `▶ Tocar ${STAGES[st.stage]}s`}</button>
+        <button class="btn big ${reveal ? '' : 'primary'}" id="inf-play" data-action="inf-play">${st.playing ? `${icon('stop')} Parar` : reveal ? `${icon('play')} Ouvir a prévia` : `${icon('play')} Tocar ${STAGES[st.stage]}s`}</button>
         ${reveal ? `
           <div class="inf-actions"><button class="btn primary big" data-action="inf-next">Próxima música</button></div>` : `
           <div class="inf-guess">
@@ -2568,7 +2584,7 @@
       s.started = true;
       s.label = 'Tocando';
     } catch (e) {
-      s.error = 'O navegador bloqueou o som. Toque em ▶ de novo.';
+      s.error = 'O navegador bloqueou o som. Toque em Tocar de novo.';
       s.playing = false;
     }
     publish(s.playing ? 'playing' : 'paused');
