@@ -556,3 +556,15 @@ main > .note { margin: 0 0 18px; }
 .room-opt, .player-row, .mode-card { background: var(--card); }
 .row-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 .row-actions .btn { margin-top: 0; }
+
+/* Recordes e histórico (v1.15) */
+.records { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 8px; }
+.record { display: flex; flex-direction: column; gap: 2px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); }
+.record small { color: var(--muted); font-size: 12px; }
+.record b { font: 600 20px/1.2 var(--display); }
+.record span { color: var(--accent); font-size: 13px; }
+.hist { list-style: none; padding: 0; margin: 0; }
+.hist li { display: grid; grid-template-columns: 48px 1fr; column-gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+.hist li:last-child { border-bottom: 0; }
+.hist li > :nth-child(n+3) { grid-column: 2; }
+.daily-end { padding: 14px 16px; border: 1px solid var(--accent); border-radius: 10px; background: var(--accent-soft); margin-top: 12px; }
