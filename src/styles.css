@@ -568,3 +568,14 @@ main > .note { margin: 0 0 18px; }
 .hist li:last-child { border-bottom: 0; }
 .hist li > :nth-child(n+3) { grid-column: 2; }
 .daily-end { padding: 14px 16px; border: 1px solid var(--accent); border-radius: 10px; background: var(--accent-soft); margin-top: 12px; }
+
+/* Contas (v1.16) */
+.login { display: flex; flex-direction: column; gap: 8px; max-width: 420px; margin-top: 12px; }
+.login .btn { margin-top: 4px; }
+.seg { display: flex; border-bottom: 1px solid var(--line); margin-bottom: 4px; }
+.seg button { flex: 1; background: none; border: 0; border-bottom: 2px solid transparent; margin-bottom: -1px; color: var(--muted); font: 600 14px var(--font); min-height: 40px; cursor: pointer; }
+.seg button.on { color: var(--text); border-bottom-color: var(--accent); }
+.login-on { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; margin-top: 12px; }
+.row-auth { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin-top: 6px; }
+.row-auth input { min-height: 38px; padding: 6px 10px; flex: 1; min-width: 140px; }
+.row-auth .btn { margin: 0; }

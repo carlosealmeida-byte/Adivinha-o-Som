@@ -5,7 +5,11 @@ Uso: python3 servidor.py [porta]
 Serve o jogo, a pasta "musicas" e a sala compartilhada para a rede local / VPN.
 """
 import base64
+import hashlib
+import hmac
 import json
+import re
+import secrets
 import mimetypes
 import os
 import socket
@@ -30,6 +34,48 @@ state = {'ver': 0, 'data': 'null'}
 actions = {'next': 0, 'list': []}  # pedidos dos convidados; só o host lê e aplica
 lock = threading.Lock()
 MAX_ACTION = 256 * 1024
+
+# ---------- Contas (usuário e senha), salvas no PC de quem hospeda ----------
+ACCOUNTS_FILE = os.path.join(DATA, 'contas.json')
+PBKDF2_ITER = 100000
+USER_RE = re.compile(r'^[a-z0-9_.]{3,17}$')
+fails = {}  # ip -> [horários de senhas erradas]
+
+
+def load_accounts():
+    try:
+        with open(ACCOUNTS_FILE, encoding='utf-8') as f:
+            d = json.load(f)
+            return d if isinstance(d, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def save_accounts(accs):
+    os.makedirs(DATA, exist_ok=True)
+    tmp = ACCOUNTS_FILE + '.tmp'
+    with open(tmp, 'w', encoding='utf-8') as f:
+        json.dump(accs, f, ensure_ascii=False)
+    os.replace(tmp, ACCOUNTS_FILE)
+
+
+def hash_pw(pw, salt_hex):
+    return hashlib.pbkdf2_hmac('sha256', pw.encode('utf-8'), bytes.fromhex(salt_hex), PBKDF2_ITER).hex()
+
+
+def account_by_token(token):
+    if not token or len(token) > 80:
+        return None
+    for uid, a in load_accounts().items():
+        if any(hmac.compare_digest(token, t) for t in a.get('tokens', [])):
+            return uid
+    return None
+
+
+def new_token(acc):
+    t = secrets.token_hex(24)
+    acc['tokens'] = (acc.get('tokens', []) + [t])[-8:]
+    return t
 
 
 def now_ms():
@@ -80,8 +126,70 @@ class Handler(BaseHTTPRequestHandler):
         # Quem hospeda é o computador onde o servidor roda (abre pelo 127.0.0.1)
         return self.client_address[0] in ('127.0.0.1', '::1', '::ffff:127.0.0.1')
 
+    def read_json(self, limit=64 * 1024):
+        n = int(self.headers.get('Content-Length') or 0)
+        if n > limit:
+            return None
+        try:
+            d = json.loads(self.rfile.read(n).decode('utf-8'))
+        except ValueError:
+            return None
+        return d if isinstance(d, dict) else None
+
+    def accounts_post(self, path):
+        d = self.read_json()
+        if d is None:
+            return self.send_json({'error': 'pedido invalido'}, 400)
+        ip = self.client_address[0]
+        uid = str(d.get('id', '')).strip().lower().lstrip('@')
+        pw = str(d.get('senha', ''))
+        with lock:
+            accs = load_accounts()
+            if path == '/api/contas/criar':
+                name = str(d.get('name', '')).strip()[:24]
+                if not USER_RE.match(uid):
+                    return self.send_json({'error': 'O @usuário precisa ter de 3 a 17 letras minúsculas, números, ponto ou _.'}, 400)
+                if len(pw) < 4 or len(pw) > 100:
+                    return self.send_json({'error': 'A senha precisa ter pelo menos 4 caracteres.'}, 400)
+                if uid in accs:
+                    return self.send_json({'error': 'Esse @usuário já existe. Escolha outro ou entre com a senha dele.'}, 409)
+                salt = secrets.token_hex(16)
+                acc = {'id': uid, 'name': name or uid, 'salt': salt, 'iter': PBKDF2_ITER, 'hash': hash_pw(pw, salt), 'created': now_ms()}
+                tok = new_token(acc)
+                accs[uid] = acc
+                save_accounts(accs)
+                return self.send_json({'ok': True, 'id': uid, 'name': acc['name'], 'token': tok})
+            if path == '/api/contas/entrar':
+                recent = [t for t in fails.get(ip, []) if time.time() - t < 60]
+                fails[ip] = recent
+                if len(recent) >= 8:
+                    return self.send_json({'error': 'Muitas senhas erradas. Espere um minuto.'}, 429)
+                acc = accs.get(uid)
+                if not acc or not hmac.compare_digest(acc['hash'], hash_pw(pw, acc['salt'])):
+                    fails[ip].append(time.time())
+                    return self.send_json({'error': 'Usuário ou senha errados.'}, 401)
+                tok = new_token(acc)
+                save_accounts(accs)
+                return self.send_json({'ok': True, 'id': uid, 'name': acc.get('name', uid), 'token': tok})
+            if path == '/api/contas/sair':
+                tok = self.headers.get('X-Conta', '')
+                for a in accs.values():
+                    if tok in a.get('tokens', []):
+                        a['tokens'].remove(tok)
+                save_accounts(accs)
+                return self.send_json({'ok': True})
+            if path == '/api/contas/apagar':
+                if not self.is_host():
+                    return self.send_json({'error': 'so quem hospeda'}, 403)
+                accs.pop(uid, None)
+                save_accounts(accs)
+                return self.send_json({'ok': True})
+        return self.send_error(404)
+
     def do_POST(self):
         path = urllib.parse.urlparse(self.path).path
+        if path.startswith('/api/contas/'):
+            return self.accounts_post(path)
         if path == '/api/action':
             n = int(self.headers.get('Content-Length') or 0)
             if n > MAX_ACTION:
@@ -92,6 +200,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send_json({'error': 'pedido invalido'}, 400)
             if not isinstance(act, dict):
                 return self.send_json({'error': 'pedido invalido'}, 400)
+            act['account'] = account_by_token(self.headers.get('X-Conta', ''))  # o servidor diz quem está logado
             with lock:
                 actions['next'] += 1
                 act['id'] = actions['next']
@@ -138,7 +247,7 @@ class Handler(BaseHTTPRequestHandler):
         url = urllib.parse.urlparse(self.path)
         path = urllib.parse.unquote(url.path)
         if path == '/api/info':
-            return self.send_json({'server': 'python', 'version': version(), 'addresses': lan_addresses(), 'now': now_ms(), 'host': self.is_host(), 'proto': 2})
+            return self.send_json({'server': 'python', 'version': version(), 'addresses': lan_addresses(), 'now': now_ms(), 'host': self.is_host(), 'proto': 3, 'accounts': True})
         if path == '/api/state':
             since = urllib.parse.parse_qs(url.query).get('since', [None])[0]
             with lock:
@@ -146,6 +255,10 @@ class Handler(BaseHTTPRequestHandler):
             if since is not None and since == str(ver):
                 return self.send_json('{"ver":%d,"now":%d}' % (ver, now_ms()))
             return self.send_json('{"ver":%d,"now":%d,"data":%s}' % (ver, now_ms(), data))
+        if path == '/api/contas':
+            accs = load_accounts()
+            me = account_by_token(self.headers.get('X-Conta', ''))
+            return self.send_json({'list': [{'id': k, 'name': a.get('name', k)} for k, a in accs.items()], 'me': me})
         if path == '/api/backup':
             if not self.is_host():
                 return self.send_json({'error': 'so quem hospeda'}, 403)

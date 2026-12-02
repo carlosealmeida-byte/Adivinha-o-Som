@@ -27,6 +27,107 @@ $script:Actions = New-Object System.Collections.ArrayList
 
 function NowMs { [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds() }
 
+# ---------- Contas (usuario e senha), salvas em dados\contas.json neste PC ----------
+# Mesmo formato do servidor.py: PBKDF2-SHA256 com 100.000 rodadas e sal aleatorio.
+$AccountsFile = Join-Path $Root 'dados\contas.json'
+$script:Fails = @{}
+function Load-Accounts {
+  $h = @{}
+  if (Test-Path $AccountsFile) {
+    try {
+      $o = [IO.File]::ReadAllText($AccountsFile, [Text.Encoding]::UTF8) | ConvertFrom-Json
+      foreach ($p in $o.PSObject.Properties) { $h[$p.Name] = $p.Value }
+    } catch {}
+  }
+  return $h
+}
+function Save-Accounts($h) {
+  $dd = Join-Path $Root 'dados'
+  if (-not (Test-Path $dd)) { New-Item -ItemType Directory -Path $dd | Out-Null }
+  $obj = New-Object PSObject
+  foreach ($k in $h.Keys) { $obj | Add-Member -NotePropertyName $k -NotePropertyValue $h[$k] }
+  $json = ConvertTo-Json -InputObject $obj -Depth 6 -Compress
+  [IO.File]::WriteAllText($AccountsFile + '.tmp', $json, (New-Object Text.UTF8Encoding($false)))
+  Move-Item -LiteralPath ($AccountsFile + '.tmp') -Destination $AccountsFile -Force
+}
+function Hex([byte[]]$b) { return (($b | ForEach-Object { $_.ToString('x2') }) -join '') }
+function Hash-Password([string]$pw, [string]$saltHex) {
+  $salt = New-Object byte[] ($saltHex.Length / 2)
+  for ($i = 0; $i -lt $salt.Length; $i++) { $salt[$i] = [Convert]::ToByte($saltHex.Substring($i * 2, 2), 16) }
+  $kdf = New-Object Security.Cryptography.Rfc2898DeriveBytes($pw, $salt, 100000, [Security.Cryptography.HashAlgorithmName]::SHA256)
+  $out = Hex $kdf.GetBytes(32); $kdf.Dispose(); return $out
+}
+function Random-Hex([int]$n) {
+  $b = New-Object byte[] $n
+  $rng = [Security.Cryptography.RandomNumberGenerator]::Create(); $rng.GetBytes($b); $rng.Dispose()
+  return Hex $b
+}
+function New-Token($acc) {
+  $t = Random-Hex 24
+  $list = @(@($acc.tokens) + @($t) | Where-Object { $_ })
+  if ($list.Count -gt 8) { $list = $list[($list.Count - 8)..($list.Count - 1)] }
+  $acc | Add-Member -NotePropertyName tokens -NotePropertyValue @($list) -Force
+  return $t
+}
+function Account-ByToken([string]$tok) {
+  if (-not $tok -or $tok.Length -gt 80) { return $null }
+  $h = Load-Accounts
+  foreach ($k in $h.Keys) { if (@($h[$k].tokens) -contains $tok) { return $k } }
+  return $null
+}
+function Json-Str([string]$s) { return (ConvertTo-Json -InputObject $s -Compress) }
+function Accounts-Post($ctx, [string]$path, [bool]$isHost) {
+  $req = $ctx.Request
+  $reader = New-Object IO.StreamReader($req.InputStream, [Text.Encoding]::UTF8)
+  $body = $reader.ReadToEnd(); $reader.Dispose()
+  if ($body.Length -gt 64KB) { Send-Text $ctx '{"error":"pedido invalido"}' -status 400; return }
+  try { $d = $body | ConvertFrom-Json } catch { Send-Text $ctx '{"error":"pedido invalido"}' -status 400; return }
+  $uid = ([string]$d.id).Trim().ToLowerInvariant().TrimStart('@')
+  $pw = [string]$d.senha
+  $accs = Load-Accounts
+  $ip = $req.RemoteEndPoint.Address.ToString()
+  switch ($path) {
+    '/api/contas/criar' {
+      $name = ([string]$d.name).Trim(); if ($name.Length -gt 24) { $name = $name.Substring(0, 24) }
+      if ($uid -notmatch '^[a-z0-9_.]{3,17}$') { Send-Text $ctx (ConvertTo-Json @{ error = 'O @usuario precisa ter de 3 a 17 letras minusculas, numeros, ponto ou _.' } -Compress) -status 400; return }
+      if ($pw.Length -lt 4 -or $pw.Length -gt 100) { Send-Text $ctx (ConvertTo-Json @{ error = 'A senha precisa ter pelo menos 4 caracteres.' } -Compress) -status 400; return }
+      if ($accs.ContainsKey($uid)) { Send-Text $ctx (ConvertTo-Json @{ error = 'Esse @usuario ja existe. Escolha outro ou entre com a senha dele.' } -Compress) -status 409; return }
+      if (-not $name) { $name = $uid }
+      $salt = Random-Hex 16
+      $acc = [pscustomobject]@{ id = $uid; name = $name; salt = $salt; iter = 100000; hash = (Hash-Password $pw $salt); created = (NowMs); tokens = @() }
+      $tok = New-Token $acc
+      $accs[$uid] = $acc; Save-Accounts $accs
+      Send-Text $ctx ('{"ok":true,"id":' + (Json-Str $uid) + ',"name":' + (Json-Str $name) + ',"token":"' + $tok + '"}'); return
+    }
+    '/api/contas/entrar' {
+      $now = NowMs
+      $recent = @($script:Fails[$ip] | Where-Object { $_ -and ($now - $_) -lt 60000 })
+      $script:Fails[$ip] = $recent
+      if ($recent.Count -ge 8) { Send-Text $ctx (ConvertTo-Json @{ error = 'Muitas senhas erradas. Espere um minuto.' } -Compress) -status 429; return }
+      $acc = $accs[$uid]
+      if (-not $acc -or (Hash-Password $pw ([string]$acc.salt)) -ne [string]$acc.hash) {
+        $script:Fails[$ip] = @($recent) + @($now)
+        Send-Text $ctx (ConvertTo-Json @{ error = 'Usuario ou senha errados.' } -Compress) -status 401; return
+      }
+      $tok = New-Token $acc
+      Save-Accounts $accs
+      Send-Text $ctx ('{"ok":true,"id":' + (Json-Str $uid) + ',"name":' + (Json-Str ([string]$acc.name)) + ',"token":"' + $tok + '"}'); return
+    }
+    '/api/contas/sair' {
+      $tok = [string]$req.Headers['X-Conta']
+      foreach ($k in @($accs.Keys)) { if (@($accs[$k].tokens) -contains $tok) { $accs[$k] | Add-Member -NotePropertyName tokens -NotePropertyValue @(@($accs[$k].tokens) | Where-Object { $_ -ne $tok }) -Force } }
+      Save-Accounts $accs
+      Send-Text $ctx '{"ok":true}'; return
+    }
+    '/api/contas/apagar' {
+      if (-not $isHost) { Send-Text $ctx '{"error":"so quem hospeda"}' -status 403; return }
+      $accs.Remove($uid); Save-Accounts $accs
+      Send-Text $ctx '{"ok":true}'; return
+    }
+  }
+  Send-Text $ctx 'nao encontrado' 'text/plain; charset=utf-8' 404
+}
+
 function Get-LanAddresses {
   $list = New-Object System.Collections.ArrayList
   foreach ($nic in [System.Net.NetworkInformation.NetworkInterface]::GetAllNetworkInterfaces()) {
@@ -111,6 +212,14 @@ function Handle($ctx) {
   # Quem hospeda e o computador onde o servidor roda (abre pelo 127.0.0.1)
   $isHost = [System.Net.IPAddress]::IsLoopback($req.RemoteEndPoint.Address)
 
+  if ($path.StartsWith('/api/contas/') -and $req.HttpMethod -eq 'POST') { Accounts-Post $ctx $path $isHost; return }
+  if ($path -eq '/api/contas') {
+    $accs = Load-Accounts
+    $me = Account-ByToken ([string]$req.Headers['X-Conta'])
+    $items = @($accs.Keys | ForEach-Object { '{"id":' + (Json-Str $_) + ',"name":' + (Json-Str ([string]$accs[$_].name)) + '}' }) -join ','
+    $meJson = if ($me) { Json-Str $me } else { 'null' }
+    Send-Text $ctx ('{"list":[' + $items + '],"me":' + $meJson + '}'); return
+  }
   if ($path -eq '/api/action' -and $req.HttpMethod -eq 'POST') {
     $reader = New-Object IO.StreamReader($req.InputStream, [Text.Encoding]::UTF8)
     $body = $reader.ReadToEnd(); $reader.Dispose()
@@ -120,7 +229,9 @@ function Handle($ctx) {
     $hostFlag = if ($isHost) { 'true' } else { 'false' }
     $item = $t.Substring(0, $t.Length - 1).TrimEnd()
     if ($item -ne '{') { $item += ',' }
-    $item += '"id":' + $script:ActNext + ',"host":' + $hostFlag + '}'
+    $acct = Account-ByToken ([string]$req.Headers['X-Conta'])
+    $acctJson = if ($acct) { Json-Str $acct } else { 'null' }
+    $item += '"id":' + $script:ActNext + ',"host":' + $hostFlag + ',"account":' + $acctJson + '}'
     [void]$script:Actions.Add([pscustomobject]@{ id = $script:ActNext; json = $item })
     while ($script:Actions.Count -gt 300) { $script:Actions.RemoveAt(0) }
     Send-Text $ctx ('{"ok":true,"id":' + $script:ActNext + '}'); return
@@ -152,7 +263,7 @@ function Handle($ctx) {
   }
 
   if ($path -eq '/api/info') {
-    $info = [pscustomobject]@{ server = 'powershell'; version = $Version; port = $Port; addresses = @(Get-LanAddresses); now = (NowMs); host = $isHost; proto = 2 }
+    $info = [pscustomobject]@{ server = 'powershell'; version = $Version; port = $Port; addresses = @(Get-LanAddresses); now = (NowMs); host = $isHost; proto = 3; accounts = $true }
     Send-Text $ctx (ConvertTo-Json -InputObject $info -Compress -Depth 4); return
   }
   if ($path -eq '/api/state') {

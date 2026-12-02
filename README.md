@@ -71,7 +71,8 @@ Passo a passo em texto simples: **[LEIA-ME - Como jogar.txt](LEIA-ME%20-%20Como%
    - **Online**: cada um na sua casa, ouvindo no próprio aparelho, sincronizado. O DJ da vez escolhe e toca; quem hospeda administra.
    - **Juntos num aparelho** e **Sozinho** também existem, sem precisar de rede.
 5. Quem hospeda escolhe quantas pessoas, o modo e as regras. Em cada aparelho, toque em **Sou eu** na sua linha e coloque seu nome e seu artista.
-6. Só o computador que abriu o `Jogar.bat` grava a sala. Os outros aparelhos mandam pedidos e ele confere: ninguém muda a linha, o placar ou as regras de outra pessoa, e o nome da música só aparece depois do chute.
+6. **Contas:** na aba Personagens, cada um cria a sua conta com @usuário e senha. Elas ficam salvas no PC de quem hospeda (`dados\contas.json`, sem a senha em texto), e só quem tem conta aparece no ranking e ganha XP.
+7. Só o computador que abriu o `Jogar.bat` grava a sala. Os outros aparelhos mandam pedidos e ele confere: ninguém muda a linha, o placar ou as regras de outra pessoa, e o nome da música só aparece depois do chute.
 
 ## De onde vêm as músicas
 

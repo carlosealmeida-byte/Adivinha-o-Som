@@ -124,7 +124,7 @@
   };
   if (Sources.demo) SOURCES.demo = 'Músicas de demonstração (prévia)';
 
-  const defaultSettings = { ytKey: '', introMax: 20, sound: true, me: '', volume: 100 };
+  const defaultSettings = { ytKey: '', introMax: 20, sound: true, me: '', volume: 100, token: '' };
   const savedSettings = store.get('ados.settings', {});
   let settings = Object.assign({}, defaultSettings, savedSettings);
   let marks = store.get('ados.marks', {}); // { trackKey: { vocal: segundos, mutes: [[ini, fim], ...] } }
@@ -215,6 +215,8 @@
       const first = await Net.fetchState(true);
       if (first && first.data) applyRemote(first.data, true);
       else if (isHost()) Net.push(true);
+      Accounts.load();
+      setInterval(() => { if (Accounts.on()) Accounts.load(); }, 8000); // contas novas de outros aparelhos
       if (isHost()) {
         Backup.restore();
         try { const a = await (await fetch('api/actions?since=0', { cache: 'no-store' })).json(); Net.actSince = a.last || 0; } catch (e) { Net.actSince = 0; }
@@ -330,7 +332,7 @@
   const actTimers = {};
   function act(kind, data, soon) {
     if (!Net.online) return;
-    const send = () => fetch('api/action', { method: 'POST', body: JSON.stringify(Object.assign({}, data, { kind, device: DEVICE_ID })), headers: { 'Content-Type': 'application/json' } }).catch(() => {});
+    const send = () => fetch('api/action', { method: 'POST', body: JSON.stringify(Object.assign({}, data, { kind, device: DEVICE_ID })), headers: Accounts.headers() }).catch(() => {});
     if (!soon) return send();
     clearTimeout(actTimers[soon]);
     actTimers[soon] = setTimeout(send, 250);
@@ -382,7 +384,11 @@
         if (pl.owner !== dev || game.screen !== 'setup') return;
         if (typeof a.name === 'string') { pl.name = a.name.slice(0, 40); if (pl.name.trim()) game.devices[dev] = pl.name.trim(); }
         if (typeof a.artist === 'string' && game.artistMode !== 'random') pl.artist = a.artist.slice(0, 80);
-        if (typeof a.user === 'string') { pl.user = a.user.slice(0, 40); const pr = getProfile(pl.user); if (pr) pl.name = pr.name; }
+        if (typeof a.user === 'string') {
+          if (Accounts.on() && a.user && a.user !== a.account) return; // só liga a linha à própria conta
+          pl.user = a.user.slice(0, 40); const pr = getProfile(pl.user); if (pr) pl.name = pr.name;
+          if (pl.name.trim()) game.devices[dev] = pl.name.trim();
+        }
         changed = true;
       }
     } else if (a.kind === 'guess') {
@@ -430,6 +436,8 @@
       game.profiles = game.profiles || {};
       Object.entries(all).slice(0, 4).forEach(([id, p]) => {
         if (!p || typeof p !== 'object' || p.id !== id) return;
+        if (Accounts.on() && a.account !== id) return; // com contas: só quem entrou na conta mexe nela
+        if (Accounts.on() && !Accounts.has(id)) Accounts.list.push({ id, name: p.name }); // conta criada agora há pouco
         const mine = game.profiles[id];
         const rowOwner = game.players.some((pl) => pl.owner === dev && effUser(pl) === id);
         if (mine && mine.dev && mine.dev !== dev && !rowOwner) return; // perfil de outro aparelho
@@ -1748,6 +1756,11 @@
   }
   // Liga o jogador a um perfil de verdade (cria se for novo)
   function linkPlayer(pl) {
+    if (Accounts.on()) {
+      // com contas: só ganha XP quem está ligado a uma conta. Nada de criar @ novo sozinho.
+      if (!pl.user || !Accounts.has(pl.user)) return null;
+      return getProfile(pl.user) || createProfile(Accounts.name(pl.user) || pl.name, pl.user);
+    }
     const id = effUser(pl);
     pl.user = id || createProfile(pl.name).id;
     return getProfile(pl.user);
@@ -1803,10 +1816,91 @@
   };
 
   function allProfiles() {
-    const ids = new Set(Object.keys(savedProfiles()).concat(Object.keys(game.profiles || {})));
-    return [...ids].map(getProfile).filter(Boolean).sort((a, b) => b.xp - a.xp || a.name.localeCompare(b.name));
+    let ids = new Set(Object.keys(savedProfiles()).concat(Object.keys(game.profiles || {})));
+    if (Accounts.on()) ids = new Set(Accounts.list.map((a) => a.id)); // ranking só com contas de verdade
+    return [...ids].map((id) => getProfile(id) || (Accounts.on() ? Object.assign(newProfile(Accounts.name(id) || id, id), { ghost: true }) : null))
+      .filter(Boolean).sort((a, b) => b.xp - a.xp || a.name.localeCompare(b.name));
   }
-  function myProfile() { return getProfile(settings.myUser); }
+  function myProfile() {
+    if (Accounts.on()) return Accounts.me && settings.myUser === Accounts.me ? (getProfile(Accounts.me) || createProfile(Accounts.name(Accounts.me) || Accounts.me, Accounts.me)) : null;
+    return getProfile(settings.myUser);
+  }
+
+  // ---------- Contas: usuário e senha, salvos no PC de quem hospeda (dados/contas.json) ----------
+  // Só valem com o jogo aberto pelo Jogar.bat (servidor). Abrindo o index.html direto, os personagens continuam locais.
+  var Accounts = { // var: usado na abertura antes desta linha
+    list: [],
+    me: null,
+    loaded: false,
+    on() { return !!(Net.online && Net.info && Net.info.accounts); },
+    has(id) { return Accounts.list.some((a) => a.id === id); },
+    name(id) { const a = Accounts.list.find((x) => x.id === id); return a ? a.name : ''; },
+    headers() { return Object.assign({ 'Content-Type': 'application/json' }, settings.token ? { 'X-Conta': settings.token } : {}); },
+    async load() {
+      if (!Accounts.on()) return;
+      try {
+        const j = await (await fetch('api/contas', { cache: 'no-store', headers: Accounts.headers() })).json();
+        Accounts.list = j.list || [];
+        Accounts.me = j.me || null;
+        Accounts.loaded = true;
+        if (settings.token && !Accounts.me) { settings.token = ''; settings.myUser = ''; saveSettings(); } // conta apagada ou sessão velha
+        if (Accounts.me && settings.myUser !== Accounts.me) { settings.myUser = Accounts.me; saveSettings(); }
+        if (isHost()) {
+          let made = false;
+          Accounts.list.forEach((a) => { if (!getProfile(a.id)) { createProfile(a.name, a.id); made = true; } });
+          if (made) { saveProfiles(); saveGame(); }
+        }
+        render();
+      } catch (e) { /* servidor antigo ou fora do ar */ }
+    },
+    async post(path, body) {
+      const res = await fetch('api/contas/' + path, { method: 'POST', body: JSON.stringify(body), headers: Accounts.headers() });
+      let j = {};
+      try { j = await res.json(); } catch (e) { /* vazio */ }
+      if (!res.ok) throw new Error(j.error || 'Não deu certo. Tente de novo.');
+      return j;
+    },
+    async enter(j) {
+      ui.accMode = 'login'; ui.accError = '';
+      settings.token = j.token; settings.myUser = j.id; saveSettings();
+      await Accounts.load();
+      const p = getProfile(j.id) || createProfile(j.name || j.id, j.id);
+      saveProfiles();
+      if (!isHost()) act('profile', { profiles: { [p.id]: p } });
+      else saveGame();
+      render();
+    },
+    async logout() {
+      try { await Accounts.post('sair', {}); } catch (e) { /* tanto faz */ }
+      settings.token = ''; settings.myUser = ''; saveSettings();
+      Accounts.me = null; ui.accMode = 'login'; ui.accError = '';
+      render();
+    },
+  };
+  function canEditChar(id) { return !Accounts.on() || id === Accounts.me || (isHost() && !Accounts.has(id)); }
+
+  function loginPanel() {
+    if (!Accounts.on()) return '';
+    if (Accounts.me) {
+      const p = myProfile();
+      return `<div class="login-on"><span>Você entrou como <b>@${esc(Accounts.me)}</b>${p ? ` · Nível ${levelOf(p.xp)}` : ''}</span>
+        <button class="btn ghost small" data-action="acc-logout">Sair</button></div>`;
+    }
+    const mode = ui.accMode || 'login';
+    return `
+      <div class="login">
+        <div class="seg">
+          <button class="${mode === 'login' ? 'on' : ''}" data-action="acc-mode" data-mode="login">Entrar</button>
+          <button class="${mode === 'create' ? 'on' : ''}" data-action="acc-mode" data-mode="create">Criar conta</button>
+        </div>
+        ${mode === 'create' ? '<input type="text" data-field="acc-name" placeholder="Seu nome" maxlength="24" autocomplete="name">' : ''}
+        <input type="text" data-field="acc-id" placeholder="@usuário" maxlength="18" autocapitalize="none" autocomplete="username" spellcheck="false">
+        <input type="password" data-field="acc-pw" placeholder="Senha" maxlength="100" autocomplete="${mode === 'create' ? 'new-password' : 'current-password'}">
+        <button class="btn primary" data-action="acc-go">${mode === 'create' ? 'Criar conta' : 'Entrar'}</button>
+        ${ui.accError ? `<p class="error">${esc(ui.accError)}</p>` : ''}
+        <p class="muted small">A conta fica salva no PC de quem hospeda (pasta dados). Só aparece no ranking quem tem conta, e só você ganha XP com ela.</p>
+      </div>`;
+  }
 
   function unlockedTitles(p) { return TITLES.filter((t) => t[3](p.stats, p)); }
   function titleName(p) {
@@ -1923,6 +2017,7 @@
 
   // Seletor "personagem deste aparelho" (batalha e modo infinito)
   function myUserField(label) {
+    if (Accounts.on()) return `<p class="small">${label}: ${Accounts.me ? `<b>@${esc(Accounts.me)}</b>` : 'ninguém. <button class="link" data-action="kind" data-kind="chars">Entre na sua conta</button> para ganhar XP.'}</p>`;
     const list = allProfiles();
     return `<label class="field">${label}
       <select data-field="myUser">
@@ -1935,6 +2030,15 @@
 
   // Seletor de @usuário na linha de cada jogador
   function userSelect(pl, i) {
+    if (Accounts.on()) {
+      const used = new Set(game.players.filter((o) => o !== pl).map((o) => o.user).filter(Boolean));
+      const host = isHost();
+      const auth = ui.rowAuth && ui.rowAuth.i === i ? ui.rowAuth : null;
+      return `<select class="user-sel" data-field="user" data-i="${i}" aria-label="Conta de ${esc(pl.name || 'jogador ' + (i + 1))}">
+        <option value="" ${!pl.user ? 'selected' : ''}>Sem conta (não ganha XP)</option>
+        ${Accounts.list.map((a) => `<option value="${esc(a.id)}" ${pl.user === a.id ? 'selected' : ''} ${used.has(a.id) || (!host && a.id !== Accounts.me) ? 'disabled' : ''}>@${esc(a.id)} · ${esc(a.name)}</option>`).join('')}
+      </select>${auth ? `<span class="row-auth"><input type="password" data-field="row-pw" placeholder="Senha de @${esc(auth.id)}" autocomplete="off"><button class="btn small" data-action="row-auth">OK</button>${auth.err ? `<small class="error">${esc(auth.err)}</small>` : ''}</span>` : ''}`;
+    }
     const eff = effUser(pl);
     const used = new Set(game.players.filter((o) => o !== pl).map(effUser).filter(Boolean));
     const fresh = uniqueId(pl.name || 'jogador');
@@ -1951,11 +2055,11 @@
       <section class="card">
         <h1>Personagens</h1>
         <p class="muted">Cada personagem tem um <b>@usuário</b> só dele, então dois "Lucas" não se misturam. Jogando você ganha XP, sobe até o <b>nível 100</b> e libera roupas, cabelos, chapéus, fundos, efeitos e molduras.</p>
-        <div class="paste char-new">
+        ${Accounts.on() ? loginPanel() : `<div class="paste char-new">
           <input type="text" placeholder="Nome" data-field="newchar" maxlength="24" autocomplete="off" value="${esc(ui.newChar || '')}">
           <input type="text" placeholder="@usuário (opcional)" data-field="newuser" maxlength="17" autocomplete="off" autocapitalize="none" value="${esc(ui.newUser || '')}">
           <button class="btn small" data-action="char-new">Criar</button>
-        </div>
+        </div>`}
         <div class="row-actions">
           <button class="btn ghost small" data-action="backup-down">${icon('download')} Baixar backup</button>
           <label class="btn ghost small">Restaurar backup<input type="file" accept=".json,application/json" data-field="backup-file" hidden></label>
@@ -1963,7 +2067,7 @@
         ${ui.backupNote ? `<p class="muted small">${esc(ui.backupNote)}</p>` : ''}
         ${Net.online && isHost() ? '<p class="muted small">Neste PC os personagens também ficam salvos na pasta do jogo (dados/personagens.json).</p>' : ''}
         ${ui.error ? `<p class="error">${esc(ui.error)}</p>` : ''}
-        ${list.length ? myUserField('Personagem deste aparelho (ganha XP na batalha e no modo infinito)') : ''}
+        ${list.length && !Accounts.on() ? myUserField('Personagem deste aparelho (ganha XP na batalha e no modo infinito)') : ''}
       </section>
       ${list.length ? `
       <section class="card">
@@ -3054,7 +3158,7 @@
       saveProfiles(); saveGame();
       ui.error = ''; ui.avNote = ''; ui.confirmDel = false; ui.avatarId = p.id; render(); window.scrollTo(0, 0);
     },
-    'open-char'(el) { ui.error = ''; ui.avNote = ''; ui.confirmDel = false; ui.avatarId = el.dataset.id; render(); window.scrollTo(0, 0); },
+    'open-char'(el) { if (!getProfile(el.dataset.id)) return; ui.error = ''; ui.avNote = ''; ui.confirmDel = false; ui.avatarId = el.dataset.id; render(); window.scrollTo(0, 0); },
     'char-new'() {
       const v = (ui.newChar || '').trim();
       const want = slugUser((ui.newUser || '').replace(/^@/, ''));
@@ -3069,6 +3173,12 @@
     },
     'char-delete'() {
       const id = ui.avatarId;
+      if (Accounts.on()) {
+        if (!isHost()) { ui.avNote = 'Só quem hospeda apaga contas.'; return render(); }
+        if (!ui.confirmDel) { ui.confirmDel = true; render(); setTimeout(() => { ui.confirmDel = false; }, 5000); return; }
+        Accounts.post('apagar', { id }).then(() => Accounts.load()).catch((e) => { ui.avNote = e.message; render(); });
+        // segue para apagar o personagem daqui também (ui.confirmDel continua true)
+      }
       if (!ui.confirmDel) { ui.confirmDel = true; render(); setTimeout(() => { ui.confirmDel = false; }, 5000); return; }
       ui.confirmDel = false;
       const all = savedProfiles(); delete all[id]; store.set('ados.profiles', all);
@@ -3081,16 +3191,18 @@
     'av-tab'(el) { ui.avTab = el.dataset.tab; ui.avNote = ''; render(); },
     'av-locked'(el) { ui.avNote = `Esse item libera com: ${el.dataset.req}.`; render(); },
     'av-set'(el) {
+      if (!canEditChar(ui.avatarId)) { ui.avNote = 'Só o dono da conta muda o personagem.'; return render(); }
       const p = getProfile(ui.avatarId);
       p.char = Object.assign({}, p.char, { [el.dataset.part]: el.dataset.value });
       ui.avNote = ''; saveProfiles(); saveGame(); render();
     },
     'av-random'() {
+      if (!canEditChar(ui.avatarId)) { ui.avNote = 'Só o dono da conta muda o personagem.'; return render(); }
       const p = getProfile(ui.avatarId);
       p.char = CH.random(null, ctxOf(p));
       saveProfiles(); saveGame(); render();
     },
-    'av-title'(el) { getProfile(ui.avatarId).title = el.dataset.value; saveProfiles(); saveGame(); render(); },
+    'av-title'(el) { if (!canEditChar(ui.avatarId)) return; getProfile(ui.avatarId).title = el.dataset.value; saveProfiles(); saveGame(); render(); },
     noop() {},
     'pix-more'() { const c = game.current; c.level = Math.min(PIX.length - 1, (c.level || 0) + 1); c.stepAt = Date.now(); saveGame(); render(); },
     'pix-auto'() { const c = game.current; c.auto = !c.auto; c.stepAt = Date.now(); saveGame(); render(); },
@@ -3103,11 +3215,36 @@
         toast('Quem hospeda a sala é quem escolhe o modo.');
         ui.page = null; return render();
       }
-      if (el.dataset.kind === 'chars' || el.dataset.kind === 'inf') { ui.page = el.dataset.kind; return render(); }
+      if (el.dataset.kind === 'chars' || el.dataset.kind === 'inf') { ui.page = el.dataset.kind; if (el.dataset.kind === 'chars') Accounts.load(); return render(); }
       ui.page = null; game.kind = el.dataset.kind; saveGame(); render();
     },
     'battle-start'() { buildBattle(); },
     'backup-down'() { Backup.download(); },
+    'acc-mode'(el) { ui.accMode = el.dataset.mode; ui.accError = ''; render(); },
+    'acc-logout'() { Accounts.logout(); },
+    async 'acc-go'() {
+      const v = (k) => ((document.querySelector(`[data-field="${k}"]`) || {}).value || '').trim();
+      const id = v('acc-id').toLowerCase().replace(/^@/, '');
+      const senha = (document.querySelector('[data-field="acc-pw"]') || {}).value || '';
+      ui.accError = '';
+      try {
+        const j = ui.accMode === 'create'
+          ? await Accounts.post('criar', { id, name: v('acc-name') || id, senha })
+          : await Accounts.post('entrar', { id, senha });
+        await Accounts.enter(j);
+      } catch (e) { ui.accError = e.message; render(); }
+    },
+    async 'row-auth'() {
+      const a = ui.rowAuth;
+      if (!a) return;
+      const senha = (document.querySelector('[data-field="row-pw"]') || {}).value || '';
+      try {
+        await Accounts.post('entrar', { id: a.id, senha });
+        const pl = game.players[a.i];
+        if (pl) { pl.user = a.id; pl.name = Accounts.name(a.id) || pl.name; }
+        ui.rowAuth = null; saveGame(); render();
+      } catch (e) { a.err = e.message; render(); }
+    },
     volume() { Volume.toggle(); },
     'claim-row'(el) { takeRow(+el.dataset.i); saveGame(); render(); },
     'inf-start'() { infStart(); },
@@ -3243,6 +3380,22 @@
       else { game.players.forEach((p) => { if (p.owner === DEVICE_ID) delete p.owner; }); settings.me = el.value; saveSettings(); }
       claimDevice(); saveGame(); render();
     }
+    else if (f === 'user' && Accounts.on()) {
+      const i = +el.dataset.i;
+      const pl = game.players[i];
+      const id = el.value;
+      ui.rowAuth = null;
+      if (id && id !== Accounts.me) {
+        if (isHost()) { ui.rowAuth = { i, id }; return render(); } // pede a senha da conta antes de ligar
+        return render();
+      }
+      if (!isHost()) {
+        if (id && pl.owner === DEVICE_ID) { settings.me = Accounts.name(id) || settings.me; saveSettings(); }
+        act('row', { i, user: id, name: id ? Accounts.name(id) : pl.name }); return render();
+      }
+      pl.user = id; if (id) pl.name = Accounts.name(id) || pl.name;
+      saveGame(); render();
+    }
     else if (f === 'user') {
       const pl = game.players[+el.dataset.i];
       if (el.value) {
@@ -3296,6 +3449,8 @@
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Enter' && e.target.dataset && e.target.dataset.field === 'inf-guess') { e.preventDefault(); actions['inf-guess'](); }
     if (e.key === 'Enter' && e.target.dataset && e.target.dataset.field === 'guess') { e.preventDefault(); actions.guess(); }
+    if (e.key === 'Enter' && e.target.dataset && e.target.dataset.field === 'acc-pw') { e.preventDefault(); actions['acc-go'](); }
+    if (e.key === 'Enter' && e.target.dataset && e.target.dataset.field === 'row-pw') { e.preventDefault(); actions['row-auth'](); }
   });
 
   // Botão de segurar para abafar (funciona com dedo e mouse)
