@@ -1,5 +1,17 @@
 # Versões
 
+## v1.11.0
+
+- **Quatro jeitos de jogar**, escolhidos no começo da tela por quem hospeda:
+  - **Sozinho**: você contra o app.
+  - **Juntos num aparelho**: todo mundo na mesma tela.
+  - **Mesma sala, com celulares**: o PC ligado na caixinha escolhe, toca e controla tudo. Cada um chuta pelo próprio celular, e o celular não toca nem recebe a música.
+  - **Online**: cada um na sua casa ouvindo no próprio aparelho. O DJ da vez escolhe e toca; quem hospeda administra.
+- **A resposta fica escondida de verdade**: enquanto a música toca, o nome dela não vai para os outros aparelhos. Quem confere os chutes é o computador de quem hospeda.
+- **Servidor com permissões**: só o computador que abriu o Jogar.bat grava a sala. Os outros aparelhos mandam pedidos (minha linha, meu chute, meu voto, "próxima vez") e o host confere antes de aplicar. Ninguém consegue mudar a linha, o placar ou as regras dos outros.
+- **Voltou o modo "Só o instrumental"**: toca do começo e o DJ aperta "Começou a cantar" quando a voz entra. O ponto fica salvo e na próxima vez para sozinho. Funciona melhor com YouTube ou pasta de músicas, porque a prévia do Deezer começa no meio. Voltou também o título "Mestre do Instrumental".
+- Personagem criado num aparelho só pode ser atualizado por esse aparelho (ou por quem é dono da linha dele), e o XP nunca volta para trás.
+
 ## v1.10.0
 
 - **Modo Infinito** (aba nova, individual): escolha os gêneros e o jogo toca 1 segundo da música. Não sabe? Pule para 2s, 3s, 4s e 5s. Digite o nome da música; se acertar o artista, ele aparece como dica. As músicas não acabam: pontos, sequência e recorde, e quanto mais rápido acertar, mais XP.

@@ -530,3 +530,12 @@ fieldset.plain-set[disabled] { opacity: .75; }
 .player-row.not-mine input { opacity: .8; }
 .row-owner { align-self: center; font-size: 12px; color: var(--muted); white-space: nowrap; }
 .name-line .btn.small { margin: 0; flex: 0 0 auto; }
+
+/* Jogo: como vocês vão jogar (v1.11) */
+.room-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 8px; margin-top: 10px; }
+.room-opt { position: relative; display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; cursor: pointer; background: var(--surface); }
+.room-opt input { position: absolute; left: 0; top: 0; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.room-opt b { font-size: 15px; }
+.room-opt small { color: var(--muted); font-size: 13px; line-height: 1.35; }
+.room-opt.on { border-color: var(--accent); background: var(--accent-soft); }
+.room-opt.off { opacity: .55; cursor: not-allowed; }
