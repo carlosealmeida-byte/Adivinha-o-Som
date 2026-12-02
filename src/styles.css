@@ -554,3 +554,5 @@ main > .card, main > section.card { background: transparent; border: 0; border-t
 main > .card:first-child, .kind-switch + .card { border-top: 0; }
 main > .note { margin: 0 0 18px; }
 .room-opt, .player-row, .mode-card { background: var(--card); }
+.row-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.row-actions .btn { margin-top: 0; }

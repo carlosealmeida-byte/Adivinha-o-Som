@@ -32,14 +32,17 @@ Coloque suas musicas na pasta "musicas", assim:
 Depois escolha "Musicas vem do: Pasta de musicas".
 
 
-YOUTUBE E SPOTIFY (MUSICA INTEIRA)
+YOUTUBE (MUSICA INTEIRA)
 ----------------------------------
 O passo a passo de cada um fica em Ajustes, dentro do jogo.
-O Spotify precisa de conta Premium e so funciona no PC de quem hospeda.
+O Spotify nao e usado: as regras dele proibem jogos com as musicas de la.
 
 
 ATUALIZAR
 ---------
 Automatico: toda vez que voce abre o Jogar.bat ele procura a versao nova
 e atualiza sozinho. Suas musicas, personagens e marcacoes continuam salvos.
+Antes de trocar ele guarda a versao atual na pasta "backup" e, se der erro,
+volta sozinho. Com a sala aberta ele nao atualiza.
+Nao gostou da versao nova? Feche o jogo e abra o Voltar-versao.bat.
 Para desligar, crie um arquivo "nao-atualizar.txt" na pasta do jogo.

@@ -132,6 +132,25 @@ function Handle($ctx) {
     Send-Text $ctx ('{"last":' + $script:ActNext + ',"list":[' + $list + ']}'); return
   }
 
+  # Backup dos personagens em dados\personagens.json (so o host le e grava)
+  if ($path -eq '/api/backup') {
+    if (-not $isHost) { Send-Text $ctx '{"error":"so quem hospeda"}' -status 403; return }
+    $bf = Join-Path $Root 'dados\personagens.json'
+    if ($req.HttpMethod -eq 'POST') {
+      $reader = New-Object IO.StreamReader($req.InputStream, [Text.Encoding]::UTF8)
+      $body = $reader.ReadToEnd(); $reader.Dispose()
+      $t = $body.Trim()
+      if ($t.Length -gt 4MB -or -not $t.StartsWith('{') -or -not $t.EndsWith('}')) { Send-Text $ctx '{"error":"backup invalido"}' -status 400; return }
+      $dd = Join-Path $Root 'dados'
+      if (-not (Test-Path $dd)) { New-Item -ItemType Directory -Path $dd | Out-Null }
+      [IO.File]::WriteAllText($bf + '.tmp', $t, (New-Object Text.UTF8Encoding($false)))
+      Move-Item -LiteralPath ($bf + '.tmp') -Destination $bf -Force
+      Send-Text $ctx '{"ok":true}'; return
+    }
+    if (Test-Path $bf) { Send-Text $ctx ([IO.File]::ReadAllText($bf, [Text.Encoding]::UTF8)) } else { Send-Text $ctx 'null' }
+    return
+  }
+
   if ($path -eq '/api/info') {
     $info = [pscustomobject]@{ server = 'powershell'; version = $Version; port = $Port; addresses = @(Get-LanAddresses); now = (NowMs); host = $isHost; proto = 2 }
     Send-Text $ctx (ConvertTo-Json -InputObject $info -Compress -Depth 4); return
@@ -165,6 +184,8 @@ function Handle($ctx) {
   $full = [IO.Path]::GetFullPath((Join-Path $Root ($path.TrimStart('/').Replace('/', '\'))))
   if (-not ($full -eq $Root -or $full.StartsWith($Root.TrimEnd('\') + '\', [StringComparison]::OrdinalIgnoreCase))) { Send-Text $ctx 'proibido' 'text/plain' 403; return }
   $name = [IO.Path]::GetFileName($full)
+  $first = ($full.Substring($Root.TrimEnd('\').Length).TrimStart('\') -split '\\')[0]
+  if ($first -eq 'dados' -or $first -eq 'backup') { Send-Text $ctx 'proibido' 'text/plain' 403; return }
   if ($name.StartsWith('.') -or $name -like '*.ps1' -or $name -like '*.bat') { Send-Text $ctx 'proibido' 'text/plain' 403; return }
   if ([IO.Directory]::Exists($full)) { $full = Join-Path $full 'index.html' }
   if (-not [IO.File]::Exists($full)) { Send-Text $ctx 'nao encontrado' 'text/plain; charset=utf-8' 404; return }

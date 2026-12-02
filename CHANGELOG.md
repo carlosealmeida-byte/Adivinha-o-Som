@@ -1,5 +1,15 @@
 # Versões
 
+## v1.14.0
+
+- **Atualização com backup**: antes de trocar os arquivos, o Jogar.bat guarda a versão atual em `backup\v<versão>` (as 2 últimas ficam).
+- **Volta sozinho se der errado**: se a cópia falhar ou a versão nova não ficar completa, ele restaura a anterior e abre o jogo normalmente.
+- **Não atualiza no meio da partida**: se já tem uma sala do jogo aberta no PC, a atualização fica para a próxima vez.
+- **Voltar-versao.bat** (novo): volta para a versão anterior com dois cliques e pausa a atualização automática até você apagar o `nao-atualizar.txt`.
+- **Backup dos personagens**: no PC de quem hospeda, os personagens e o XP também ficam em `dados\personagens.json`, na pasta do jogo. Abriu em outro navegador ou limpou o histórico? Eles voltam sozinhos. Na aba Personagens dá para baixar e restaurar um arquivo de backup (funciona até sem servidor).
+- Convidados não conseguem ler o backup nem a pasta `backup` pela rede.
+- A primeira atualização com backup é a que sai da v1.14.0 para a próxima. A troca da v1.13.0 para a v1.14.0 ainda usa o atualizador antigo.
+
 ## v1.13.0
 
 - **Batalha por gênero sem misturar**: o jogo confere o gênero de cada lançamento no Deezer. Álbum marcado como funk não entra numa batalha de trap (e o contrário também), e o mesmo vale para sertanejo, pagode, gospel e forró. Saíram das listas de trap os artistas que são mais funk (MC Poze do Rodo e MC Cabelinho).

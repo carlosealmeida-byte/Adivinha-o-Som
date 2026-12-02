@@ -1,6 +1,8 @@
 # Adivinha o Som - atualizacao automatica (chamado pelo Jogar.bat)
 # Confere a ultima versao no GitHub. Se tiver uma nova, baixa o .zip e troca os arquivos do jogo.
 # A pasta "musicas" e as configuracoes (salvas no navegador) nao sao mexidas.
+# Antes de trocar, guarda a versao atual em "backup\v<versao>". Se a troca falhar, volta sozinho.
+# Com uma sala aberta (servidor rodando), nao atualiza: deixa para a proxima vez.
 # Codigos de saida: 0 = nada mudou, 10 = atualizou (o Jogar.bat reabre com a versao nova).
 param([switch]$SoConferir)
 
@@ -14,6 +16,13 @@ function Parse-Ver([string]$s) {
   $s = ($s -replace '^[vV]', '').Trim()
   try { return [version]$s } catch { return $null }
 }
+
+# Sala aberta? Entao tem partida rolando: nao mexe em nada agora
+try {
+  $null = Invoke-RestMethod -Uri 'http://127.0.0.1:8080/api/info' -TimeoutSec 2
+  Write-Host 'Tem uma sala do jogo aberta neste PC. A atualizacao fica para quando ela fechar.'
+  exit 0
+} catch {}
 
 $local = $null
 try { $local = Parse-Ver (Get-Content (Join-Path $Root 'VERSION') -Raw) } catch {}
@@ -57,9 +66,27 @@ try {
   $src = Join-Path $out 'Adivinha-o-Som'
   if (-not (Test-Path (Join-Path $src 'index.html'))) { throw 'O .zip baixado nao tem o jogo dentro.' }
 
-  # Copia tudo por cima, menos as musicas do jogador
+  # Backup da versao atual (sem musicas, backups e dados do jogador), guardando so os 2 ultimos
+  $bkRoot = Join-Path $Root 'backup'
+  $bk = Join-Path $bkRoot ("v$local")
+  if (Test-Path $bk) { Remove-Item -LiteralPath $bk -Recurse -Force }
+  New-Item -ItemType Directory -Path $bk -Force | Out-Null
+  & robocopy $Root $bk /E /R:2 /W:1 /NFL /NDL /NJH /NJS /NP /XD (Join-Path $Root 'musicas') $bkRoot (Join-Path $Root 'dados') (Join-Path $Root '.git') | Out-Null
+  if ($LASTEXITCODE -ge 8 -or -not (Test-Path (Join-Path $bk 'index.html'))) { throw "nao consegui fazer o backup (robocopy $LASTEXITCODE). Nada foi trocado." }
+  Get-ChildItem -LiteralPath $bkRoot -Directory | Sort-Object LastWriteTime -Descending | Select-Object -Skip 2 | ForEach-Object { Remove-Item -LiteralPath $_.FullName -Recurse -Force -ErrorAction SilentlyContinue }
+  Write-Host "Backup da v$local guardado em backup\v$local"
+
+  # Copia tudo por cima, menos as musicas do jogador. Se falhar, volta o backup.
   & robocopy $src $Root /E /R:2 /W:1 /NFL /NDL /NJH /NJS /NP /XD (Join-Path $src 'musicas') | Out-Null
-  if ($LASTEXITCODE -ge 8) { throw "falha ao copiar os arquivos (robocopy $LASTEXITCODE)" }
+  $copyCode = $LASTEXITCODE
+  $novaVer = $null
+  try { $novaVer = Parse-Ver (Get-Content (Join-Path $Root 'VERSION') -Raw) } catch {}
+  if ($copyCode -ge 8 -or $novaVer -ne $remote -or -not (Test-Path (Join-Path $Root 'index.html'))) {
+    Write-Host 'A troca deu errado. Voltando a versao anterior...'
+    & robocopy $bk $Root /E /R:2 /W:1 /NFL /NDL /NJH /NJS /NP | Out-Null
+    if ($LASTEXITCODE -ge 8) { throw "falhou e nao consegui voltar sozinho. Rode o Voltar-versao.bat. (robocopy $LASTEXITCODE)" }
+    throw "falha ao copiar os arquivos (robocopy $copyCode). A v$local foi restaurada."
+  }
   $leia = Join-Path $src 'musicas\LEIA-ME.txt'
   if (Test-Path $leia) {
     $md = Join-Path $Root 'musicas'

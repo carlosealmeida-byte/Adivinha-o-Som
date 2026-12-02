@@ -21,7 +21,7 @@ jobs:
         run: |
           if git rev-parse "${{ steps.v.outputs.tag }}" >/dev/null 2>&1; then echo "Tag já existe"; exit 0; fi
           mkdir -p dist/Adivinha-o-Som
-          cp -r index.html src assets "LEIA-ME - Como jogar.txt" VERSION README.md CHANGELOG.md Jogar.bat atualizar.ps1 Entrar.bat entrar.ps1 Liberar-rede.bat servidor.ps1 servidor.py .nojekyll dist/Adivinha-o-Som/
+          cp -r index.html src assets "LEIA-ME - Como jogar.txt" VERSION README.md CHANGELOG.md Jogar.bat atualizar.ps1 Entrar.bat entrar.ps1 Liberar-rede.bat Voltar-versao.bat servidor.ps1 servidor.py .nojekyll dist/Adivinha-o-Som/
           mkdir -p dist/Adivinha-o-Som/musicas && cp musicas/LEIA-ME.txt dist/Adivinha-o-Som/musicas/
           (cd dist && zip -qr "Adivinha-o-Som-${{ steps.v.outputs.tag }}.zip" Adivinha-o-Som)
           awk -v v="## ${{ steps.v.outputs.tag }}" '$0 ~ "^## " {p = index($0, v) == 1} p' CHANGELOG.md > notes.md

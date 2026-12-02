@@ -18,6 +18,9 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 MUSIC = os.path.join(ROOT, 'musicas')
+DATA = os.path.join(ROOT, 'dados')  # backup dos personagens (só o host lê e grava)
+BACKUP_FILE = os.path.join(DATA, 'personagens.json')
+MAX_BACKUP = 4 * 1024 * 1024
 AUDIO_EXT = {'.mp3', '.m4a', '.aac', '.ogg', '.opus', '.wav', '.flac', '.webm'}
 CHUNK = 2 * 1024 * 1024
 DISCOVERY_PORT = 47811
@@ -96,6 +99,24 @@ class Handler(BaseHTTPRequestHandler):
                 actions['list'].append(act)
                 del actions['list'][:-300]
             return self.send_json({'ok': True, 'id': act['id']})
+        if path == '/api/backup':
+            if not self.is_host():
+                return self.send_json({'error': 'so quem hospeda'}, 403)
+            n = int(self.headers.get('Content-Length') or 0)
+            if n > MAX_BACKUP:
+                return self.send_json({'error': 'backup grande demais'}, 400)
+            try:
+                data = json.loads(self.rfile.read(n).decode('utf-8'))
+            except ValueError:
+                return self.send_json({'error': 'backup invalido'}, 400)
+            if not isinstance(data, dict):
+                return self.send_json({'error': 'backup invalido'}, 400)
+            os.makedirs(DATA, exist_ok=True)
+            tmp = BACKUP_FILE + '.tmp'
+            with open(tmp, 'w', encoding='utf-8') as f:
+                json.dump(data, f, ensure_ascii=False)
+            os.replace(tmp, BACKUP_FILE)
+            return self.send_json({'ok': True})
         if path != '/api/state':
             return self.send_error(404)
         if not self.is_host():
@@ -125,6 +146,14 @@ class Handler(BaseHTTPRequestHandler):
             if since is not None and since == str(ver):
                 return self.send_json('{"ver":%d,"now":%d}' % (ver, now_ms()))
             return self.send_json('{"ver":%d,"now":%d,"data":%s}' % (ver, now_ms(), data))
+        if path == '/api/backup':
+            if not self.is_host():
+                return self.send_json({'error': 'so quem hospeda'}, 403)
+            try:
+                with open(BACKUP_FILE, encoding='utf-8') as f:
+                    return self.send_json(f.read())
+            except OSError:
+                return self.send_json('null')
         if path == '/api/actions':
             if not self.is_host():
                 return self.send_json({'error': 'so quem hospeda'}, 403)
@@ -157,6 +186,8 @@ class Handler(BaseHTTPRequestHandler):
             path = '/index.html'
         full = os.path.realpath(os.path.join(ROOT, path.lstrip('/')))
         name = os.path.basename(full)
+        if os.path.relpath(full, ROOT).split(os.sep)[0].lower() in ('dados', 'backup'):
+            return self.send_error(403)
         if not (full == ROOT or full.startswith(ROOT + os.sep)) or name.startswith('.') or name.endswith(('.ps1', '.bat', '.py')):
             return self.send_error(403)
         if os.path.isdir(full):
