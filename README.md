@@ -1,68 +1,106 @@
-# 🎧 Adivinha o Som
+<div align="center">
 
-Jogo de festa para adivinhar músicas com a galera, num celular só ligado na caixinha de som.
+<img src="assets/icone.png" width="112" alt="Ícone do Adivinha o Som">
 
-## Como funciona
+<h1>Adivinha o Som</h1>
 
-1. Escolha quantas pessoas vão jogar e coloque **na ordem da roda** (ex.: Cadu → Fulano → Ciclano → Beltrano). Cada um escolhe **um artista**, ou o jogo **sorteia um artista de um gênero** para cada um.
-2. Na sua vez você é o **DJ**: o app mostra as músicas do artista de quem vem **depois** de você. Você escolhe (ou sorteia) e toca.
+<b>O jogo de festa de adivinhar música com a galera.</b>
+
+Um celular na caixinha de som, ou cada um no seu PC pela mesma rede (Wi-Fi ou Radmin VPN).
+
+[![Windows 10 | 11](https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4?logo=windows&logoColor=white)](https://github.com/carlosealmeida-byte/Adivinha-o-Som/releases/latest)
+![HTML + JS](https://img.shields.io/badge/HTML%20%2B%20JS-sem%20instalar%20nada-20242c?logo=javascript&logoColor=F7DF1E)
+![Offline](https://img.shields.io/badge/offline-pasta%20de%20m%C3%BAsicas-22c463)
+![Deezer | YouTube | Spotify](https://img.shields.io/badge/m%C3%BAsicas-Deezer%20%7C%20YouTube%20%7C%20Spotify-2f5bff)
+[![Última versão](https://img.shields.io/github/v/release/carlosealmeida-byte/Adivinha-o-Som?label=vers%C3%A3o&color=20242c)](https://github.com/carlosealmeida-byte/Adivinha-o-Som/releases/latest)
+
+<br>
+
+<img src="docs/img/app-claro.jpg" width="49%" alt="Batalha de capas no tema claro">
+<img src="docs/img/app-escuro.jpg" width="49%" alt="Tela inicial no tema escuro">
+
+<br><br>
+
+[**⬇ Baixar a última versão**](https://github.com/carlosealmeida-byte/Adivinha-o-Som/releases/latest)
+
+</div>
+
+---
+
+## Como jogar
+
+1. Coloque os jogadores **na ordem da roda** (ex.: Cadu → Fulano → Ciclano). Cada um escolhe **um artista**, ou o jogo **sorteia um artista de um gênero** para cada um.
+2. Na sua vez você é o **DJ**: aparecem as músicas do artista de quem vem **depois** de você. Escolha uma (ou sorteie) e toque.
 3. Quem vem depois tenta adivinhar. O DJ revela a resposta e marca **Acertou (+1 ponto)** ou **Errou**.
-4. O celular passa para o próximo. Ganha quem tiver mais pontos depois do número de rodadas combinado, ou quem chegar primeiro na pontuação combinada.
+4. Ganha quem tiver mais pontos depois das rodadas combinadas, ou quem chegar primeiro na pontuação combinada.
 
 ## Modos
 
-| Modo | O que toca | Controle do DJ |
-|---|---|---|
-| 🥁 **Só o instrumental** | Do começo da música até a voz entrar | Botão **"Começou a cantar!"** para na hora. O app guarda esse ponto e, da próxima vez que a música sair, para sozinho ali. Sem marca, para em 20s (ajustável). |
-| ⏱️ **Primeiros 30 segundos** | 30s e para sozinho | Pausar, recomeçar |
-| 🤐 **Música toda, com censura** | A música inteira | **Segure para abafar** quando cantarem o nome da música, e pule 10s/30s. Os trechos abafados ficam salvos e são abafados sozinhos na próxima vez. |
+| Modo | Como funciona |
+|---|---|
+| Só o instrumental | Toca do começo e para quando a voz entra. O DJ aperta **"Começou a cantar!"** e o app lembra o ponto para a próxima vez |
+| Primeiros 30 segundos | Toca 30 segundos e para sozinho |
+| Música toda, com censura | Toca a música inteira. O DJ **segura para abafar** quando cantam o nome da música e pode pular partes |
+| Capa do álbum | Sem som. A capa aparece pixelada e vai ficando nítida |
+| Foto do artista | Sem som. A foto de um artista do gênero aparece pixelada. Adivinhe quem é |
+| Videoclipe sem som | O clipe toca mudo e sem o título (precisa da chave do YouTube) |
+| **Batalha de capas** | Duas capas por vez, com a música mais famosa de cada álbum. Vocês votam em qual segue, de 4 a 256 álbuns, por gênero ou por artista. Com **repescagem** (só sai quem perder duas vezes) ou mata-mata simples, chaveamento completo e ranking no fim |
 
-### 💿 Batalha de capas
+Também tem **personagens** com nível, acessórios e títulos que vão sendo liberados, e **tema claro e escuro**.
 
-Escolha um gênero (ex.: Trap Internacional) ou alguns artistas e quantos álbuns entram (4 a 256). Aparecem duas capas por vez; toque em ▶ para ouvir a música mais famosa do álbum e toque na capa que deve seguir. No fim sai o ranking. Usa o Deezer, então precisa de internet.
+## Instalação
 
-### Por que o DJ marca o começo da voz?
+1. Baixe o **`Adivinha-o-Som-vX.Y.Z.zip`** da [última Release](https://github.com/carlosealmeida-byte/Adivinha-o-Som/releases/latest) e extraia numa pasta.
+2. Dê dois cliques em **`Jogar.bat`**. Na primeira vez o Windows pede permissão de administrador, só para liberar o jogo na rede. O jogo abre no navegador.
+3. Pronto. Para jogar sozinho num celular, também dá para abrir o `index.html` direto.
 
-Nenhuma fonte pública de música informa "em que segundo a voz entra" ou "onde cantam o título". Então o app usa o próprio DJ (que conhece a música) para marcar isso uma vez, e lembra para as próximas partidas. As marcações ficam salvas no celular.
+Se o Windows mostrar "O Windows protegeu o computador", clique em **Mais informações → Executar assim mesmo** (o `.bat` não tem assinatura digital).
+
+Mac/Linux: `python3 servidor.py` na pasta do jogo faz o mesmo que o `Jogar.bat`.
+
+Passo a passo em texto simples: **[LEIA-ME - Como jogar.txt](LEIA-ME%20-%20Como%20jogar.txt)**.
+
+## Jogar com os amigos na rede (sem digitar IP)
+
+1. Quem hospeda abre o **`Jogar.bat`**.
+2. Na pasta do jogo aparece **`Entrar no jogo (mande para os amigos).bat`**. Mande pelo WhatsApp ou Discord.
+3. Os amigos dão dois cliques e o jogo abre no navegador deles. Precisa estar na mesma rede: mesmo Wi-Fi ou mesma rede no **Radmin VPN**.
+4. Em cada aparelho, em *Este aparelho é de*, escolha o seu nome. Assim só o DJ vê as músicas.
+5. **Som:** todo mundo na mesma sala? Deixe o som ligado só na caixinha. Cada um na sua casa? Deixe em todos, e a música toca sincronizada.
 
 ## De onde vêm as músicas
 
-- **Pasta de músicas (offline):** suas próprias músicas, inteiras. Veja abaixo.
-- **Deezer (padrão, sem cadastro):** busca o artista e lista as músicas mais tocadas. O Deezer só libera **prévias de 30s**, que geralmente são um trecho do meio. Bom para começar a jogar na hora.
-- **YouTube (música inteira):** precisa de uma **chave grátis da YouTube Data API** (o passo a passo está em ⚙️ Configurações). Com ela os três modos funcionam de verdade, do começo da música. Também dá para colar um link do YouTube. Alguns clipes oficiais não deixam tocar fora do YouTube; nesse caso é só escolher outra versão.
+| Fonte | Precisa de | Observação |
+|---|---|---|
+| Deezer (padrão) | Internet | Prévias de 30 segundos, sem cadastro. Também dá as capas e as fotos dos artistas |
+| YouTube | Chave grátis da YouTube Data API | Música inteira. Passo a passo em **Ajustes** |
+| Spotify Premium | Conta Premium e um app grátis no painel do Spotify | Música inteira, só no PC de quem hospeda. Passo a passo em **Ajustes** |
+| Pasta de músicas | Nada | Funciona **offline**: coloque em `musicas/Gênero/Artista/música.mp3` |
 
-## Jogar no computador, em rede (Radmin VPN / Wi-Fi) ou offline
+## Atualização
 
-1. Baixe o `.zip` da última versão em **Releases** (ou *Code → Download ZIP*) e extraia.
-2. Dê dois cliques em **`Jogar.bat`**. Na primeira vez o Windows pede permissão de administrador (é para liberar o jogo na rede). O jogo abre no navegador.
-3. Na pasta do jogo aparece o arquivo **"Entrar no jogo (mande para os amigos).bat"**. Mande para os amigos (WhatsApp, Discord…). Eles dão dois cliques e o jogo abre, **sem digitar IP**. Precisa estar na mesma rede: mesmo Wi-Fi ou mesma rede no **Radmin VPN**.
-4. Quem baixou o jogo inteiro também pode usar o **`Entrar.bat`**, que procura o jogo na rede sozinho.
-5. Em cada aparelho, em *Este aparelho é de*, escolha o seu nome. Assim quem é DJ vê as músicas e quem adivinha não vê.
-6. **Som:** todo mundo na mesma sala? Deixe o som ligado só no aparelho da caixinha. Cada um na sua casa? Deixe ligado em todos, e a música toca sincronizada em cada um.
+Cada versão nova sai em [Releases](https://github.com/carlosealmeida-byte/Adivinha-o-Som/releases) com o `.zip` pronto. Baixe e extraia por cima da pasta antiga. Suas músicas, personagens e marcações continuam lá. O que mudou em cada versão está no [CHANGELOG](CHANGELOG.md).
 
-Se o Windows mostrar "O Windows protegeu o computador" ao abrir um `.bat`, clique em *Mais informações → Executar assim mesmo*.
-
-**Offline:** coloque suas músicas na pasta `musicas` ao lado do `Jogar.bat`, assim:
+## Estrutura
 
 ```
-musicas/Funk/Anitta/Envolver.mp3
-musicas/Funk/Ludmilla/Cheguei.mp3
-musicas/Djavan/Oceano.mp3        (o gênero é opcional)
+index.html              o jogo (abre direto no navegador)
+src/                    código: app.js (telas e regras), sources.js (Deezer, YouTube, pasta), spotify.js, players.js, styles.css
+Jogar.bat               abre o servidor local e o navegador; cria o convite para os amigos
+Liberar-rede.bat        libera a porta do jogo no firewall (pedido pelo Jogar.bat na primeira vez)
+Entrar.bat, entrar.ps1  procura o jogo na rede e abre no navegador
+servidor.ps1            servidor local do Windows (sala na rede, pasta de músicas)
+servidor.py             o mesmo servidor para Mac/Linux
+musicas/                suas músicas para o modo offline
+assets/, docs/img/      ícone e imagens do README
 ```
 
-e escolha *Músicas vêm do: Pasta de músicas*. Com a pasta, os três modos funcionam com a música inteira e sem internet. Também dá para abrir o `index.html` direto e escolher uma pasta nas ⚙️ configurações (só naquele aparelho).
+## Desenvolvimento
 
-Mac/Linux: `python3 servidor.py` faz o mesmo que o `Jogar.bat`.
+É HTML, CSS e JavaScript puros, sem build. Para testar:
 
-## Versões
+```bash
+python3 servidor.py        # abre em http://127.0.0.1:8080
+```
 
-Veja o [CHANGELOG](CHANGELOG.md). A versão fica no arquivo `VERSION`; quando ele muda na `main`, o GitHub cria sozinho a tag e um release com o `.zip` do jogo.
-
-## Como colocar no ar
-
-É um site estático (HTML, CSS e JS puros, sem build).
-
-- **GitHub Pages:** no repositório, vá em *Settings → Pages*, escolha *Deploy from a branch*, branch `main`, pasta `/ (root)`. Em um minuto o jogo fica em `https://<seu-usuário>.github.io/Adivinha-o-Som/`.
-- **Local:** `python3 -m http.server` na pasta e abra `http://localhost:8000` (o YouTube não funciona abrindo o arquivo direto).
-
-Dica: no celular, use *Adicionar à tela inicial* para abrir como app.
+A versão fica em `VERSION` e `src/version.js`. Quando `VERSION` muda na `main`, o GitHub Actions cria a tag e a Release com o `.zip`.

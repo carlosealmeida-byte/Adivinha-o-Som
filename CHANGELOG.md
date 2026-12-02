@@ -1,5 +1,11 @@
 # Versões
 
+## v1.6.2
+
+- README novo, com ícone, imagens do jogo nos temas claro e escuro, botão de download e passo a passo de instalação, rede e fontes de música.
+- Arquivo "LEIA-ME - Como jogar.txt" no .zip, com o passo a passo em texto simples.
+- Ícone do jogo na aba do navegador.
+
 ## v1.6.1
 
 - Volta para as cores neutras (cinza e branco, ou preto no escuro) com o azul de destaque, e títulos sem serifa. Ficam os cartões arredondados, os botões em pílula, as molduras com as cores da capa e a repescagem.
