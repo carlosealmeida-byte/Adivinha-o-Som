@@ -105,7 +105,7 @@
   }
 
   let game = Object.assign(newGame(), store.get('ados.game', {}) || {});
-  if (!Array.isArray(game.players) || game.players.length < 2) game.players = newGame().players;
+  if (!Array.isArray(game.players) || game.players.length < 1) game.players = newGame().players;
   if (['pick', 'play', 'result'].includes(game.screen)) game.screen = 'turn';
   if (game.battle && !game.battle.done) game.battle = null; // batalha salva no formato antigo
   if ((game.screen === 'battle' && !(game.battle && game.battle.stage)) || (game.screen === 'battle-end' && !game.battle)) game.screen = 'setup';
@@ -217,6 +217,9 @@
   }
   function djIndex() { return game.turn % game.players.length; }
   function guesserIndex() { return (game.turn + 1) % game.players.length; }
+  function isSolo() { return game.players.length === 1; }
+  function genreOnly() { return game.mode === 'cover' || game.mode === 'artist'; } // capa e foto: sorteia pelo gênero, sem artista por jogador
+  function genreLabel() { return GENRES[game.genre] ? game.genre : 'todos os gêneros'; }
   function dj() { return game.players[djIndex()]; }
   function guesser() { return game.players[guesserIndex()]; }
   function totalTurns() { return game.goal === 'rounds' && game.rounds > 0 ? game.rounds * game.players.length : Infinity; }
@@ -249,7 +252,7 @@
 
   // ---------- Telas ----------
   function render() {
-    $app.innerHTML = ui.settingsOpen ? renderSettings() : ui.avatarFor != null ? renderAvatarEditor() : ({ setup: renderSetup, turn: renderTurn, pick: renderPick, play: renderPlay, result: renderResult, end: renderEnd, battle: renderBattle, 'battle-end': renderBattleEnd }[game.screen] || renderSetup)();
+    $app.innerHTML = ui.settingsOpen ? renderSettings() : ui.avatarName != null ? renderAvatarEditor() : ui.page === 'chars' ? renderChars() : ({ setup: renderSetup, turn: renderTurn, pick: renderPick, play: renderPlay, result: renderResult, end: renderEnd, battle: renderBattle, 'battle-end': renderBattleEnd }[game.screen] || renderSetup)();
     // O iframe do YouTube nunca muda de lugar no DOM (mover recarrega o vídeo); só aparece ou some.
     $ytHolder.classList.toggle('show', !ui.settingsOpen && game.screen === 'play' && !!game.current && game.current.source === 'youtube' && (isDriver() || settings.sound || game.mode === 'video'));
     placeVideo();
@@ -321,8 +324,9 @@
 
   function kindSwitch() {
     return `<div class="kind-switch" role="tablist">
-      <button class="${game.kind !== 'battle' ? 'on' : ''}" data-action="kind" data-kind="guess" role="tab">Adivinhar música</button>
-      <button class="${game.kind === 'battle' ? 'on' : ''}" data-action="kind" data-kind="battle" role="tab">Batalha de capas</button>
+      <button class="${ui.page !== 'chars' && game.kind !== 'battle' ? 'on' : ''}" data-action="kind" data-kind="guess" role="tab">Adivinhar música</button>
+      <button class="${ui.page !== 'chars' && game.kind === 'battle' ? 'on' : ''}" data-action="kind" data-kind="battle" role="tab">Batalha de capas</button>
+      <button class="${ui.page === 'chars' ? 'on' : ''}" data-action="kind" data-kind="chars" role="tab">Personagens</button>
     </div>`;
   }
 
@@ -366,21 +370,24 @@
       ${netCard()}
       <section class="card">
         <h1>Quem vai jogar?</h1>
-        <p class="muted">Coloque na ordem da roda. Na sua vez você é o DJ e toca uma música do artista de quem vem <b>depois</b> de você, que tenta adivinhar.</p>
+        <p class="muted">${ps.length === 1 ? 'Jogando sozinho: o app escolhe e toca as músicas, e você tenta adivinhar.' : 'Coloque na ordem da roda. Na sua vez você é o DJ e toca uma música do artista de quem vem <b>depois</b> de você, que tenta adivinhar.'}</p>
         <div class="two">
           <label class="field">Quantas pessoas
             <select data-field="count">
-              ${Array.from({ length: 11 }, (_, k) => k + 2).map((n) => `<option value="${n}" ${ps.length === n ? 'selected' : ''}>${n}</option>`).join('')}
+              ${Array.from({ length: 12 }, (_, k) => k + 1).map((n) => `<option value="${n}" ${ps.length === n ? 'selected' : ''}>${n === 1 ? '1 (sozinho)' : n}</option>`).join('')}
             </select>
           </label>
-          <label class="field">Artistas
+          ${genreOnly() ? `<label class="field">Gênero sorteado
+            <select data-field="genre">${genreOptions()}</select>
+          </label>` : `<label class="field">Artistas
             <select data-field="artistMode">
               <option value="choose" ${!random ? 'selected' : ''}>Cada um escolhe</option>
               <option value="random" ${random ? 'selected' : ''}>Sorteados por gênero</option>
             </select>
-          </label>
+          </label>`}
         </div>
-        ${random ? `
+        ${genreOnly() ? `<p class="note">${game.mode === 'cover' ? 'No modo capa as capas são sorteadas do gênero escolhido, não precisa escolher artista.' : 'No modo foto os artistas são sorteados do gênero escolhido.'}</p>` : ''}
+        ${random && !genreOnly() ? `
           <div class="random-box">
             <label class="field">Gênero
               <select data-field="genre">${genreOptions()}</select>
@@ -393,20 +400,20 @@
               <button class="av-btn" data-action="edit-avatar" data-i="${i}" aria-label="Personagem de ${esc(p.name || 'jogador ' + (i + 1))}">${avatar(p.name || '?', 'md')}<span class="order">${i + 1}</span></button>
               <div class="player-fields">
                 <input type="text" placeholder="Nome" value="${esc(p.name)}" data-field="name" data-i="${i}" maxlength="24" autocomplete="off">
-                <div class="artist-line">
+                ${genreOnly() ? '' : `<div class="artist-line">
                   <input type="text" placeholder="${random ? 'Sorteie ou digite' : 'Artista escolhido'}" value="${esc(p.artist)}" data-field="artist" data-i="${i}" maxlength="60" autocomplete="off" ${localArtists.length ? 'list="artists-dl"' : ''}>
                   ${random ? `<button class="mini dice" data-action="roll" data-i="${i}" aria-label="Sortear artista">↻</button>` : ''}
-                </div>
+                </div>`}
               </div>
               <div class="row-btns">
                 <button class="mini" data-action="up" data-i="${i}" aria-label="Subir" ${i === 0 ? 'disabled' : ''}>▲</button>
                 <button class="mini" data-action="down" data-i="${i}" aria-label="Descer" ${i === ps.length - 1 ? 'disabled' : ''}>▼</button>
-                <button class="mini danger" data-action="remove" data-i="${i}" aria-label="Remover" ${ps.length <= 2 ? 'disabled' : ''}>✕</button>
+                <button class="mini danger" data-action="remove" data-i="${i}" aria-label="Remover" ${ps.length <= 1 ? 'disabled' : ''}>✕</button>
               </div>
             </div>`).join('')}
         </div>
         ${localArtists.length ? `<datalist id="artists-dl">${localArtists.map((a) => `<option value="${esc(a)}">`).join('')}</datalist>` : ''}
-        <p class="order-preview">${ps.map((p) => esc(p.name || '?')).join(' → ')} → ${esc(ps[0].name || '?')}</p>
+        ${ps.length > 1 ? `<p class="order-preview">${ps.map((p) => esc(p.name || '?')).join(' → ')} → ${esc(ps[0].name || '?')}</p>` : ''}
       </section>
 
       <section class="card">
@@ -418,7 +425,6 @@
                             <span><b>${m.name}</b><small>${m.desc}</small></span>
             </label>`).join('')}
         </div>
-        ${game.mode === 'artist' ? `<label class="field">Gênero dos artistas sorteados<select data-field="genre">${`<option value="__all" ${!GENRES[game.genre] ? 'selected' : ''}>Misturado (todos os gêneros)</option>` + Object.keys(GENRES).map((g) => `<option value="${esc(g)}" ${game.genre === g ? 'selected' : ''}>${esc(g)}</option>`).join('')}</select></label>` : ''}
         ${sourceNote()}
       </section>
 
@@ -433,7 +439,7 @@
         ${game.goal === 'rounds' ? `
           <label class="field">Cada um adivinha
             <select data-field="rounds">
-              ${[1, 2, 3, 5, 8, 10, 15, 20].map((n) => `<option value="${n}" ${game.rounds === n ? 'selected' : ''}>${n + (n === 1 ? ' vez' : ' vezes')}</option>`).join('')}
+              ${[1, 2, 3, 5, 8, 10, 15, 20, 30].map((n) => `<option value="${n}" ${game.rounds === n ? 'selected' : ''}>${n + (n === 1 ? ' vez' : ' vezes')}</option>`).join('')}
             </select>
           </label>` : `
           <label class="field">Pontos para ganhar
@@ -471,25 +477,25 @@
     const d = dj();
     const g = guesser();
     const driver = isDriver();
-    const hint = Net.online && settings.me
+    const hint = isSolo() ? (game.mode === 'cover' ? 'O app sorteia uma capa. Tente adivinhar a música!' : game.mode === 'artist' ? 'O app sorteia um artista. Tente adivinhar quem é!' : 'O app sorteia a música e toca. Tente adivinhar!') : Net.online && settings.me
       ? (settings.me === d.name ? 'Você é o DJ! Escolha a música.' : settings.me === g.name ? `É a sua vez de adivinhar! Aguarde ${esc(d.name)} escolher.` : `Aguarde ${esc(d.name)} escolher a música.`)
       : `Passe o celular para <b>${esc(d.name)}</b>. ${esc(g.name)}, não olhe a tela.`;
     return `
       <section class="card turn">
         <p class="eyebrow">${goalLabel()} · ${MODES[game.mode].name}</p>
-        <div class="versus">
+        ${isSolo() ? `<div class="versus solo"><div>${avatar(g.name, 'lg')}<b>${esc(g.name)}</b><small>${esc(titleName(profileOf(g.name)))}</small></div></div>` : `<div class="versus">
           <div>${avatar(d.name, 'md')}<small>DJ</small><b>${esc(d.name)}</b></div>
           <span class="arrow">→</span>
           <div>${avatar(g.name, 'md')}<small>Adivinha</small><b>${esc(g.name)}</b></div>
-        </div>
-        <p class="big-artist">${game.mode === 'artist' ? `Artista sorteado de <b>${esc(GENRES[game.genre] ? game.genre : 'todos os gêneros')}</b>` : `Artista: <b>${esc(g.artist)}</b>`}</p>
+        </div>`}
+        <p class="big-artist">${game.mode === 'artist' ? `Artista sorteado de <b>${esc(genreLabel())}</b>` : game.mode === 'cover' ? `Capa sorteada de <b>${esc(genreLabel())}</b>` : `Artista: <b>${esc(g.artist)}</b>`}</p>
         <p class="muted">${hint}</p>
         ${ui.error ? `<p class="error">${esc(ui.error)}</p>` : ''}
         ${driver ? `
-          <button class="btn primary big" data-action="open-pick" ${ui.loading ? 'disabled' : ''}>${ui.loading ? 'Buscando músicas…' : 'Escolher a música'}</button>
+          <button class="btn primary big" data-action="open-pick" ${ui.loading ? 'disabled' : ''}>${ui.loading ? (game.mode === 'cover' ? 'Sorteando a capa…' : 'Buscando músicas…') : autoPick() ? (game.mode === 'cover' ? 'Sortear a capa' : game.mode === 'artist' ? 'Sortear o artista' : 'Tocar uma música') : 'Escolher a música'}</button>
           <div class="btn-row">
-            ${game.artistMode === 'random' ? `<button class="btn ghost" data-action="reroll-guesser">Outro artista</button>` : ''}
-            <button class="btn ghost" data-action="change-artist">Trocar artista</button>
+            ${game.artistMode === 'random' && !genreOnly() ? `<button class="btn ghost" data-action="reroll-guesser">Outro artista</button>` : ''}
+            ${genreOnly() ? '' : '<button class="btn ghost" data-action="change-artist">Trocar artista</button>'}
             <button class="btn ghost" data-action="skip-turn">Pular vez</button>
           </div>
           ${ui.editArtist ? `<div class="paste"><input id="new-artist" type="text" placeholder="Novo artista para ${esc(g.name)}" value="${esc(g.artist)}" autocomplete="off"><button class="btn small" data-action="save-artist">Salvar</button></div>` : ''}` : ''}
@@ -503,7 +509,7 @@
 
   function waitingCard(text) {
     return `<section class="card center"><p class="eyebrow">${goalLabel()}</p><div class="pulse"><i></i><i></i><i></i><i></i></div><h1>${text}</h1>
-      <p class="muted">Artista: <b>${esc(guesser().artist)}</b></p></section>`;
+      <p class="muted">${genreOnly() ? `Gênero: <b>${esc(genreLabel())}</b>` : `Artista: <b>${esc(guesser().artist)}</b>`}</p></section>`;
   }
 
   function renderPick() {
@@ -571,8 +577,8 @@
     return `
       <section class="card play">
         <p class="eyebrow">${MODES[game.mode].name}</p>
-        <h1>${esc(guesser().name)}, que música é essa?</h1>
-        <div class="dj-secret"><small>Só o DJ vê:</small> ${esc(c.title)}</div>
+        <h1>${isSolo() ? 'Que música é essa?' : esc(guesser().name) + ', que música é essa?'}</h1>
+        ${isSolo() ? '' : `<div class="dj-secret"><small>Só o DJ vê:</small> ${esc(c.title)}</div>`}
         ${game.mode === 'video' ? '<div id="video-slot" class="video-slot"></div>' : ''}
         <div class="meter"><div class="meter-fill" id="meter-fill"></div></div>
         <p class="clock"><span id="clock">0:00</span> <span id="state-label" class="muted">${esc(s.label || '')}</span></p>
@@ -611,7 +617,7 @@
         <h1>${esc(c.title)}</h1>
         <p class="muted">${esc(c.artist || g.artist)}</p>
         ${isDriver() ? `
-          <p>${esc(g.name)} acertou?</p>
+          <p>${isSolo() ? 'Você acertou?' : esc(g.name) + ' acertou?'}</p>
           <div class="btn-row">
             <button class="btn yes big" data-action="answer" data-ok="1">Acertou +1</button>
             <button class="btn no big" data-action="answer" data-ok="0">Errou</button>
@@ -627,8 +633,8 @@
     return `
       <section class="card end">
         <p class="eyebrow">Fim de jogo</p>
-        <h1>${winners.map((w) => esc(w.name)).join(' e ')}</h1>
-        <p class="muted">${winners.length > 1 ? 'Empate' : 'Venceu'} com ${top} ponto${top === 1 ? '' : 's'}.</p>
+        <h1>${isSolo() ? `${top} acerto${top === 1 ? '' : 's'}` : winners.map((w) => esc(w.name)).join(' e ')}</h1>
+        <p class="muted">${isSolo() ? `${esc(ranking[0].name)} acertou ${top} de ${game.history.length || game.turn} música${(game.history.length || game.turn) === 1 ? '' : 's'}.` : `${winners.length > 1 ? 'Empate' : 'Venceu'} com ${top} ponto${top === 1 ? '' : 's'}.`}</p>
         <ol class="scoreboard final">${ranking.map((p) => `
           <li>${avatar(p.name, 'sm')}<span class="sb-name">${esc(p.name)}<small class="sb-title">${esc(titleName(profileOf(p.name)))}</small></span><span class="sb-artist">${esc(p.artist)}</span><span class="sb-score">${p.score}</span></li>`).join('')}</ol>
         ${isDriver() ? `
@@ -1238,27 +1244,34 @@
     if (Net.online) followerSync();
   }
 
-  // ---------- Avatares, níveis e títulos ----------
-  const FACES = [['🐱', 1], ['🐶', 1], ['🦊', 1], ['🐼', 1], ['🐸', 1], ['🐵', 1], ['🐰', 2], ['🐨', 2], ['🐧', 2], ['🦁', 3], ['🐯', 3], ['🦉', 3], ['🤖', 4], ['👽', 5], ['👻', 6], ['🦄', 7], ['💀', 8], ['🐲', 9]];
-  const ACCS = [['', 1, 'Nada'], ['🎧', 1, 'Fone'], ['🧢', 1, 'Boné'], ['🕶️', 2, 'Óculos'], ['🎤', 2, 'Microfone'], ['🎩', 3, 'Cartola'], ['🎸', 4, 'Guitarra'], ['⭐', 5, 'Estrela'], ['🔥', 6, 'Fogo'], ['💎', 7, 'Diamante'], ['👑', 8, 'Coroa']];
-  const COLORS = ['#ff4fa3', '#b14bff', '#4f7bff', '#3fe0d0', '#36d57a', '#ffcf3f', '#ff8a3d', '#ff5a5a', '#8d6e63', '#607d8b'];
-  const FRAMES = [['', 1, 'Simples'], ['neon', 3, 'Neon'], ['gold', 5, 'Ouro'], ['fire', 7, 'Fogo'], ['rainbow', 10, 'Arco-íris']];
+  // ---------- Personagens: criador, níveis, títulos e estatísticas ----------
+  const CH = window.Character;
   const TITLES = [
     ['novato', 'Novato do Som', 'Começo de carreira', () => true],
+    ['primeiro', 'Primeiro Acerto', 'Acertar a primeira música', (s) => s.hits >= 1],
     ['quente', 'Sequência Quente', '3 acertos seguidos', (s) => s.bestStreak >= 3],
     ['afiado', 'Ouvido Afiado', '10 acertos', (s) => s.hits >= 10],
     ['campeao', 'Campeão da Noite', 'Ganhar uma partida', (s) => s.wins >= 1],
     ['pefrio', 'Pé Frio', 'Errar 5 seguidas', (s) => s.worstMiss >= 5],
     ['intro', 'Mestre do Instrumental', '10 acertos no modo instrumental', (s) => s.introHits >= 10],
+    ['relampago', 'Relâmpago', '10 acertos nos 30 segundos', (s) => s.s30Hits >= 10],
     ['censura', 'Detetive da Censura', '10 acertos no modo música toda', (s) => s.fullHits >= 10],
+    ['olho', 'Olho de Águia', '10 acertos no modo capa', (s) => s.coverHits >= 10],
+    ['fisionomista', 'Fisionomista', '10 acertos no modo foto do artista', (s) => s.artistHits >= 10],
+    ['cinefilo', 'Cinéfilo', '10 acertos no videoclipe', (s) => s.videoHits >= 10],
     ['dj', 'DJ da Galera', 'Ser DJ 20 vezes', (s) => s.djs >= 20],
     ['imparavel', 'Imparável', '6 acertos seguidos', (s) => s.bestStreak >= 6],
+    ['invicto', 'Dono da Pista', 'Ganhar 3 partidas', (s) => s.wins >= 3],
     ['veterano', 'Veterano', 'Jogar 10 partidas', (s) => s.games >= 10],
+    ['maratona', 'Maratonista', '100 tentativas', (s) => s.plays >= 100],
     ['enciclo', 'Enciclopédia Musical', '50 acertos', (s) => s.hits >= 50],
     ['lenda', 'Lenda da Festa', 'Ganhar 10 partidas', (s) => s.wins >= 10],
+    ['mestre', 'Mestre do Som', 'Chegar no nível 12', (s, p) => levelOf(p.xp) >= 12],
   ];
-  const LEVELS = [0, 40, 100, 180, 280, 400, 550, 730, 950, 1200, 1500, 1850, 2250];
+  const LEVELS = [0, 40, 100, 180, 280, 400, 550, 730, 950, 1200, 1500, 1850, 2250, 2700, 3200];
   const XP = { hit: 10, play: 2, dj: 3, game: 5, win: 30 };
+  const OLD_FRAMES = { neon: 'neon', gold: 'ouro', fire: 'fogo', rainbow: 'arco' };
+  const STAT_KEYS = { hits: 0, plays: 0, djs: 0, wins: 0, games: 0, streak: 0, bestStreak: 0, miss: 0, worstMiss: 0, introHits: 0, fullHits: 0, s30Hits: 0, coverHits: 0, artistHits: 0, videoHits: 0 };
 
   function levelOf(xp) {
     let l = 1;
@@ -1272,15 +1285,7 @@
   }
 
   function newProfile(name) {
-    let h = 0;
-    for (const ch of norm(name)) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
-    const free = FACES.filter((f) => f[1] === 1);
-    return {
-      avatar: { face: free[(h >>> 4) % free.length][0], color: COLORS[h % COLORS.length], acc: '', frame: '' },
-      title: 'novato',
-      xp: 0,
-      stats: { hits: 0, plays: 0, djs: 0, wins: 0, games: 0, streak: 0, bestStreak: 0, miss: 0, worstMiss: 0, introHits: 0, fullHits: 0 },
-    };
+    return { name: String(name || '').trim(), char: CH.random(norm(name) || 'x', { level: 1, titles: ['novato'] }), title: 'novato', xp: 0, stats: Object.assign({}, STAT_KEYS) };
   }
 
   function profileOf(name) {
@@ -1292,7 +1297,12 @@
       game.profiles[k] = local ? JSON.parse(JSON.stringify(local)) : newProfile(name);
     }
     const p = game.profiles[k];
-    p.stats = Object.assign(newProfile(name).stats, p.stats || {});
+    p.stats = Object.assign({}, STAT_KEYS, p.stats || {});
+    if (!p.name) p.name = String(name).trim();
+    if (!p.char) { // personagem antigo (emoji): ganha um boneco novo e mantém a moldura
+      p.char = CH.random(k, { level: 1, titles: ['novato'] });
+      if (p.avatar && OLD_FRAMES[p.avatar.frame]) p.char.frame = OLD_FRAMES[p.avatar.frame];
+    }
     return p;
   }
 
@@ -1302,42 +1312,47 @@
     store.set('ados.profiles', all);
   }
 
-  function unlockedTitles(p) { return TITLES.filter((t) => t[3](p.stats)); }
+  function unlockedTitles(p) { return TITLES.filter((t) => t[3](p.stats, p)); }
   function titleName(p) {
-    const t = TITLES.find((x) => x[0] === p.title && x[3](p.stats));
+    const t = TITLES.find((x) => x[0] === p.title && x[3](p.stats, p));
     return t ? t[1] : TITLES[0][1];
+  }
+  function ctxOf(p) { return { level: levelOf(p.xp), titles: unlockedTitles(p).map((t) => t[0]) }; }
+  function reqLabel(req) {
+    if (typeof req === 'number') return `Nível ${req}`;
+    const t = TITLES.find((x) => x[0] === req);
+    return t ? `Título "${t[1]}"` : req;
   }
 
   function avatar(name, size) {
     const p = profileOf(name);
-    const a = p.avatar;
-    return `<span class="av av-${size || 'md'}" data-frame="${esc(a.frame)}" style="--avc:${esc(a.color)}" aria-hidden="true"><span class="av-face">${a.face}</span>${a.acc ? `<span class="av-acc">${a.acc}</span>` : ''}${size === 'lg' ? `<span class="av-lvl">${levelOf(p.xp)}</span>` : ''}</span>`;
+    return `<span class="av av-${size || 'md'}" data-frame="${esc(p.char.frame || '')}" aria-hidden="true">${CH.render(p.char)}${size === 'lg' || size === 'xl' ? `<span class="av-lvl">${levelOf(p.xp)}</span>` : ''}</span>`;
   }
 
-  // Dá XP e atualiza estatísticas; devolve avisos de nível e títulos novos
+  // Dá XP e atualiza estatísticas; avisa nível e títulos novos
   function award(name, fn) {
     const p = profileOf(name);
     const lvBefore = levelOf(p.xp);
     const titlesBefore = new Set(unlockedTitles(p).map((t) => t[0]));
     fn(p.stats, (n) => { p.xp += n; });
     const lv = levelOf(p.xp);
-    if (lv > lvBefore) toast(`${name} subiu para o nível ${lv}!`);
+    if (lv > lvBefore) toast(`${name} subiu para o nível ${lv}! Tem item novo no personagem.`);
     unlockedTitles(p).filter((t) => !titlesBefore.has(t[0])).forEach((t) => toast(`${name} ganhou o título "${t[1]}"`));
   }
 
+  const MODE_STAT = { intro: 'introHits', '30s': 's30Hits', full: 'fullHits', cover: 'coverHits', artist: 'artistHits', video: 'videoHits' };
   function recordAnswer(gName, djName, ok) {
     award(gName, (s, xp) => {
       s.plays += 1; xp(XP.play);
       if (ok) {
         s.hits += 1; xp(XP.hit);
         s.streak += 1; s.bestStreak = Math.max(s.bestStreak, s.streak); s.miss = 0;
-        if (game.mode === 'intro') s.introHits += 1;
-        if (game.mode === 'full') s.fullHits += 1;
+        if (MODE_STAT[game.mode]) s[MODE_STAT[game.mode]] += 1;
       } else {
         s.streak = 0; s.miss += 1; s.worstMiss = Math.max(s.worstMiss, s.miss);
       }
     });
-    award(djName, (s, xp) => { s.djs += 1; xp(XP.dj); });
+    if (norm(djName) !== norm(gName)) award(djName, (s, xp) => { s.djs += 1; xp(XP.dj); });
     saveProfiles();
   }
 
@@ -1345,9 +1360,10 @@
     if (game.recorded) return;
     game.recorded = true;
     const top = Math.max(...game.players.map((p) => p.score));
+    const solo = game.players.length === 1;
     game.players.forEach((pl) => award(pl.name, (s, xp) => {
       s.games += 1; xp(XP.game);
-      if (pl.score === top && top > 0) { s.wins += 1; xp(XP.win); }
+      if (!solo && pl.score === top && top > 0) { s.wins += 1; xp(XP.win); }
     }));
     saveProfiles();
   }
@@ -1368,49 +1384,125 @@
     setTimeout(nextToast, 2200);
   }
 
-  function renderAvatarEditor() {
-    const pl = game.players[ui.avatarFor];
-    if (!pl) { ui.avatarFor = null; return renderSetup(); }
-    const p = profileOf(pl.name);
-    const lv = levelOf(p.xp);
-    const a = p.avatar;
-    const opt = (kind, value, need, label, inner) => {
-      const locked = lv < need;
-      const on = a[kind] === value;
-      return `<button class="opt ${on ? 'on' : ''}" data-action="${locked ? 'noop' : 'av-set'}" data-kind="${kind}" data-value="${esc(value)}" ${locked ? 'aria-disabled="true"' : ''} title="${esc(label)}${locked ? ' · nível ' + need : ''}">${inner}${locked ? `<span class="lock">🔒${need}</span>` : ''}</button>`;
-    };
-    const titles = unlockedTitles(p);
+  // Todos os personagens conhecidos neste aparelho e na sala
+  function allProfiles() {
+    const map = {};
+    const saved = store.get('ados.profiles', {});
+    Object.keys(saved).forEach((k) => { map[k] = true; });
+    Object.keys(game.profiles || {}).forEach((k) => { map[k] = true; });
+    game.players.forEach((pl) => { if (norm(pl.name)) map[norm(pl.name)] = true; });
+    return Object.keys(map).map((k) => {
+      const pl = game.players.find((x) => norm(x.name) === k);
+      const p = profileOf((game.profiles && game.profiles[k] && game.profiles[k].name) || (saved[k] && saved[k].name) || (pl && pl.name) || k);
+      return p;
+    }).sort((a, b) => b.xp - a.xp || a.name.localeCompare(b.name));
+  }
+
+  function renderChars() {
+    const list = allProfiles();
     return `
-      <section class="card avatar-editor">
-        <div class="head-row"><button class="btn ghost small" data-action="close-avatar">← Pronto</button><span class="muted small">Personagem</span></div>
+      ${kindSwitch()}
+      <section class="card">
+        <h1>Personagens</h1>
+        <p class="muted">Monte o seu boneco, escolha o título e veja suas estatísticas. Acertando músicas você ganha XP, sobe de nível e libera roupas, cabelos, chapéus, efeitos e molduras novas.</p>
+        <div class="paste">
+          <input type="text" placeholder="Nome do novo personagem" data-field="newchar" maxlength="24" autocomplete="off" value="${esc(ui.newChar || '')}">
+          <button class="btn small" data-action="char-new">Criar</button>
+        </div>
+        ${ui.error ? `<p class="error">${esc(ui.error)}</p>` : ''}
+      </section>
+      ${list.length ? `
+      <section class="card">
+        <h2>Ranking de XP</h2>
+        <div class="char-grid">
+          ${list.map((p, i) => `
+            <button class="char-card" data-action="open-char" data-name="${esc(p.name)}">
+              <span class="char-rank">${i + 1}º</span>
+              ${avatar(p.name, 'lg')}
+              <b>${esc(p.name)}</b>
+              <small>${esc(titleName(p))}</small>
+              <span class="meter thin"><span class="meter-fill" style="width:${Math.round(levelProgress(p.xp) * 100)}%"></span></span>
+              <small class="muted">Nível ${levelOf(p.xp)} · ${p.xp} XP</small>
+            </button>`).join('')}
+        </div>
+      </section>` : `<section class="card"><p class="muted">Ainda não tem ninguém. Crie um personagem acima ou coloque os nomes dos jogadores na aba Adivinhar música.</p></section>`}`;
+  }
+
+  const AV_TABS = [
+    ['rosto', 'Rosto', [['skin', 'Pele', 'color'], ['eyes', 'Olhos'], ['mouth', 'Boca'], ['beard', 'Barba']]],
+    ['cabelo', 'Cabelo', [['hair', 'Estilo'], ['hairColor', 'Cor', 'color']]],
+    ['roupa', 'Roupa', [['top', 'Peça'], ['topColor', 'Cor', 'color'], ['jewel', 'Joias']]],
+    ['cabeca', 'Chapéu e óculos', [['hat', 'Chapéu'], ['hatColor', 'Cor do chapéu', 'color'], ['glasses', 'Óculos']]],
+    ['fundo', 'Fundo e efeitos', [['bg', 'Fundo'], ['bgColor', 'Cor do fundo', 'color'], ['aura', 'Efeito'], ['frame', 'Moldura']]],
+  ];
+
+  function renderAvatarEditor() {
+    const p = profileOf(ui.avatarName);
+    const ctx = ctxOf(p);
+    const lv = ctx.level;
+    const c = p.char;
+    const tab = AV_TABS.find((t) => t[0] === ui.avTab) || AV_TABS[0];
+    const s = p.stats;
+    const acc = s.plays ? Math.round((s.hits / s.plays) * 100) : 0;
+    const partRow = ([part, label, type]) => {
+      if (type === 'color') {
+        return `<h2>${label}</h2><div class="swatches">${CH.COLOR_PARTS[part].map((col) => {
+          const req = (CH.COLOR_REQ[part] || {})[col] || 1;
+          const ok = CH.unlocked(req, ctx);
+          return `<button class="sw ${c[part] === col ? 'on' : ''}" style="--sw:${col}" data-action="${ok ? 'av-set' : 'av-locked'}" data-part="${part}" data-value="${col}" ${ok ? '' : `aria-disabled="true" data-req="${esc(reqLabel(req))}"`} title="${ok ? '' : esc(reqLabel(req))}">${ok ? '' : '🔒'}</button>`;
+        }).join('')}</div>`;
+      }
+      return `<h2>${label}</h2><div class="parts">${CH.PARTS[part].map(([id, name, req]) => {
+        const ok = CH.unlocked(req, ctx);
+        const preview = Object.assign({}, c, { [part]: id });
+        const thumb = part === 'frame'
+          ? `<span class="av av-md" data-frame="${esc(id)}">${CH.render(c)}</span>`
+          : CH.render(preview);
+        return `<button class="part ${c[part] === id ? 'on' : ''} ${ok ? '' : 'locked'}" data-action="${ok ? 'av-set' : 'av-locked'}" data-part="${part}" data-value="${esc(id)}" ${ok ? '' : `aria-disabled="true" data-req="${esc(reqLabel(req))}"`}>
+          <span class="part-art">${thumb}</span><span class="part-name">${esc(name)}</span>${ok ? '' : `<span class="part-lock">🔒 ${esc(reqLabel(req))}</span>`}</button>`;
+      }).join('')}</div>`;
+    };
+    // Próximos itens que o nível libera
+    const next = [];
+    Object.entries(CH.PARTS).forEach(([part, items]) => items.forEach(([id, name, req]) => { if (typeof req === 'number' && req > lv) next.push([req, name]); }));
+    next.sort((a, b) => a[0] - b[0]);
+    const nextLv = next.length ? next[0][0] : null;
+    return `
+      <section class="card av-editor">
+        <div class="head-row"><button class="btn ghost small" data-action="close-avatar">← Voltar</button><button class="btn small" data-action="av-random">Aleatório</button></div>
         <div class="av-hero">
-          ${avatar(pl.name, 'lg')}
+          ${avatar(p.name, 'xl')}
           <div>
-            <h1>${esc(pl.name)}</h1>
+            <h1>${esc(p.name)}</h1>
             <p class="av-title">${esc(titleName(p))}</p>
             <div class="meter thin"><div class="meter-fill" style="width:${Math.round(levelProgress(p.xp) * 100)}%"></div></div>
-            <p class="muted small">Nível ${lv} · ${p.xp} XP${lv < LEVELS.length ? ` · faltam ${LEVELS[lv] - p.xp} para o nível ${lv + 1}` : ' · nível máximo'}</p>
+            <p class="muted small">Nível ${lv} · ${p.xp} XP${lv < LEVELS.length ? ` · faltam ${LEVELS[lv] - p.xp} XP para o nível ${lv + 1}` : ' · nível máximo'}</p>
+            ${nextLv ? `<p class="small">No nível ${nextLv} libera: <b>${esc(next.filter((x) => x[0] === nextLv).map((x) => x[1]).join(', '))}</b></p>` : ''}
           </div>
         </div>
-        <p class="muted small">${p.stats.hits} acertos em ${p.stats.plays} tentativas · ${p.stats.wins} vitórias · melhor sequência ${p.stats.bestStreak}</p>
-
-        <h2>Título</h2>
-        <div class="titles">
-          ${TITLES.map((t) => {
-            const has = titles.some((x) => x[0] === t[0]);
-            return `<button class="title-opt ${p.title === t[0] ? 'on' : ''}" data-action="${has ? 'av-title' : 'noop'}" data-value="${t[0]}" ${has ? '' : 'aria-disabled="true"'}><b>${has ? '' : '🔒 '}${esc(t[1])}</b><small>${esc(t[2])}</small></button>`;
-          }).join('')}
+        <div class="stats">
+          <div><b>${s.hits}</b><small>acertos</small></div>
+          <div><b>${acc}%</b><small>precisão</small></div>
+          <div><b>${s.wins}</b><small>vitórias</small></div>
+          <div><b>${s.games}</b><small>partidas</small></div>
+          <div><b>${s.bestStreak}</b><small>melhor sequência</small></div>
+          <div><b>${s.djs}</b><small>vezes de DJ</small></div>
         </div>
+        <p class="muted small">Acertos por modo: instrumental ${s.introHits} · 30s ${s.s30Hits} · música toda ${s.fullHits} · capa ${s.coverHits} · foto ${s.artistHits} · clipe ${s.videoHits}</p>
+      </section>
 
-        <h2>Personagem</h2>
-        <div class="opts">${FACES.map(([e, need]) => opt('face', e, need, e, `<span class="opt-emoji">${e}</span>`)).join('')}</div>
-        <h2>Cor</h2>
-        <div class="opts">${COLORS.map((c) => opt('color', c, 1, c, `<span class="swatch" style="background:${c}"></span>`)).join('')}</div>
-        <h2>Acessório</h2>
-        <div class="opts">${ACCS.map(([e, need, n]) => opt('acc', e, need, n, `<span class="opt-emoji">${e || '∅'}</span>`)).join('')}</div>
-        <h2>Moldura</h2>
-        <div class="opts">${FRAMES.map(([f, need, n]) => opt('frame', f, need, n, `<span class="av av-sm" data-frame="${f}" style="--avc:${esc(a.color)}"><span class="av-face">${a.face}</span></span>`)).join('')}</div>
-        <p class="muted small">Ganhe XP acertando músicas (+${XP.hit}), sendo DJ (+${XP.dj}), jogando partidas (+${XP.game}) e vencendo (+${XP.win}). Cada nível libera itens novos.</p>
+      <section class="card">
+        <div class="av-tabs" role="tablist">${AV_TABS.map(([id, label]) => `<button class="${tab[0] === id ? 'on' : ''}" data-action="av-tab" data-tab="${id}" role="tab">${label}</button>`).join('')}<button class="${ui.avTab === 'titulos' ? 'on' : ''}" data-action="av-tab" data-tab="titulos" role="tab">Títulos</button></div>
+        ${ui.avTab === 'titulos' ? `
+          <div class="titles">
+            ${TITLES.map((t) => {
+              const has = ctx.titles.includes(t[0]);
+              return `<button class="title-opt ${p.title === t[0] ? 'on' : ''}" data-action="${has ? 'av-title' : 'noop'}" data-value="${t[0]}" ${has ? '' : 'aria-disabled="true"'}><b>${has ? '' : '🔒 '}${esc(t[1])}</b><small>${esc(t[2])}</small></button>`;
+            }).join('')}
+          </div>
+          <p class="muted small">Alguns títulos também liberam itens: Fone (DJ da Galera), Coroa (Lenda da Festa), Grillz e Camisa 10 (Campeão da Noite) e outros.</p>` : tab[2].map(partRow).join('')}
+        ${ui.avNote ? `<p class="note">${esc(ui.avNote)}</p>` : ''}
+        <p class="muted small">XP: acertar +${XP.hit}, tentar +${XP.play}, ser DJ +${XP.dj}, jogar uma partida +${XP.game}, vencer +${XP.win}.</p>
       </section>`;
   }
 
@@ -1457,8 +1549,8 @@
     return `
       <section class="card play">
         <p class="eyebrow">${MODES[game.mode].name}${driver ? '' : ' · DJ: ' + esc(dj().name)}</p>
-        <h1>${esc(guesser().name)}, ${ask}</h1>
-        ${driver ? `<div class="dj-secret"><small>Só o DJ vê:</small> ${esc(c.title)}</div>` : ''}
+        <h1>${isSolo() ? ask[0].toUpperCase() + ask.slice(1) : esc(guesser().name) + ', ' + ask}</h1>
+        ${driver && !isSolo() ? `<div class="dj-secret"><small>Só o DJ vê:</small> ${esc(c.title)}</div>` : ''}
         <div class="pix-wrap"><canvas id="pix" width="480" height="480" aria-label="Imagem pixelada"></canvas></div>
         <p id="pix-err" class="error" hidden>Não consegui carregar a imagem.</p>
         <div class="meter"><div class="meter-fill" style="width:${Math.round((lv / (PIX.length - 1)) * 100)}%"></div></div>
@@ -1517,15 +1609,15 @@
   function go(screen) { if (screen === 'end') recordGameEnd(); game.screen = screen; saveGame(); render(); window.scrollTo(0, 0); }
 
   function validatePlayers() {
-    if (game.artistMode === 'random') game.players.forEach((p, i) => { if (!p.artist.trim()) rollArtist(i); });
+    if (game.artistMode === 'random' && !genreOnly()) game.players.forEach((p, i) => { if (!p.artist.trim()) rollArtist(i); });
     const ps = game.players.map((p) => ({ ...p, name: p.name.trim(), artist: p.artist.trim() }));
-    if (ps.length < 2) return 'Precisa de pelo menos 2 jogadores.';
+    if (ps.length < 1) return 'Precisa de pelo menos 1 jogador.';
     const noName = ps.findIndex((p) => !p.name);
     if (noName >= 0) return `Falta o nome do jogador ${noName + 1}.`;
     const names = ps.map((p) => norm(p.name));
     if (new Set(names).size !== names.length) return 'Tem dois jogadores com o mesmo nome.';
     const noArtist = ps.find((p) => !p.artist);
-    if (noArtist && game.mode !== 'artist') return `${noArtist.name} ainda não tem artista.`;
+    if (noArtist && !genreOnly()) return `${noArtist.name} ainda não tem artista.`;
     if (game.mode === 'video' && !settings.ytKey) return 'O modo videoclipe usa o YouTube. Coloque a chave do YouTube em Ajustes.';
     if (game.mode === 'cover' && game.source === 'local') return 'A pasta de músicas não tem capas. Para o modo capa, use Deezer, YouTube ou Spotify.';
     if (game.source === 'spotify' && !Sources.spotify.connected()) return 'Conecte o Spotify em Ajustes primeiro.';
@@ -1554,8 +1646,21 @@
     if (game.artistMode === 'random') game.players.forEach((p, i) => { if (!p.artist) rollArtist(i); });
   }
 
+  // Capa, foto e jogo sozinho: o app sorteia, ninguém escolhe numa lista
+  function autoPick() { return isSolo() || game.mode === 'cover'; }
+
   async function loadTracks() {
     const g = guesser();
+    if (game.mode === 'cover') {
+      const src = game.source;
+      for (const a of shuffle(artistPool()).slice(0, 5)) {
+        try {
+          const ts = (await Sources[src].getTracks({ artist: a }, settings.ytKey)).filter((t) => t.coverBig || t.cover);
+          if (ts.length) return ts;
+        } catch (e) { /* tenta outro artista */ }
+      }
+      throw new Error(window.ADOS_PREVIEW && src !== 'demo' ? 'A prévia não acessa a internet. Use "Músicas de demonstração".' : 'Não achei capas nesse gênero. Confira a internet ou escolha outro gênero.');
+    }
     if (game.mode === 'artist') {
       const pool = GENRES[game.genre] || [].concat(...Object.values(GENRES));
       return shuffle(pool).map((n) => ({ key: 'art:' + norm(n), source: 'image', title: n, artist: n, cover: '' }));
@@ -1577,6 +1682,10 @@
       ui.tracks = await loadTracks();
       ui.filter = '';
       ui.loading = false;
+      if (autoPick()) {
+        const fresh = ui.tracks.filter((t) => !game.played.includes(t.key));
+        return chooseTrack(shuffle(fresh.length ? fresh : ui.tracks)[0]);
+      }
       go('pick');
     } catch (e) {
       ui.loading = false;
@@ -1826,6 +1935,7 @@
     stopAudio();
     ui.editArtist = false;
     game.turn += 1;
+    if (isSolo() && game.artistMode === 'random' && !genreOnly()) rollArtist(0);
     game.current = null;
     game.playback = null;
     ui.error = '';
@@ -1834,7 +1944,7 @@
   }
 
   const actions = {
-    home() { if (ui.settingsOpen) return actions['close-settings'](); if (ui.avatarFor != null) return actions['close-avatar'](); window.scrollTo(0, 0); },
+    home() { if (ui.settingsOpen) return actions['close-settings'](); if (ui.avatarName != null) return actions['close-avatar'](); window.scrollTo(0, 0); },
     settings() { ui.settingsOpen = true; render(); window.scrollTo(0, 0); },
     theme() { Theme.toggle(); },
     'close-settings'() { ui.settingsOpen = false; render(); },
@@ -1866,7 +1976,7 @@
     },
     'open-pick'() { openPick(); },
     'back-turn'() { ui.error = ''; go('turn'); },
-    'back-pick'() { stopAudio(); game.playback = null; go('pick'); },
+    'back-pick'() { stopAudio(); game.playback = null; if (autoPick()) { ui.error = ''; return openPick(); } go('pick'); },
     'skip-turn'() { nextTurn(); },
     'reroll-guesser'() { ui.error = ''; rollArtist(guesserIndex()); saveGame(); render(); },
     'change-artist'() { ui.editArtist = !ui.editArtist; render(); const i = document.getElementById('new-artist'); if (i) i.focus(); },
@@ -1938,17 +2048,40 @@
     'edit-avatar'(el) {
       const pl = game.players[+el.dataset.i];
       if (!pl.name.trim()) { ui.error = 'Escreva o nome antes de montar o personagem.'; return render(); }
-      ui.error = ''; ui.avatarFor = +el.dataset.i; render(); window.scrollTo(0, 0);
+      ui.error = ''; ui.avNote = ''; ui.avatarName = pl.name.trim(); render(); window.scrollTo(0, 0);
     },
-    'close-avatar'() { ui.avatarFor = null; render(); },
-    'av-set'(el) { profileOf(game.players[ui.avatarFor].name).avatar[el.dataset.kind] = el.dataset.value; saveProfiles(); saveGame(); render(); },
-    'av-title'(el) { profileOf(game.players[ui.avatarFor].name).title = el.dataset.value; saveProfiles(); saveGame(); render(); },
+    'open-char'(el) { ui.error = ''; ui.avNote = ''; ui.avatarName = el.dataset.name; render(); window.scrollTo(0, 0); },
+    'char-new'() {
+      const v = (ui.newChar || '').trim();
+      if (!v) { ui.error = 'Escreva um nome.'; return render(); }
+      ui.error = ''; ui.newChar = '';
+      profileOf(v); saveProfiles(); saveGame();
+      ui.avatarName = v; ui.avNote = ''; render(); window.scrollTo(0, 0);
+    },
+    'close-avatar'() { ui.avatarName = null; ui.avNote = ''; render(); },
+    'av-tab'(el) { ui.avTab = el.dataset.tab; ui.avNote = ''; render(); },
+    'av-locked'(el) { ui.avNote = `Esse item libera com: ${el.dataset.req}.`; render(); },
+    'av-set'(el) {
+      const p = profileOf(ui.avatarName);
+      p.char = Object.assign({}, p.char, { [el.dataset.part]: el.dataset.value });
+      ui.avNote = ''; saveProfiles(); saveGame(); render();
+    },
+    'av-random'() {
+      const p = profileOf(ui.avatarName);
+      p.char = CH.random(null, ctxOf(p));
+      saveProfiles(); saveGame(); render();
+    },
+    'av-title'(el) { profileOf(ui.avatarName).title = el.dataset.value; saveProfiles(); saveGame(); render(); },
     noop() {},
     'pix-more'() { const c = game.current; c.level = Math.min(PIX.length - 1, (c.level || 0) + 1); c.stepAt = Date.now(); saveGame(); render(); },
     'pix-auto'() { const c = game.current; c.auto = !c.auto; c.stepAt = Date.now(); saveGame(); render(); },
     'sp-login'() { Sources.spotify.login().catch((e) => { ui.error = e.message; render(); }); },
     'sp-logout'() { Sources.spotify.logout(); render(); },
-    kind(el) { game.kind = el.dataset.kind; ui.error = ''; saveGame(); render(); },
+    kind(el) {
+      ui.error = ''; ui.avatarName = null;
+      if (el.dataset.kind === 'chars') { ui.page = 'chars'; return render(); }
+      ui.page = null; game.kind = el.dataset.kind; saveGame(); render();
+    },
     'battle-start'() { buildBattle(); },
     vote(el) { vote(+el.dataset.side); },
     'album-play'(el) { albumPlay(+el.dataset.side); },
@@ -1990,6 +2123,8 @@
       render();
       const again = document.querySelector('[data-field="filter"]');
       if (again) { again.focus(); again.setSelectionRange(pos, pos); }
+    } else if (f === 'newchar') {
+      ui.newChar = el.value;
     } else if (f === 'b-artists') {
       game.bcfg.artists = el.value;
       saveGame();

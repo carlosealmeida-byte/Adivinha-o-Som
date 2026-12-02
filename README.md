@@ -41,12 +41,12 @@ Um celular na caixinha de som, ou cada um no seu PC pela mesma rede (Wi-Fi ou Ra
 | Só o instrumental | Toca do começo e para quando a voz entra. O DJ aperta **"Começou a cantar!"** e o app lembra o ponto para a próxima vez |
 | Primeiros 30 segundos | Toca 30 segundos e para sozinho |
 | Música toda, com censura | Toca a música inteira. O DJ **segura para abafar** quando cantam o nome da música e pode pular partes |
-| Capa do álbum | Sem som. A capa aparece pixelada e vai ficando nítida |
+| Capa do álbum | Sem som. Uma capa sorteada do gênero aparece pixelada e vai ficando nítida |
 | Foto do artista | Sem som. A foto de um artista do gênero aparece pixelada. Adivinhe quem é |
 | Videoclipe sem som | O clipe toca mudo e sem o título (precisa da chave do YouTube) |
 | **Batalha de capas** | Duas capas por vez, com a música mais famosa de cada álbum. Vocês votam em qual segue, de 4 a 256 álbuns, por gênero ou por artista. Com **repescagem** (só sai quem perder duas vezes) ou mata-mata simples, chaveamento completo e ranking no fim |
 
-Também tem **personagens** com nível, acessórios e títulos que vão sendo liberados, e **tema claro e escuro**.
+Dá para **jogar sozinho** (o app sorteia e você adivinha) ou em grupo. Tem a aba **Personagens**, com um criador de boneco (cabelo, roupa, chapéu, óculos, joias, fundo, efeitos e molduras), níveis, títulos e estatísticas de cada um, e **tema claro e escuro**.
 
 ## Instalação
 

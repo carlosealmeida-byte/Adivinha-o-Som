@@ -1,5 +1,14 @@
 # Versões
 
+## v1.9.0
+
+- Aba nova **Personagens**, ao lado de Adivinhar música e Batalha de capas: ranking de XP de todo mundo, criar personagem pelo nome e abrir o perfil de cada um.
+- Criador de personagem desenhado (no lugar dos emojis): pele, olhos, boca, barba, 11 cabelos e cores, roupas (moletom, jaqueta, camisa 10, puffer, terno...), chapéus (boné, aba reta, touca, durag, fone, coroa...), óculos, joias (corrente, cravejada, grillz...), fundos, efeitos (fogo, neon, raios, notas) e molduras. Botão "Aleatório".
+- Itens liberam por nível (agora até o nível 15) e por título. Os bloqueados mostram o que falta.
+- Perfil com estatísticas: acertos, precisão, vitórias, partidas, melhor sequência, vezes de DJ e acertos por modo. 8 títulos novos.
+- Jogar sozinho: escolha 1 pessoa. O app sorteia e toca a música (ou a capa) e você tenta adivinhar.
+- Modo capa do álbum: as capas são sorteadas só pelo gênero, sem campo de artista e sem lista para escolher. O mesmo vale para o modo foto do artista.
+
 ## v1.8.0
 
 - Batalha de capas: escolha entre só álbuns (e EPs), só singles, ou os dois misturados. O jogo confere o número de faixas de cada lançamento no Deezer, porque às vezes um single vem marcado como álbum. Cada capa mostra se é Álbum, EP ou Single.
