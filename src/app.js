@@ -99,7 +99,7 @@
       playback: null,
       history: [],
       kind: 'guess', // 'guess' = adivinhar música | 'battle' = batalha de capas
-      bcfg: { by: 'genre', genre: 'Trap Internacional', artists: '', size: 16, source: 'deezer', voters: 1, format: 'double' },
+      bcfg: { by: 'genre', genre: 'Trap Internacional', artists: '', size: 16, source: 'deezer', voters: 1, format: 'double', kinds: 'album' },
       battle: null,
     };
   }
@@ -730,8 +730,15 @@
         ${c.by === 'genre'
           ? `<label class="field">Gênero<select data-field="b-genre">${genres}</select></label>`
           : `<label class="field">Artistas (separe com vírgula)<input type="text" data-field="b-artists" value="${esc(c.artists)}" placeholder="Ex.: Travis Scott, Matuê, Kanye West" autocomplete="off"></label>`}
-        <label class="field">Quantos álbuns na disputa
-          <select data-field="b-size">${SIZES.map((n) => `<option value="${n}" ${c.size === n ? 'selected' : ''}>${n} álbuns (${c.format === 'single' ? n - 1 : 2 * n - 2} confrontos)</option>`).join('')}</select>
+        <label class="field">O que entra na disputa
+          <select data-field="b-kinds">
+            <option value="album" ${(c.kinds || 'album') === 'album' ? 'selected' : ''}>Só álbuns (e EPs)</option>
+            <option value="single" ${c.kinds === 'single' ? 'selected' : ''}>Só singles</option>
+            <option value="all" ${c.kinds === 'all' ? 'selected' : ''}>Álbuns e singles misturados</option>
+          </select>
+        </label>
+        <label class="field">Quantos na disputa
+          <select data-field="b-size">${SIZES.map((n) => `<option value="${n}" ${c.size === n ? 'selected' : ''}>${n} ${kindWord(c.kinds)} (${c.format === 'single' ? n - 1 : 2 * n - 2} confrontos)</option>`).join('')}</select>
         </label>
         <label class="field">Chaveamento
           <select data-field="b-format">
@@ -920,7 +927,7 @@
             ${voters > 1 ? `<span class="vcount">${tally[side]}</span>` : ''}
           </button>
           <b class="btitle">${esc(al.title)}</b>
-          <span class="bartist">${esc(al.artist)}${al.year ? ' · ' + esc(al.year) : ''}</span>
+          <span class="bartist">${esc(al.artist)}${al.year ? ' · ' + esc(al.year) : ''}${al.kind ? ' · ' + KIND_NAME[al.kind] : ''}</span>
           <button class="btn small bplay" data-action="album-play" data-side="${side}">${playingSide === side ? 'Pausar' : 'Ouvir'}</button>
           ${tr ? `<span class="btrack">${esc(tr.title)}</span>` : ''}
         </div>`;
@@ -935,7 +942,7 @@
         ${ui.error ? `<p class="error">${esc(ui.error)}</p>` : ''}
         ${voters > 1 && Object.keys(votes).length ? '<button class="btn ghost small" data-action="close-vote">Fechar votação agora</button>' : ''}
         <div class="meter"><div class="meter-fill" style="width:${Math.round((done / total) * 100)}%"></div></div>
-        <p class="muted small">${done} de ${total} confrontos · ${b.albums.length} álbuns · ${b.alive} ainda na disputa${ui.bNote ? ' · ' + esc(ui.bNote) : ''}</p>
+        <p class="muted small">${done} de ${total} confrontos · ${b.albums.length} ${kindWord(game.bcfg.kinds)} · ${b.alive} ainda na disputa${ui.bNote ? ' · ' + esc(ui.bNote) : ''}</p>
       </section>
       <section class="card">
         <details class="bracket-box" ${ui.showBracket ? 'open' : ''} data-toggle="bracket"><summary>Chaveamento</summary>${renderBracket(b)}</details>
@@ -1001,41 +1008,77 @@
           const lab = placeLabel(out);
           const head = lab !== last ? `<li class="rk-head">${lab}</li>` : '';
           last = lab;
-          return `${head}<li class="rk">${framed(al.cover, 'sm')}</span><span><b>${esc(al.title)}</b><small>${esc(al.artist)}</small></span></li>`;
+          return `${head}<li class="rk">${framed(al.cover, 'sm')}</span><span><b>${esc(al.title)}</b><small>${esc(al.artist)}${al.kind ? ' · ' + KIND_NAME[al.kind] : ''}</small></span></li>`;
         }).join('')}</ol>
       </section>`;
   }
 
+  const KIND_NAME = { album: 'Álbum', ep: 'EP', single: 'Single' };
+  function kindWord(want) { return want === 'single' ? 'singles' : want === 'all' ? 'lançamentos' : 'álbuns'; }
+  function kindMatches(kind, want) { return want === 'all' || (want === 'single' ? kind === 'single' : kind !== 'single'); }
+
+  function sleep(ms) { return new Promise((r) => setTimeout(r, ms)); }
+
+  // Confere um lançamento (no Deezer abre a ficha dele) e diz se ele entra na disputa.
+  async function acceptRelease(al, want) {
+    if (al.source === 'deezer') {
+      await Sources.deezer.checkRelease(al);
+      if (al.ownRelease === false) return false; // é de outro artista, ele só participa
+    }
+    return kindMatches(al.kind || 'album', want);
+  }
+
   async function buildBattle() {
     const c = game.bcfg;
+    const want = c.kinds || 'album';
+    const word = kindWord(want);
     ui.error = '';
     ui.bNote = '';
-    ui.bLoading = 'Buscando álbuns…';
+    ui.bLoading = `Buscando ${word}…`;
     render();
+    const say = (t) => { const el = document.getElementById('b-loading'); if (el) el.textContent = t; };
     try {
       let albums = [];
+      let total = 0;
       if (c.source === 'spotify' && !Sources.spotify.connected()) throw new Error('Conecte o Spotify em Ajustes primeiro.');
       if (c.source === 'demo') {
-        albums = Sources.demo.albums(c.size);
+        albums = Sources.demo.albums(c.size, want);
+        total = albums.length;
       } else {
         const artists = c.by === 'artist'
           ? c.artists.split(/[,;\n]/).map((x) => x.trim()).filter(Boolean)
           : shuffle(c.genre === '__all' ? [].concat(...Object.values(GENRES)) : (GENRES[c.genre] || []));
         if (!artists.length) throw new Error('Escreva pelo menos um artista.');
-        const per = c.by === 'artist' ? Infinity : Math.max(2, Math.ceil(c.size / artists.length) + 1);
+        // 1) lista de lançamentos de cada artista
+        const pools = [];
         for (let i = 0; i < artists.length; i += 5) {
-          if (c.by === 'genre' && albums.length >= c.size) break;
           const res = await Promise.all(artists.slice(i, i + 5).map((a) => Sources[c.source].artistAlbums(a).catch(() => [])));
-          res.forEach((list) => albums.push(...shuffle(list).slice(0, per)));
-          const el = document.getElementById('b-loading');
-          if (el) el.textContent = `Buscando álbuns… ${albums.length}`;
+          res.forEach((list) => { if (list.length) pools.push(shuffle(list)); });
+          say(`Procurando artistas… ${Math.min(i + 5, artists.length)} de ${artists.length}`);
         }
+        // 2) um de cada artista por vez (para não lotar de um só), conferindo tipo e dono de cada lançamento
+        const seen = new Set();
+        const limit = c.by === 'artist' ? Infinity : c.size;
+        while (albums.length < limit && pools.some((p) => p.length)) {
+          const batch = pools.filter((p) => p.length).map((p) => p.shift());
+          for (let i = 0; i < batch.length && albums.length < limit; i += 8) {
+            const part = batch.slice(i, i + 8);
+            const ok = await Promise.all(part.map((al) => acceptRelease(al, want).catch(() => false)));
+            part.forEach((al, k) => {
+              const key = Sources.norm(al.title) + '|' + Sources.norm(al.artist);
+              if (ok[k] && !seen.has(key) && albums.length < limit) { seen.add(key); albums.push(al); }
+            });
+            say(`Conferindo ${word}… ${albums.length}${limit !== Infinity ? ' de ' + limit : ''}`);
+            if (part.some((al) => al.source === 'deezer')) await sleep(120);
+          }
+        }
+        total = albums.length;
       }
       albums = shuffle(albums);
       let n = 1;
       while (n * 2 <= Math.min(c.size, albums.length)) n *= 2;
-      if (n < 2) throw new Error(window.ADOS_PREVIEW && c.source !== 'demo' ? 'A prévia não acessa a internet. Escolha "Álbuns de demonstração".' : 'Não achei álbuns. Confira a internet e o nome dos artistas.');
-      if (n < c.size) ui.bNote = `só achei ${albums.length} álbuns, então ficaram ${n} (para mais, use Misturado ou mais artistas)`;
+      if (n < 2) throw new Error(window.ADOS_PREVIEW && c.source !== 'demo' ? 'A prévia não acessa a internet. Escolha "Álbuns de demonstração".' : `Não achei ${word}. Confira a internet e o nome dos artistas.`);
+      if (n < c.size) ui.bNote = `achei ${total} ${word}; o chaveamento usa 4, 8, 16, 32, 64, 128 ou 256, então ficaram ${n}. Para mais, use Misturado, outro gênero ou mais artistas`;
       ui.bLoading = '';
       startBracket(albums.slice(0, n));
       return;

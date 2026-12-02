@@ -70,6 +70,11 @@
 
   // ----- Álbuns (batalha de capas) -----
   function albumKey(title) { return title.replace(/\s*[([].*?[)\]]/g, '').toLowerCase().trim(); }
+  // Single, EP ou álbum pelo número de faixas (o Deezer às vezes marca single como "album")
+  function releaseKind(type, nb) {
+    if (nb > 0) return nb <= 3 ? 'single' : nb <= 6 ? 'ep' : 'album';
+    return type === 'single' ? 'single' : type === 'ep' ? 'ep' : 'album';
+  }
   Deezer.artistAlbums = async function (name) {
     const found = await Deezer.searchArtist(name);
     if (!found.length) return [];
@@ -77,9 +82,34 @@
     const d = await jsonp(`https://api.deezer.com/artist/${a.id}/albums?limit=100`);
     const seen = new Set();
     return (d.data || [])
-      .filter((x) => x.record_type === 'album' || x.record_type === 'ep')
+      .filter((x) => ['album', 'ep', 'single'].includes(x.record_type))
       .filter((x) => { const k = albumKey(x.title); if (seen.has(k)) return false; seen.add(k); return true; })
-      .map((x) => ({ id: 'dz:' + x.id, dzId: x.id, source: 'deezer', title: x.title, artist: a.name, cover: x.cover_big || x.cover_medium || x.cover, year: (x.release_date || '').slice(0, 4) }));
+      .map((x) => ({
+        id: 'dz:' + x.id, dzId: x.id, dzArtist: a.id, source: 'deezer', title: x.title, artist: a.name,
+        cover: x.cover_big || x.cover_medium || x.cover, year: (x.release_date || '').slice(0, 4),
+        recordType: x.record_type, kind: null, checked: false,
+      }));
+  };
+  // Abre o lançamento no Deezer para conferir: quantas faixas tem (single, EP ou álbum)
+  // e se o artista é mesmo o dono (a lista do artista às vezes traz lançamento de outro em que ele só participa).
+  const infoCache = {};
+  Deezer.checkRelease = async function (al) {
+    if (al.checked) return al;
+    if (!infoCache[al.dzId]) {
+      infoCache[al.dzId] = jsonp(`https://api.deezer.com/album/${al.dzId}`).catch(() => null);
+    }
+    const d = await infoCache[al.dzId];
+    if (!d || d.error) { delete infoCache[al.dzId]; al.kind = al.kind || releaseKind(al.recordType, 0); al.checked = true; return al; }
+    al.kind = releaseKind(d.record_type || al.recordType, d.nb_tracks || 0);
+    const owner = d.artist && d.artist.id;
+    const contributors = (d.contributors || []).filter((c) => c.role === 'Main').map((c) => c.id);
+    al.ownRelease = !owner || owner === al.dzArtist || contributors.includes(al.dzArtist);
+    if (d.artist && d.artist.name && !al.ownRelease) al.artist = d.artist.name;
+    al.genres = ((d.genres && d.genres.data) || []).map((g) => g.name);
+    if (d.cover_big) al.cover = d.cover_big;
+    if (d.title) al.title = d.title;
+    al.checked = true;
+    return al;
   };
   Deezer.albumTopTrack = async function (dzId) {
     const d = await jsonp(`https://api.deezer.com/album/${dzId}/tracks?limit=100`);
@@ -176,5 +206,5 @@
     },
   };
 
-  window.Sources = { deezer: Deezer, youtube: YouTube, local: Local, jsonp, norm };
+  window.Sources = { deezer: Deezer, youtube: YouTube, local: Local, jsonp, norm, releaseKind };
 })();

@@ -79,11 +79,16 @@
   const cache = {};
   Sources.demo = {
     id: 'demo',
-    albums(n) {
-      return Array.from({ length: Math.min(n, 64) }, (_, i) => {
+    albums(n, want) {
+      const out = [];
+      for (let i = 0; i < 144 && out.length < Math.min(n, 64); i++) {
+        const kind = i % 3 === 0 ? 'single' : i % 5 === 0 ? 'ep' : 'album';
+        if (want === 'album' && kind === 'single') continue;
+        if (want === 'single' && kind !== 'single') continue;
         const title = NOUN[i % NOUN.length] + ' ' + ADJ[(i * 5 + Math.floor(i / NOUN.length)) % ADJ.length];
-        return { id: 'demoalb:' + i, source: 'demo', title, artist: BANDS[i % BANDS.length], cover: cover(i, title), song: i % SONGS.length, year: String(1990 + (i * 7) % 35) };
-      });
+        out.push({ id: 'demoalb:' + i, source: 'demo', title, artist: BANDS[i % BANDS.length], cover: cover(i, title), song: i % SONGS.length, year: String(1990 + (i * 7) % 35), kind });
+      }
+      return out;
     },
     albumTopTrack(album) {
       const i = album.song;
