@@ -50,6 +50,7 @@
       const seen = new Set();
       return (data.data || [])
         .filter((t) => t.preview)
+        .sort((a, b) => (b.rank || 0) - (a.rank || 0)) // mais ouvidas primeiro
         .map((t) => ({
           key: 'dz:' + t.id,
           source: 'deezer',
@@ -58,6 +59,7 @@
           cover: t.album && (t.album.cover_medium || t.album.cover),
           coverBig: t.album && (t.album.cover_xl || t.album.cover_big),
           url: t.preview,
+          rank: t.rank || 0,
         }))
         .filter((t) => {
           const k = t.title.toLowerCase();
@@ -123,7 +125,7 @@
     async getTracks(player, apiKey) {
       if (!apiKey) throw new Error('Para usar o YouTube, coloque sua chave da API em Ajustes.');
       // Cada busca gasta 100 da cota grátis de 10.000 por dia: guarda o resultado por 7 dias neste aparelho
-      const ck = 'ados.yt.' + norm(player.artist);
+      const ck = 'ados.yt2.' + norm(player.artist); // yt2: lista ordenada por visualizações
       try {
         const hit = JSON.parse(localStorage.getItem(ck) || 'null');
         if (hit && Date.now() - hit.at < 7 * 864e5 && hit.list && hit.list.length) return hit.list;
@@ -134,6 +136,7 @@
         videoEmbeddable: 'true',
         videoCategoryId: '10', // Música
         maxResults: '40',
+        order: 'viewCount', // mais vistos primeiro
         q: player.artist,
         key: apiKey,
       });
@@ -151,7 +154,7 @@
       }));
       try {
         localStorage.setItem(ck, JSON.stringify({ at: Date.now(), list }));
-        const keys = Object.keys(localStorage).filter((k) => k.startsWith('ados.yt.'));
+        const keys = Object.keys(localStorage).filter((k) => k.startsWith('ados.yt'));
         if (keys.length > 80) keys.map((k) => [k, (JSON.parse(localStorage.getItem(k) || '{}').at || 0)]).sort((a, b) => a[1] - b[1]).slice(0, keys.length - 80).forEach(([k]) => localStorage.removeItem(k));
       } catch (e) { /* armazenamento cheio: segue sem cache */ }
       return list;

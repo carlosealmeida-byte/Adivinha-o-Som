@@ -358,7 +358,7 @@
     if (Object.keys(prof).length && pj !== lastSync.prof) { lastSync.prof = pj; act('profile', { profiles: prof }, 'prof'); }
   }
   // Ações que mexem no placar ou na vez: o convidado pede, quem hospeda executa
-  const HOST_CMDS = { answer: 'both', 'skip-turn': 'dj', reveal: 'guesser', 'end-game': 'dj', 'reroll-guesser': 'dj', 'save-artist': 'guesser' };
+  const HOST_CMDS = { answer: 'both', 'skip-turn': 'dj', reveal: 'guesser', rematch: 'player', 'to-menu': 'player', 'end-game': 'dj', 'reroll-guesser': 'dj', 'save-artist': 'guesser' };
   function applyAction(a) {
     const dev = a.device;
     if (!dev || typeof dev !== 'string' || dev === DEVICE_ID) return;
@@ -418,7 +418,8 @@
     } else if (a.kind === 'cmd') {
       const need = HOST_CMDS[a.name];
       if (!need || !actions[a.name]) return;
-      const ok = (need !== 'guesser' && who === dj().name) || (need !== 'dj' && who === guesser().name);
+      const ok = need === 'player' ? game.screen === 'end' && game.players.some((pl) => pl.name === who)
+        : (need !== 'guesser' && who === dj().name) || (need !== 'dj' && who === guesser().name);
       if (!ok) return;
       if (a.name === 'save-artist') {
         const v = String(a.value || '').trim().slice(0, 80);
@@ -937,6 +938,7 @@
     const tracks = ui.tracks || [];
     const f = norm(ui.filter);
     const list = tracks.filter((t) => !f || norm(t.title).includes(f));
+    const ranked = game.source !== 'local' && !window.ADOS_PREVIEW; // Deezer e YouTube vêm das mais ouvidas para as menos
     return `
       <section class="card">
         <div class="head-row">
@@ -946,6 +948,7 @@
         <h1>${esc(g.artist)}</h1>
         <button class="btn primary big" data-action="random-track" ${tracks.length ? '' : 'disabled'}>Sortear uma música</button>
         <input type="search" class="search" placeholder="Procurar na lista…" value="${esc(ui.filter)}" data-field="filter" autocomplete="off">
+        ${ranked ? '<p class="muted small">Das mais ouvidas para as menos ouvidas.</p>' : ''}
         ${game.source === 'youtube' ? `
           <div class="paste">
             <input type="url" placeholder="…ou cole um link do YouTube" data-field="yt-link" autocomplete="off">
@@ -955,10 +958,11 @@
         <ul class="tracks">
           ${list.map((t) => {
             const played = game.played.includes(t.key);
+            const pos = tracks.indexOf(t) + 1;
             const m = marks[t.key];
             return `<li><button class="track ${played ? 'played' : ''}" data-action="choose" data-key="${esc(t.key)}">
               ${t.cover ? `<img src="${esc(t.cover)}" alt="" loading="lazy">` : `<span class="noimg">${icon('note')}</span>`}
-              <span class="t-title">${esc(t.title)}${played ? ' <em>(já tocou)</em>' : ''}</span>
+              <span class="t-title">${ranked ? `<small class="t-pos">${pos}º</small>` : ''}${esc(t.title)}${played ? ' <em>(já tocou)</em>' : ''}</span>
               ${m && (m.vocal != null || m.mutes.length) ? '<span class="t-mark" title="Tem marcações salvas">•</span>' : ''}
             </button></li>`;
           }).join('')}
@@ -1109,6 +1113,45 @@
       </section>`;
   }
 
+  function endButtons() {
+    const can = !Net.online || isHost() || game.players.some((p) => p.name === settings.me);
+    if (!can) return '<p class="muted">Quem hospeda escolhe se vai ter revanche.</p>';
+    return `<div class="end-btns">
+      <button class="btn primary big" data-action="rematch">${icon('reroll')} Jogar de novo</button>
+      <button class="btn big" data-action="to-menu">${icon('back')} Voltar ao menu</button>
+    </div>
+    <p class="muted small">Jogar de novo usa a mesma turma e as mesmas regras. No menu dá para trocar o modo, as regras e quem joga.</p>`;
+  }
+  // Prêmios da partida, um bloco por jogador: XP ganho, nível, liga, itens e títulos novos
+  function rewardsCard(ranking) {
+    const rw = game.rewards || {};
+    const rows = ranking.map((pl) => {
+      const id = effUser(pl);
+      const r = id && rw[id];
+      const pr = id && getProfile(id);
+      if (!r || !pr) return '';
+      const lvFrom = levelOf(r.from), lv = levelOf(pr.xp);
+      const pct = Math.round(levelProgress(pr.xp) * 100);
+      const chips = [];
+      if (lv > lvFrom) chips.push(`<span class="rw-chip up">${icon('up')} Nível ${lv}</span>`);
+      if (r.league) chips.push(`<span class="rw-chip league">Liga ${esc(r.league)}</span>`);
+      r.titles.forEach((t) => chips.push(`<span class="rw-chip title">Título: ${esc(t)}</span>`));
+      if (r.items.length) chips.push(`<span class="rw-chip item">Liberou: ${esc(r.items.join(', '))}</span>`);
+      if (r.daily) chips.push('<span class="rw-chip">Bônus do dia</span>');
+      if (r.cap) chips.push('<span class="rw-chip muted">Limite de XP de hoje</span>');
+      return `<li class="rw">
+        ${avatar(pl, 'md')}
+        <div class="rw-body">
+          <div class="rw-head"><b>${esc(pl.name)}</b><span class="rw-xp">+${r.xp} XP</span></div>
+          <div class="rw-bar" title="${pct}% para o próximo nível"><i style="width:${pct}%"></i></div>
+          <small class="muted">Nível ${lv}${lv > lvFrom ? ` (era ${lvFrom})` : ''} · ${esc(plTitle(pl))}</small>
+          ${chips.length ? `<div class="rw-chips">${chips.join('')}</div>` : ''}
+        </div>
+      </li>`;
+    }).join('');
+    return rows ? `<div class="rewards"><h2>Prêmios da partida</h2><ul>${rows}</ul></div>` : '';
+  }
+
   function renderEnd() {
     const ranking = game.players.map((p, i) => ({ ...p, i })).sort((a, b) => b.score - a.score);
     const top = ranking[0] ? ranking[0].score : 0;
@@ -1120,9 +1163,9 @@
         <p class="muted">${isSolo() ? `${esc(ranking[0].name)} acertou ${top} de ${game.history.length || game.turn} música${(game.history.length || game.turn) === 1 ? '' : 's'}.` : `${winners.length > 1 ? 'Empate' : 'Venceu'} com ${top} ponto${top === 1 ? '' : 's'}.`}</p>
         <ol class="scoreboard final">${ranking.map((p) => `
           <li>${avatar(p, 'sm')}<span class="sb-name">${esc(p.name)}<small class="sb-title">${esc(plTitle(p))}</small></span><span class="sb-artist">${esc(p.artist)}</span><span class="sb-score">${p.score}</span></li>`).join('')}</ol>
-        ${isDriver() ? `
-          <button class="btn primary big" data-action="rematch">Jogar de novo (mesma turma)</button>
-          <button class="btn ghost" data-action="new-game">Nova turma</button>` : ''}
+        ${rewardsCard(ranking)}
+        ${(game.history || []).length ? `<details class="end-replay"><summary>Replay da partida (${game.history.length} rodada${game.history.length === 1 ? '' : 's'})</summary>${replayList(game.history)}</details>` : ''}
+        ${endButtons()}
       </section>`;
   }
 
@@ -1733,6 +1776,7 @@
     vote: 2, battle: 15, // batalha: cada voto e batalha até o fim
     inf: [25, 20, 15, 11, 8], infArtist: 3, infPlay: 2, // modo infinito: acerto por trecho (1s a 5s)
     dailyDone: 30, // terminar o desafio do dia (uma vez por dia)
+    surv: 15, // Sobrevive ao Som: cada música acertada (vezes a dificuldade)
   };
   // Contra abuso: no máximo isso de XP por dia (fora o bônus do dia), e música repetida em 24h não dá XP de acerto
   const XP_DAY_CAP = 1500;
@@ -1774,7 +1818,7 @@
     ['mestre', 'Mestre do Som', 'Chegar no nível 25', (s, p) => levelOf(p.xp) >= 25],
     ['centenario', 'Lenda Viva', 'Chegar no nível 100', (s, p) => levelOf(p.xp) >= 100],
   ];
-  const STAT_KEYS = { hits: 0, plays: 0, djs: 0, wins: 0, games: 0, streak: 0, bestStreak: 0, miss: 0, worstMiss: 0, introHits: 0, fullHits: 0, s30Hits: 0, coverHits: 0, artistHits: 0, videoHits: 0, votes: 0, battles: 0, firstTry: 0, infPlays: 0, infHits: 0, infStreak: 0, infBest: 0, oneSec: 0, days: 0, lastDay: '' };
+  const STAT_KEYS = { hits: 0, plays: 0, djs: 0, wins: 0, games: 0, streak: 0, bestStreak: 0, miss: 0, worstMiss: 0, introHits: 0, fullHits: 0, s30Hits: 0, coverHits: 0, artistHits: 0, videoHits: 0, votes: 0, battles: 0, firstTry: 0, infPlays: 0, infHits: 0, infStreak: 0, infBest: 0, oneSec: 0, survBest: 0, survGames: 0, days: 0, lastDay: '' };
 
   // v1.10: perfis passam a ter @usuário próprio. Os da fase de teste são apagados uma vez.
   const PROFILE_VER = 2;
@@ -2037,14 +2081,19 @@
   }
 
   // Dá XP e atualiza estatísticas; avisa nível, itens e títulos novos
+  let rewardGame = false; // true enquanto a partida dá XP: vai para a tela final, não para avisos
+  function inGame(fn) { rewardGame = true; try { return fn(); } finally { rewardGame = false; } }
   function award(p, fn) {
     if (!p) return;
+    const sink = rewardGame && game.rewards ? (game.rewards[p.id] = game.rewards[p.id] || { xp: 0, from: p.xp, items: [], titles: [] }) : null;
+    const say = (t) => { if (!sink) toast(t); };
     const lvBefore = levelOf(p.xp);
     const titlesBefore = new Set(unlockedTitles(p).map((t) => t[0]));
     const today = new Date().toDateString();
     if (p.stats.lastDay !== today) {
       p.stats.lastDay = today; p.stats.days += 1; p.xp += XP.daily;
-      toast(`@${p.id}: bônus do dia +${XP.daily} XP`);
+      if (sink) { sink.xp += XP.daily; sink.daily = true; }
+      say(`@${p.id}: bônus do dia +${XP.daily} XP`);
     }
     let gain = 0;
     fn(p.stats, (n) => { gain += n; });
@@ -2052,15 +2101,17 @@
     const got = Math.max(0, Math.min(gain, XP_DAY_CAP - (p.stats.dayXp || 0)));
     p.xp += got;
     p.stats.dayXp = (p.stats.dayXp || 0) + got;
-    if (got < gain && p.stats.capWarn !== today) { p.stats.capWarn = today; toast(`@${p.id} chegou no limite de ${XP_DAY_CAP} XP de hoje. Amanhã tem mais.`); }
+    if (sink) { sink.xp += got; if (got < gain) sink.cap = true; }
+    if (got < gain && p.stats.capWarn !== today) { p.stats.capWarn = today; say(`@${p.id} chegou no limite de ${XP_DAY_CAP} XP de hoje. Amanhã tem mais.`); }
     const lv = levelOf(p.xp);
     if (lv > lvBefore) {
       const items = itemsBetween(lvBefore, lv);
-      toast(`@${p.id} subiu para o nível ${lv}!${items.length ? ' Liberou: ' + items.join(', ') + '.' : ''}`);
+      say(`@${p.id} subiu para o nível ${lv}!${items.length ? ' Liberou: ' + items.join(', ') + '.' : ''}`);
       const t = tierOf(lv);
-      if (t[0] > lvBefore && t[1]) toast(`@${p.id} chegou na liga ${t[2]}!`);
+      if (t[0] > lvBefore && t[1]) { say(`@${p.id} chegou na liga ${t[2]}!`); if (sink) sink.league = t[2]; }
+      if (sink) sink.items = sink.items.concat(items);
     }
-    unlockedTitles(p).filter((t) => !titlesBefore.has(t[0])).forEach((t) => toast(`@${p.id} ganhou o título "${t[1]}"`));
+    unlockedTitles(p).filter((t) => !titlesBefore.has(t[0])).forEach((t) => { say(`@${p.id} ganhou o título "${t[1]}"`); if (sink) sink.titles.push(t[1]); });
   }
 
   const MODE_STAT = { intro: 'introHits', '30s': 's30Hits', full: 'fullHits', cover: 'coverHits', artist: 'artistHits', video: 'videoHits' };
@@ -2087,13 +2138,13 @@
     game.recorded = true;
     const top = Math.max(...game.players.map((p) => p.score));
     const solo = game.players.length === 1;
-    game.players.forEach((pl) => award(linkPlayer(pl), (s, xp) => {
+    inGame(() => game.players.forEach((pl) => award(linkPlayer(pl), (s, xp) => {
       s.games += 1; xp(XP.game);
       if (!solo && pl.score === top && top > 0) { s.wins += 1; xp(XP.win); }
-    }));
+    })));
     saveProfiles();
     const winners = game.players.filter((p) => p.score === top && top > 0).map((p) => p.name);
-    addHistory({ kind: 'game', mode: game.mode, room: room(), players: game.players.map((p) => ({ name: p.name, score: p.score })), winner: solo ? '' : winners.join(' e ') });
+    addHistory({ kind: 'game', mode: game.mode, room: room(), players: game.players.map((p) => ({ name: p.name, score: p.score })), winner: solo ? '' : winners.join(' e '), rounds: (game.history || []).slice(-60) });
   }
 
   // Batalha: o XP vai para o personagem deste aparelho
@@ -2309,6 +2360,34 @@
   function saveInfCfg() { store.set('ados.inf', infCfg); }
   const infTracks = {}; // artista -> músicas
   let infTimer = null;
+  let survTimer = null;
+  // Sobrevive ao Som: 3 vidas, tempo para responder diminui a cada 3 acertos, +1 vida a cada 10 (até 5)
+  const SURV = { lives: 3, maxLives: 5, start: 20, min: 8, lifeEvery: 10 };
+  function survLimit(hits) { return Math.max(SURV.min, SURV.start - Math.floor(hits / 3)); }
+  function survStop() { if (survTimer) { clearInterval(survTimer); survTimer = null; } }
+  function survArm() {
+    const st = ui.inf;
+    if (!st || !st.surv || st.status !== 'play' || st.surv.ends) return;
+    st.surv.limit = survLimit(st.hits);
+    st.surv.ends = Date.now() + st.surv.limit * 1000;
+    survStop();
+    survTimer = setInterval(() => {
+      if (ui.inf !== st || st.status !== 'play') return survStop();
+      const left = Math.max(0, st.surv.ends - Date.now());
+      const bar = document.getElementById('surv-bar');
+      if (bar) { bar.style.width = (left / (st.surv.limit * 1000)) * 100 + '%'; bar.classList.toggle('low', left < 5000); }
+      const t = document.getElementById('surv-left');
+      if (t) t.textContent = Math.ceil(left / 1000) + 's';
+      if (!left) survMiss('Tempo esgotado', 'time');
+    }, 100);
+  }
+  function survMiss(text, kind) {
+    const st = ui.inf;
+    if (!st || !st.surv || st.status !== 'play') return;
+    st.guesses.push({ text, kind, stage: 0 });
+    st.surv.lives -= 1;
+    infFinish(false);
+  }
   const infAudio = new Players.AudioFilePlayer(); // tocador só do modo infinito, separado do jogo da sala
 
   function infSource() {
@@ -2453,9 +2532,11 @@
     return artist.split(/\s*(?:&|,| e | x | feat\.? )\s*/i).some((part) => part.trim().length > 2 && sameName(guess, part));
   }
 
-  function infStart(daily) {
+  function infStart(daily, surv) {
     infLog();
+    survStop();
     ui.inf = { status: 'loading', song: null, next: null, stage: 0, guesses: [], artistShown: false, score: 0, streak: 0, songs: 0, hits: 0, played: [], bestRun: 0 };
+    if (surv) ui.inf.surv = { lives: SURV.lives, limit: SURV.start, ends: 0, log: [], over: false };
     if (daily) ui.inf.daily = { day: dayKey(), log: [], rng: seeded(dayKey()) };
     else ui.inf.level = infSource() !== 'local' ? infLevel() : 'medio';
     ui.infGuess = ''; ui.error = '';
@@ -2467,6 +2548,11 @@
     const st = ui.inf;
     if (!st || st.logged || !st.songs || st.daily) return;
     st.logged = true;
+    if (st.surv) {
+      const p = myProfile();
+      if (p) { p.stats.survGames = (p.stats.survGames || 0) + 1; p.stats.survBest = Math.max(p.stats.survBest || 0, st.hits); saveProfiles(); }
+      return addHistory({ kind: 'surv', score: st.score, hits: st.hits, songs: st.songs, rounds: st.surv.log.slice(0, 60), user: settings.myUser || '' });
+    }
     addHistory({ kind: 'inf', score: st.score, hits: st.hits, songs: st.songs, run: st.bestRun || 0, user: settings.myUser || '' });
   }
 
@@ -2508,6 +2594,7 @@
     const add = (label, p, f, unit) => { if (p && p.stats[f]) out.push([label, `${p.stats[f]}${unit}`, '@' + p.id]); };
     add('Maior sequência nas partidas', best('bestStreak'), 'bestStreak', ' seguidas');
     add('Maior sequência no infinito', best('infBest'), 'infBest', ' seguidas');
+    add('Mais músicas no Sobrevive ao Som', best('survBest'), 'survBest', ' músicas');
     add('Mais acertos com 1 segundo', best('oneSec'), 'oneSec', '');
     add('Mais vitórias', best('wins'), 'wins', '');
     const h = history();
@@ -2527,6 +2614,7 @@
     }
     if (x.kind === 'battle') return [when, 'Batalha de capas', `${x.size} capas`, `Campeão: ${esc(x.champ)}`];
     if (x.kind === 'daily') return [when, 'Desafio do dia', `${x.hits} de ${DAILY_N} músicas`, `${x.score} pontos`];
+    if (x.kind === 'surv') return [when, 'Sobrevive ao Som', `${x.hits} música${x.hits === 1 ? '' : 's'}`, `${x.score} pontos`];
     return [when, 'Infinito', `${x.hits} de ${x.songs} músicas`, `${x.score} pontos`];
   }
   function renderHistory() {
@@ -2538,7 +2626,7 @@
         <h2>Recordes</h2>
         ${rec.length ? `<div class="records">${rec.map(([l, v, w]) => `<div class="record"><small>${l}</small><b>${v}</b><span>${esc(w)}</span></div>`).join('')}</div>` : '<p class="muted small">Jogue uma partida para aparecer aqui.</p>'}
         <h2>Últimas partidas</h2>
-        ${h.length ? `<ul class="hist">${h.map((x) => { const [d, k, a, b] = historyLine(x); return `<li><span class="muted">${d}</span><b>${k}</b><span>${a}</span><span class="muted">${b}</span></li>`; }).join('')}</ul>` : '<p class="muted small">Nada ainda.</p>'}
+        ${h.length ? `<ul class="hist">${h.map((x) => { const [d, k, a, b] = historyLine(x); return `<li><span class="muted">${d}</span><b>${k}</b><span>${a}</span><span class="muted">${b}</span>${x.rounds && x.rounds.length ? `<details class="hist-replay"><summary>Ver replay (${x.rounds.length} música${x.rounds.length === 1 ? '' : 's'})</summary>${replayList(x.rounds)}</details>` : ''}</li>`; }).join('')}</ul>` : '<p class="muted small">Nada ainda.</p>'}
         <p class="muted small">O histórico fica salvo neste aparelho.</p>
       </section>`;
   }
@@ -2546,7 +2634,11 @@
     const st = ui.inf;
     if (st.daily && st.daily.finished) return;
     infStop();
+    survStop();
+    if (st.surv && st.surv.over) return;
+    survStop();
     st.status = 'loading'; st.stage = 0; st.guesses = []; st.artistShown = false; st.result = null;
+    if (st.surv) st.surv.ends = 0;
     ui.infGuess = '';
     render();
     try {
@@ -2559,7 +2651,7 @@
       render();
       const f = document.getElementById('inf-guess'); if (f) f.focus();
       if (!st.daily) infPickSong().then((n) => { if (ui.inf === st && !st.next && !st.played.includes(n.key)) st.next = n; }, () => {});
-      infPlay();
+      infPlay(!!st.surv);
     } catch (e) {
       st.status = 'error'; ui.error = e.message || String(e); render();
     }
@@ -2578,6 +2670,7 @@
     } catch (e) { ui.error = 'Toque em "Tocar" para ouvir (o navegador bloqueou o som automático).'; st.playing = false; return render(); }
     ui.error = '';
     st.playing = true;
+    if (st.surv && st.status === 'play') survArm();
     infTimer = setInterval(() => {
       const t = infAudio.time();
       const head = document.getElementById('snip-play');
@@ -2592,11 +2685,17 @@
     if (ui.inf) ui.inf.playing = false;
     updateInfButtons();
   }
+  function playLabel(st) {
+    if (st.playing) return `${icon('stop')} Parar`;
+    if (st.status === 'reveal') return `${icon('play')} Ouvir a prévia`;
+    if (st.surv) return `${icon('play')} ${st.surv.ends ? 'Tocar de novo' : 'Tocar'}`;
+    return `${icon('play')} Tocar ${STAGES[st.stage]}s`;
+  }
   function updateInfButtons() {
     const b = document.getElementById('inf-play');
     if (!b || !ui.inf) return;
     const st = ui.inf;
-    b.innerHTML = st.playing ? `${icon('stop')} Parar` : st.status === 'reveal' ? `${icon('play')} Ouvir a prévia` : `${icon('play')} Tocar ${STAGES[st.stage]}s`;
+    b.innerHTML = playLabel(st);
   }
 
   function infGuess() {
@@ -2616,6 +2715,7 @@
       }
       return render();
     }
+    if (st.surv) { if (aPart && artistMatch(aPart, song.artist)) st.artistShown = true; return survMiss(text, 'wrong'); }
     if (aPart && artistMatch(aPart, song.artist) && !st.artistShown) { st.artistShown = true; st.guesses.push({ text, kind: 'wrong-artist', stage: st.stage }); }
     else st.guesses.push({ text, kind: 'wrong', stage: st.stage });
     infAdvance();
@@ -2623,6 +2723,7 @@
   function infSkip() {
     const st = ui.inf;
     if (!st || st.status !== 'play') return;
+    if (st.surv) return survMiss('Pulou', 'skip');
     st.guesses.push({ text: 'Pulou', kind: 'skip', stage: st.stage });
     infAdvance();
   }
@@ -2637,6 +2738,8 @@
   function infFinish(ok) {
     const st = ui.inf;
     infStop();
+    const left = st.surv ? Math.max(0, st.surv.ends ? st.surv.ends - Date.now() : st.surv.limit * 1000) : 0;
+    survStop();
     st.songs += 1;
     const stage = st.stage;
     const p = myProfile();
@@ -2644,11 +2747,11 @@
     const fresh = !ok || freshHit(p, st.song && st.song.key);
     if (ok) {
       st.hits += 1; st.streak += 1;
-      const pts = STAGES.length - stage;
+      const pts = st.surv ? 1 + Math.floor((left / (st.surv.limit * 1000)) * 4) : STAGES.length - stage; // na sobrevivência: mais rápido, mais pontos (1 a 5)
       st.score += pts;
       const bonus = Math.min(XP.streakMax, XP.streak * (st.streak - 1));
       const mult = st.daily ? 1 : INF_LEVELS[st.level || 'medio'].xp;
-      st.result = { ok, pts, xp: XP.infPlay + (fresh ? Math.round((XP.inf[stage] + bonus) * mult) : 0), repeat: !fresh };
+      st.result = { ok, pts, xp: XP.infPlay + (fresh ? Math.round(((st.surv ? XP.surv : XP.inf[stage]) + bonus) * mult) : 0), repeat: !fresh, secs: st.surv ? Math.round((st.surv.limit * 1000 - left) / 100) / 10 : 0 };
     } else {
       st.streak = 0;
       st.result = { ok, pts: 0, xp: typed ? XP.infPlay : 0 }; // só pular até o fim não dá XP
@@ -2660,7 +2763,7 @@
       if (ok) {
         s.infHits += 1; s.hits += 1;
         s.infStreak += 1; s.infBest = Math.max(s.infBest, s.infStreak);
-        if (stage === 0) s.oneSec += 1;
+        if (stage === 0 && !st.surv) s.oneSec += 1;
         xp(st.result.xp - XP.infPlay);
       } else s.infStreak = 0;
     });
@@ -2668,6 +2771,12 @@
     st.best = Math.max(st.best || 0, st.streak);
     st.bestRun = Math.max(st.bestRun || 0, st.streak);
     if (st.daily && st.daily.log.length >= DAILY_N) finishDaily(st);
+    if (st.surv) {
+      const last = st.guesses[st.guesses.length - 1];
+      st.surv.log.push({ title: st.song.title, artist: st.song.artist, cover: st.song.cover || '', ok, how: ok ? `${String(st.result.secs).replace('.', ',')}s` : last ? last.text : '' });
+      if (ok && st.hits % SURV.lifeEvery === 0 && st.surv.lives < SURV.maxLives) { st.surv.lives += 1; st.result.life = true; }
+      if (st.surv.lives <= 0) { st.surv.over = true; infLog(); }
+    }
     st.status = 'reveal';
     render();
     infPlay(true);
@@ -2678,7 +2787,14 @@
     if (!st) return renderInfSetup();
     const me = myProfile();
     const song = st.song;
-    const head = `
+    const head = st.surv ? `
+      <div class="inf-top">
+        <div><small>Vidas</small><b class="lives" aria-label="${st.surv.lives} vidas">${'♥'.repeat(Math.max(0, st.surv.lives))}<span>${'♥'.repeat(Math.max(0, SURV.lives - st.surv.lives))}</span></b></div>
+        <div><small>Sobreviveu</small><b>${st.hits}</b></div>
+        <div><small>Pontos</small><b>${st.score}</b></div>
+        <div><small>Recorde</small><b>${Math.max(st.hits, me ? me.stats.survBest || 0 : 0)}</b></div>
+        <div><small>Nível</small><b>${INF_LEVELS[st.level || 'medio'].name}</b></div>
+      </div>` : `
       <div class="inf-top">
         <div><small>Pontos</small><b>${st.score}</b></div>
         <div><small>Sequência</small><b>${st.streak}</b></div>
@@ -2699,6 +2815,7 @@
       return `<li class="${cls}"><span class="inf-sec">${sec}s</span><span>${label}</span></li>`;
     }).join('');
     const extra = '';
+    if (st.surv) return renderSurv(st, head, song, reveal, me);
     return `
       ${kindSwitch()}
       <section class="card inf">
@@ -2740,6 +2857,61 @@
       </section>`;
   }
 
+  function replayList(rounds) {
+    if (!rounds || !rounds.length) return '';
+    return `<ol class="replay">${rounds.map((r, i) => `
+      <li class="${r.ok ? 'ok' : 'no'}">
+        ${r.cover ? `<img src="${esc(r.cover)}" alt="" loading="lazy">` : `<span class="rp-n">${i + 1}</span>`}
+        <span class="rp-song"><b>${esc(r.title || '?')}</b><small>${esc(r.artist || '')}${r.dj ? ` · DJ ${esc(r.dj)} → ${esc(r.guesser)}` : ''}</small></span>
+        <span class="rp-res">${r.ok ? icon('check') : icon('close')}<small>${esc(r.how || '')}</small></span>
+      </li>`).join('')}</ol>`;
+  }
+  function renderSurv(st, head, song, reveal, me) {
+    const sv = st.surv;
+    const limit = sv.limit || survLimit(st.hits);
+    const left = sv.ends ? Math.max(0, sv.ends - Date.now()) : limit * 1000;
+    return `
+      ${kindSwitch()}
+      <section class="card inf surv">
+        <p class="eyebrow">Sobrevive ao Som</p>
+        ${head}
+        ${sv.over && reveal ? `
+          <div class="surv-over">
+            <h1>Fim! Você sobreviveu a ${st.hits} música${st.hits === 1 ? '' : 's'}</h1>
+            <p class="muted">${st.score} pontos.${me && st.hits >= (me.stats.survBest || 0) && st.hits ? ' Novo recorde!' : ''} A última era <b>${esc(song.title)}</b>, de ${esc(song.artist)}.</p>
+          </div>
+          <div class="inf-actions"><button class="btn primary big" data-action="surv-start">Jogar de novo</button><button class="btn ghost" data-action="inf-quit">Voltar</button></div>
+          <h2>Replay</h2>
+          ${replayList(sv.log)}` : `
+        ${reveal ? '' : `<div class="surv-time" aria-hidden="true"><div id="surv-bar" style="width:${(left / (limit * 1000)) * 100}%"></div></div>
+        <p class="clock"><span>Tempo para responder</span><b id="surv-left">${Math.ceil(left / 1000)}s</b></p>`}
+        <div class="inf-hint">
+          ${reveal ? `
+            <div class="inf-reveal">
+              ${song.cover || song.coverBig ? framed(song.coverBig || song.cover, 'inf-cover') + '</span>' : ''}
+              <div>
+                <p class="eyebrow">${st.result.ok ? `Acertou em ${String(st.result.secs).replace('.', ',')}s! +${st.result.pts} ponto${st.result.pts > 1 ? 's' : ''}` : `Perdeu uma vida${st.guesses.length && st.guesses[st.guesses.length - 1].kind === 'time' ? ': o tempo acabou' : ''}`}</p>
+                <p class="inf-song">${esc(song.title)}</p>
+                <p class="muted">${esc(song.artist)}</p>
+                ${st.result.life ? `<p class="small good">+1 vida por ${SURV.lifeEvery} acertos!</p>` : ''}
+                ${me ? `<p class="small">@${esc(me.id)} +${st.result.xp} XP${st.result.repeat ? ' (música repetida hoje: sem XP de acerto)' : ''}</p>` : ''}
+              </div>
+            </div>` : `
+            <p class="inf-artist ${st.artistShown ? 'on' : ''}">Artista: <b>${st.artistShown ? esc(song.artist) : '???'}</b></p>`}
+        </div>
+        <button class="btn big ${reveal ? '' : 'primary'}" id="inf-play" data-action="inf-play">${playLabel(st)}</button>
+        ${reveal ? `<div class="inf-actions"><button class="btn primary big" data-action="inf-next">Próxima música</button></div>` : `
+          <div class="inf-guess">
+            <input type="text" id="inf-guess" data-field="inf-guess" data-sugg="inf" placeholder="Nome da música (ou do artista, para ver a dica)" autocomplete="off" value="${esc(ui.infGuess || '')}">
+            <button class="btn primary" data-action="inf-guess">Chutar</button>
+          </div>
+          <div class="inf-actions"><button class="btn ghost" data-action="inf-skip">Pular (perde 1 vida)</button></div>
+          <p class="muted small center">Uma chance por música. Errou, pulou ou o tempo acabou: perde uma vida. Acertar o artista só mostra a dica.</p>`}`}
+        ${ui.error && st.status !== 'error' ? `<p class="note">${esc(ui.error)}</p>` : ''}
+        ${sv.over ? '' : `<p class="muted small center"><button class="link" data-action="inf-quit">Parar e voltar</button></p>`}
+      </section>`;
+  }
+
   function renderInfSetup() {
     const gs = infGenres();
     const on = new Set(infCfg.genres.filter((g) => gs.includes(g)));
@@ -2761,6 +2933,12 @@
           </select></label>` : ''}
         ${ui.error ? `<p class="error">${esc(ui.error)}</p>` : ''}
         <button class="btn primary big" data-action="inf-start">Começar</button>
+      </section>
+      <section class="card">
+        <h2>Sobrevive ao Som</h2>
+        <p class="muted">Músicas sem fim e <b>3 vidas</b>. Uma chance por música: errou, pulou ou demorou demais, perde uma vida. O tempo começa em ${SURV.start}s e encurta a cada 3 acertos (até ${SURV.min}s). A cada ${SURV.lifeEvery} acertos você ganha uma vida. Usa os gêneros e a dificuldade de cima.</p>
+        ${(() => { const p = myProfile(); return p && p.stats.survBest ? `<p class="small">Seu recorde: <b>${p.stats.survBest} músicas</b>.</p>` : ''; })()}
+        <button class="btn big" data-action="surv-start">Jogar Sobrevive ao Som</button>
       </section>
       <section class="card">
         <h2>Desafio do dia</h2>
@@ -3263,6 +3441,7 @@
       game.played = [];
       game.history = [];
       game.recorded = false;
+      game.rewards = {};
       go('turn');
     },
     'open-pick'() { openPick(); },
@@ -3324,15 +3503,19 @@
       if (!game.current || game.screen !== 'result') return;
       const ok = !!(game.current.verdict && game.current.verdict.ok);
       const g = guesser();
-      if (ok && game.current.verdict.tries === 1) award(linkPlayer(g), (s) => { s.firstTry += 1; });
+      inGame(() => {
+        if (ok && game.current.verdict.tries === 1) award(linkPlayer(g), (s) => { s.firstTry += 1; });
+        recordAnswer(g, dj(), ok);
+      });
       if (ok) g.score += 1;
-      recordAnswer(g, dj(), ok);
       if (!game.played.includes(game.current.key)) game.played.push(game.current.key);
-      game.history.push({ turn: game.turn, dj: dj().name, guesser: g.name, title: game.current.title, ok });
+      const cv = game.current.verdict || {};
+      game.history.push({ turn: game.turn, dj: dj().name, guesser: g.name, title: game.current.title, artist: game.current.artist || g.artist, cover: game.current.cover || '', ok, how: ok ? `${cv.tries || 1}º chute` : 'não acertou' });
       if (game.goal === 'points' && g.score >= game.target) { stopAudio(); game.current = null; return go('end'); }
       nextTurn();
     },
-    rematch() { game.players.forEach((p) => { p.score = 0; }); game.turn = 0; game.recorded = false; game.history = []; game.played = []; go('turn'); },
+    rematch() { stopAudio(); game.players.forEach((p) => { p.score = 0; }); game.turn = 0; game.recorded = false; game.history = []; game.played = []; game.rewards = {}; game.current = null; go('turn'); },
+    'to-menu'() { stopAudio(); game.players.forEach((p) => { p.score = 0; }); game.turn = 0; game.recorded = false; game.history = []; game.rewards = {}; game.current = null; ui.page = null; go('setup'); },
     'new-game'() {
       const old = game;
       game = newGame();
@@ -3438,11 +3621,12 @@
     'claim-row'(el) { takeRow(+el.dataset.i); saveGame(); render(); },
     'inf-start'() { infStart(); },
     'inf-daily'() { infStart(true); },
+    'surv-start'() { infStart(false, true); },
     'inf-next'() { if (!ui.inf) return infStart(); infNext(); },
     'inf-play'() { if (ui.inf && ui.inf.playing) return infStop(); infPlay(ui.inf && ui.inf.status === 'reveal'); },
     'inf-guess'() { const f = document.getElementById('inf-guess'); if (f) ui.infGuess = f.value; infGuess(); },
     'inf-skip'() { infSkip(); },
-    'inf-quit'() { infStop(); infLog(); ui.inf = null; ui.error = ''; render(); },
+    'inf-quit'() { infStop(); survStop(); infLog(); ui.inf = null; ui.error = ''; render(); },
     vote(el) { vote(+el.dataset.side); },
     'album-play'(el) { albumPlay(+el.dataset.side); },
     'close-vote'() { closeVote(); },

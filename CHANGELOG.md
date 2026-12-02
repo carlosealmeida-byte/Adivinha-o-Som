@@ -1,5 +1,12 @@
 # Versões
 
+## v1.18.0
+
+- **Sobrevive ao Som** (na aba Infinito): músicas sem fim e 3 vidas. Uma chance por música: errou, pulou ou o tempo acabou, perde uma vida. O tempo começa em 20s e encurta a cada 3 acertos (até 8s). A cada 10 acertos ganha uma vida (até 5). Quanto mais rápido, mais pontos. Usa os gêneros e a dificuldade do Infinito (XP ×1, ×1,5 ou ×2) e tem recorde próprio.
+- **Replay da partida**: no fim da partida dá para rever cada rodada (música, artista, quem foi DJ, quem adivinhou e se acertou). As partidas e as sessões do Sobrevive ficam com o replay no histórico, na aba Personagens.
+- **Fim de partida novo**: botões **Jogar de novo** (mesma turma e mesmas regras) e **Voltar ao menu**, para todo mundo que está jogando, inclusive pelo celular. O XP, os níveis, os títulos e os itens liberados aparecem num bloco de **Prêmios da partida** para cada jogador, no lugar dos avisos que apareciam embaixo da tela.
+- **Lista do DJ das mais ouvidas para as menos**: no Deezer pela popularidade da música, e no YouTube pelos mais vistos, com a posição de cada uma ao lado do nome.
+
 ## v1.17.0
 
 - **Conta obrigatória na primeira vez**: quem abre o jogo pela sala já cai na tela de Entrar ou Criar conta. O aparelho continua conectado nas próximas vezes (até tocar em Sair).
