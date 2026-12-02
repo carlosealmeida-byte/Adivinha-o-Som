@@ -41,6 +41,7 @@
     youtube: 'YouTube (música inteira, precisa de chave)',
     local: 'Pasta de músicas (funciona offline)',
   };
+  if (Sources.demo) SOURCES.demo = 'Músicas de demonstração (prévia)';
 
   const defaultSettings = { ytKey: '', introMax: 20, sound: true, me: '' };
   const savedSettings = store.get('ados.settings', {});
@@ -394,12 +395,13 @@
             ${game.artistMode === 'random' ? `<button class="btn ghost" data-action="reroll-guesser">🎲 Outro artista</button>` : ''}
             <button class="btn ghost" data-action="change-artist">Trocar artista</button>
             <button class="btn ghost" data-action="skip-turn">Pular vez</button>
-          </div>` : ''}
+          </div>
+          ${ui.editArtist ? `<div class="paste"><input id="new-artist" type="text" placeholder="Novo artista para ${esc(g.name)}" value="${esc(g.artist)}" autocomplete="off"><button class="btn small" data-action="save-artist">Salvar</button></div>` : ''}` : ''}
       </section>
       <section class="card">
         <h2>Placar</h2>
         ${scoreboard([djIndex(), guesserIndex()])}
-        ${driver ? '<button class="btn ghost small" data-action="end-game">Encerrar partida</button>' : ''}
+        ${driver ? `<button class="btn ${ui.confirmEnd ? 'no' : 'ghost'} small" data-action="end-game">${ui.confirmEnd ? 'Toque de novo para encerrar' : 'Encerrar partida'}</button>` : ''}
       </section>`;
   }
 
@@ -572,7 +574,7 @@
           </select>
         </label>
         <p class="muted small">Marcações salvas (início da voz e trechos abafados): ${markCount} música(s).
-          ${markCount ? '<button class="link" data-action="clear-all-marks">Apagar todas</button>' : ''}</p>
+          ${markCount ? `<button class="link" data-action="clear-all-marks">${ui.confirmClear ? 'Toque de novo para apagar' : 'Apagar todas'}</button>` : ''}</p>
       </section>`;
   }
 
@@ -868,6 +870,7 @@
 
   function nextTurn() {
     stopAudio();
+    ui.editArtist = false;
     game.turn += 1;
     game.current = null;
     game.playback = null;
@@ -910,12 +913,15 @@
     'back-pick'() { stopAudio(); game.playback = null; go('pick'); },
     'skip-turn'() { nextTurn(); },
     'reroll-guesser'() { ui.error = ''; rollArtist(guesserIndex()); saveGame(); render(); },
-    'change-artist'() {
-      const g = guesser();
-      const v = window.prompt(`Novo artista para ${g.name}:`, g.artist);
-      if (v && v.trim()) { g.artist = v.trim(); ui.error = ''; saveGame(); render(); }
+    'change-artist'() { ui.editArtist = !ui.editArtist; render(); const i = document.getElementById('new-artist'); if (i) i.focus(); },
+    'save-artist'() {
+      const v = (document.getElementById('new-artist') || {}).value || '';
+      if (v.trim()) { guesser().artist = v.trim(); ui.error = ''; ui.editArtist = false; saveGame(); render(); }
     },
-    'end-game'() { if (window.confirm('Encerrar a partida e ver o resultado?')) { stopAudio(); go('end'); } },
+    'end-game'() {
+      if (!ui.confirmEnd) { ui.confirmEnd = true; render(); setTimeout(() => { ui.confirmEnd = false; }, 4000); return; }
+      ui.confirmEnd = false; stopAudio(); go('end');
+    },
     'random-track'() {
       const fresh = ui.tracks.filter((t) => !game.played.includes(t.key));
       chooseTrack(shuffle(fresh.length ? fresh : ui.tracks)[0]);
@@ -950,7 +956,10 @@
     },
     'clear-vocal'() { markFor(game.current.key).vocal = null; game.current.vocal = null; saveMarks(); render(); },
     'clear-mutes'() { markFor(game.current.key).mutes = []; game.current.mutes = []; saveMarks(); saveGame(); render(); },
-    'clear-all-marks'() { if (window.confirm('Apagar todas as marcações salvas?')) { marks = {}; saveMarks(); render(); } },
+    'clear-all-marks'() {
+      if (!ui.confirmClear) { ui.confirmClear = true; return render(); }
+      ui.confirmClear = false; marks = {}; saveMarks(); render();
+    },
     reveal() { stopAudio(); game.playback = null; go('result'); },
     'back-play'() { playState = null; go('play'); },
     answer(el) {

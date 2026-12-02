@@ -6,6 +6,8 @@
 - **Artistas sorteados por gênero** (17 gêneros prontos, ou os gêneros da sua pasta), com 🎲 para sortear de novo.
 - **Quantas pessoas:** escolha de 2 a 12 jogadores.
 - **Quem ganha:** mais pontos depois de X rodadas, ou o primeiro a chegar em X pontos.
+- Músicas de demonstração geradas no próprio navegador, para testar sem internet.
+- Sem janelas de confirmação do navegador (trocar artista e encerrar partida agora são na própria tela).
 - Versão aparece no topo; cada versão nova vira um release com o `.zip` do jogo.
 
 ## v1.0.0
