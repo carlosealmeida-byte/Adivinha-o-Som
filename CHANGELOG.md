@@ -1,5 +1,9 @@
 # Versões
 
+## v1.6.1
+
+- Volta para as cores neutras (cinza e branco, ou preto no escuro) com o azul de destaque, e títulos sem serifa. Ficam os cartões arredondados, os botões em pílula, as molduras com as cores da capa e a repescagem.
+
 ## v1.6.0
 
 - Visual novo: fundo em tom de papel, cartões arredondados, botões em pílula, títulos com serifa e um laranja de destaque. A barra do topo flutua.
