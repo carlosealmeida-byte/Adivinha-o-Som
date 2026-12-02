@@ -1,5 +1,14 @@
 # Versões
 
+## v1.16.0
+
+- **Contas com usuário e senha**, salvas no PC de quem hospeda (`dados\contas.json`). Na aba Personagens: Entrar ou Criar conta. A senha não fica guardada: só um código embaralhado (PBKDF2), que não dá para desfazer.
+- **Ranking só com contas**: ninguém mais vira personagem no ranking só por jogar com um nome novo. Jogador sem conta joga normal, mas não ganha XP.
+- **Cada um mexe só na sua conta**: o XP e o boneco de uma conta só mudam pelo aparelho que entrou nela. Na sala, cada um liga a sua linha à própria conta. Quem hospeda pode ligar uma linha a outra conta só digitando a senha dela.
+- Quem hospeda pode apagar uma conta (no perfil, "Apagar").
+- Muitas senhas erradas seguidas: espera de um minuto.
+- Abrindo o `index.html` direto (sem o Jogar.bat), os personagens continuam como antes, só neste aparelho.
+
 ## v1.15.0
 
 - **Desafio do dia** (na aba Infinito): as mesmas 5 músicas para todo mundo no mesmo dia, de todos os gêneros. Terminar dá +30 XP uma vez por dia; dá para jogar de novo como treino.
