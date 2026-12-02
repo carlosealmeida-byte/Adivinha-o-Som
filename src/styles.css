@@ -644,3 +644,52 @@ main[data-view="login"] { max-width: 560px; }
 .lobby-count { align-self: end; margin: 0 0 10px; }
 .lobby-count b { font-size: 1.4rem; }
 .row-btns[hidden] { display: none !important; }
+
+/* v1.18: Sobrevive ao Som e replay */
+.lives { color: var(--bad); letter-spacing: 2px; }
+.lives span { color: var(--line-strong); }
+.surv-time { height: 10px; border-radius: 99px; background: var(--surface); border: 1px solid var(--line); overflow: hidden; margin: 12px 0 4px; }
+#surv-bar { height: 100%; background: var(--accent); transition: width .1s linear; }
+#surv-bar.low { background: var(--bad); }
+.surv .clock b { font-variant-numeric: tabular-nums; }
+.surv-over { text-align: center; padding: 8px 0; }
+.surv-over h1 { margin-bottom: 4px; }
+.good { color: var(--good); }
+.replay { list-style: none; padding: 0; margin: 8px 0 0; display: grid; gap: 6px; }
+.replay li { display: grid; grid-template-columns: 40px 1fr auto; gap: 10px; align-items: center; padding: 6px 8px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+.replay img, .replay .rp-n { width: 40px; height: 40px; border-radius: 6px; object-fit: cover; display: grid; place-items: center; background: var(--card); font-weight: 700; }
+.rp-song { min-width: 0; display: grid; }
+.rp-song b, .rp-song small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rp-song small, .rp-res small { color: var(--muted); }
+.rp-res { display: grid; justify-items: end; font-size: .85rem; }
+.replay li.ok .rp-res svg { color: var(--good); }
+.replay li.no .rp-res svg { color: var(--bad); }
+.end-replay, .hist-replay { margin-top: 12px; text-align: left; }
+.end-replay summary, .hist-replay summary { cursor: pointer; color: var(--accent); font-weight: 600; }
+.hist li .hist-replay { grid-column: 1 / -1; }
+@media (min-width: 980px) { .replay { grid-template-columns: 1fr 1fr; } }
+.t-pos { color: var(--muted); font-weight: 600; margin-right: 6px; font-variant-numeric: tabular-nums; }
+
+/* v1.18: fim de partida com prêmios e botões */
+.end-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 16px; }
+.end-btns .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+@media (max-width: 480px) { .end-btns { grid-template-columns: 1fr; } }
+.rewards { margin-top: 18px; text-align: left; }
+.rewards ul { list-style: none; padding: 0; margin: 8px 0 0; display: grid; gap: 8px; }
+@media (min-width: 980px) { .rewards ul { grid-template-columns: 1fr 1fr; } }
+.rw { display: grid; grid-template-columns: auto 1fr; gap: 12px; align-items: start; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+.rw-body { min-width: 0; display: grid; gap: 6px; }
+.rw-head { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+.rw-xp { color: var(--accent); font-weight: 700; font-variant-numeric: tabular-nums; }
+.rw-bar { height: 6px; border-radius: 99px; background: var(--card); overflow: hidden; }
+.rw-bar i { display: block; height: 100%; background: var(--accent); border-radius: 99px; animation: rw-fill .9s ease-out; }
+@keyframes rw-fill { from { width: 0; } }
+.rw-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.rw-chip { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 600; padding: 4px 8px; border-radius: 99px; border: 1px solid var(--line-strong); }
+.rw-chip svg { width: 12px; height: 12px; }
+.rw-chip.up { background: var(--accent); color: var(--accent-text); border-color: transparent; }
+.rw-chip.title { border-color: var(--accent); color: var(--accent); }
+.rw-chip.league { border-color: var(--warn); color: var(--warn); }
+.rw-chip.muted { color: var(--muted); }
+@media (prefers-reduced-motion: reduce) { .rw-bar i { animation: none; } }
+.toast { border: 1px solid var(--line-strong); }
