@@ -159,7 +159,7 @@
       if (ready) return ready;
       ready = new Promise((resolve, reject) => {
         const start = () => {
-          const p = new window.Spotify.Player({ name: 'Adivinha o Som', getOAuthToken: (cb) => { Api.token().then(cb, () => {}); }, volume: 1 });
+          const p = new window.Spotify.Player({ name: 'Adivinha o Som', getOAuthToken: (cb) => { Api.token().then(cb, () => {}); }, volume: window.Players.volume() });
           const fail = (msg) => ({ message }) => { ready = null; reject(new Error(msg + (message ? ' (' + message + ')' : ''))); };
           p.addListener('ready', ({ device_id: id }) => { Api.deviceId = id; Api.player = p; resolve(p); });
           p.addListener('not_ready', () => { Api.deviceId = null; });
@@ -184,7 +184,7 @@
 
   // Tocador com a mesma interface dos outros (load, play, pause, seek, time...)
   class SpotifyPlayer {
-    constructor() { this.uri = null; this.started = false; this.st = { paused: true, pos: 0 }; this.stamp = 0; this.dur = 0; this.pending = 0; this.muted = false; this.onEnded = null; this.onError = null; }
+    constructor() { if (window.Players.register) window.Players.register(this); this.uri = null; this.started = false; this.st = { paused: true, pos: 0 }; this.stamp = 0; this.dur = 0; this.pending = 0; this.muted = false; this.onEnded = null; this.onError = null; }
     _set(paused, pos) { this.st = { paused, pos }; this.stamp = performance.now(); }
     _onState(s) {
       if (!s || !s.track_window || !s.track_window.current_track || s.track_window.current_track.uri !== this.uri) return;
@@ -228,8 +228,9 @@
     setMuted(m) {
       if (m === this.muted) return;
       this.muted = m;
-      if (Api.player) Api.player.setVolume(m ? 0 : 1).catch(() => {});
+      if (Api.player) Api.player.setVolume(m ? 0 : window.Players.volume()).catch(() => {});
     }
+    applyVolume() { if (Api.player && !this.muted) Api.player.setVolume(window.Players.volume()).catch(() => {}); }
     stop() { if (this.isPlaying()) this.pause(); }
   }
 

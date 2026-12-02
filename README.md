@@ -31,22 +31,22 @@ Um celular na caixinha de som, ou cada um no seu PC pela mesma rede (Wi-Fi ou Ra
 
 1. Coloque os jogadores **na ordem da roda** (ex.: Cadu → Fulano → Ciclano). Cada um escolhe **um artista**, ou o jogo **sorteia um artista de um gênero** para cada um.
 2. Na sua vez você é o **DJ**: aparecem as músicas do artista de quem vem **depois** de você. Escolha uma (ou sorteie) e toque.
-3. Quem vem depois tenta adivinhar. O DJ revela a resposta e marca **Acertou (+1 ponto)** ou **Errou**.
+3. Quem vem depois **digita o nome da música** (3 chances). O app confere sozinho: acertou, +1 ponto.
 4. Ganha quem tiver mais pontos depois das rodadas combinadas, ou quem chegar primeiro na pontuação combinada.
 
 ## Modos
 
 | Modo | Como funciona |
 |---|---|
-| Só o instrumental | Toca do começo e para quando a voz entra. O DJ aperta **"Começou a cantar!"** e o app lembra o ponto para a próxima vez |
 | Primeiros 30 segundos | Toca 30 segundos e para sozinho |
 | Música toda, com censura | Toca a música inteira. O DJ **segura para abafar** quando cantam o nome da música e pode pular partes |
 | Capa do álbum | Sem som. Uma capa sorteada do gênero aparece pixelada e vai ficando nítida |
 | Foto do artista | Sem som. A foto de um artista do gênero aparece pixelada. Adivinhe quem é |
 | Videoclipe sem som | O clipe toca mudo e sem o título (precisa da chave do YouTube) |
+| **Infinito** (individual) | Escolha os gêneros: toca 1 segundo da música, e você pode pular para 2s, 3s, 4s e 5s. Digite o nome; acertar o artista mostra ele como dica. Não acaba nunca |
 | **Batalha de capas** | Duas capas por vez, com a música mais famosa de cada álbum. Vocês votam em qual segue, de 4 a 256 álbuns, por gênero ou por artista. Com **repescagem** (só sai quem perder duas vezes) ou mata-mata simples, chaveamento completo e ranking no fim |
 
-Dá para **jogar sozinho** (o app sorteia e você adivinha) ou em grupo. Tem a aba **Personagens**, com um criador de boneco (cabelo, roupa, chapéu, óculos, joias, fundo, efeitos e molduras), níveis, títulos e estatísticas de cada um, e **tema claro e escuro**.
+Dá para **jogar sozinho** (o app sorteia e você adivinha) ou em grupo. Tem a aba **Personagens**: cada um tem o seu **@usuário**, um criador de boneco (cabelo, barba, roupa, chapéu, óculos, joias, fundo, efeitos e molduras animadas), XP em tudo que você faz, níveis até o **100** com ligas (Bronze, Prata, Ouro, Diamante e Lendário), títulos e estatísticas. Também tem **tema claro e escuro** e controle de **volume**.
 
 ## Instalação
 
@@ -65,7 +65,7 @@ Passo a passo em texto simples: **[LEIA-ME - Como jogar.txt](LEIA-ME%20-%20Como%
 1. Quem hospeda abre o **`Jogar.bat`**.
 2. Na pasta do jogo aparece **`Entrar no jogo (mande para os amigos).bat`**. Mande pelo WhatsApp ou Discord.
 3. Os amigos dão dois cliques e o jogo abre no navegador deles. Precisa estar na mesma rede: mesmo Wi-Fi ou mesma rede no **Radmin VPN**.
-4. Em cada aparelho, em *Este aparelho é de*, escolha o seu nome. Assim só o DJ vê as músicas.
+4. Quem hospeda escolhe quantas pessoas, o modo e as regras. Em cada aparelho, toque em **Sou eu** na sua linha e coloque seu nome e seu artista. Assim só o DJ vê, toca e pausa as músicas, e quem adivinha digita o chute no próprio aparelho.
 5. **Som:** todo mundo na mesma sala? Deixe o som ligado só na caixinha. Cada um na sua casa? Deixe em todos, e a música toca sincronizada.
 
 ## De onde vêm as músicas

@@ -2,9 +2,16 @@
 (function () {
   'use strict';
 
+  // Volume geral do jogo (0 a 1), aplicado em todos os tocadores
+  const instances = [];
+  let volume = 1;
+  function setVolume(v) { volume = Math.max(0, Math.min(1, v)); instances.forEach((p) => p.applyVolume()); }
+
   class AudioFilePlayer {
     constructor() {
+      instances.push(this);
       this.el = new Audio();
+      this.el.volume = volume;
       this.el.preload = 'auto';
       this.onEnded = null;
       this.onError = null;
@@ -23,6 +30,7 @@
     duration() { return isFinite(this.el.duration) ? this.el.duration : 30; }
     isPlaying() { return !this.el.paused && !this.el.ended; }
     setMuted(m) { this.el.muted = m; }
+    applyVolume() { this.el.volume = volume; }
     stop() { this.el.pause(); }
   }
 
@@ -52,6 +60,7 @@
 
   class YouTubePlayer {
     constructor() {
+      instances.push(this);
       this.player = null;
       this.ready = null;
       this.onEnded = null;
@@ -79,6 +88,7 @@
     async load(track) {
       await this.ensure();
       this.player.cueVideoById({ videoId: track.videoId, startSeconds: 0 });
+      this.applyVolume();
       this.setMuted(false);
     }
     async play() { await this.ensure(); this.player.playVideo(); }
@@ -93,7 +103,8 @@
       if (m) this.player.mute(); else this.player.unMute();
     }
     stop() { this.pause(); }
+    applyVolume() { if (this.player && this.player.setVolume) this.player.setVolume(Math.round(volume * 100)); }
   }
 
-  window.Players = { AudioFilePlayer, YouTubePlayer };
+  window.Players = { AudioFilePlayer, YouTubePlayer, setVolume, volume: () => volume, register: (p) => instances.push(p) };
 })();
