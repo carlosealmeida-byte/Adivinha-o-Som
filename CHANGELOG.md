@@ -1,5 +1,21 @@
 # Versões
 
+## v1.10.0
+
+- **Modo Infinito** (aba nova, individual): escolha os gêneros e o jogo toca 1 segundo da música. Não sabe? Pule para 2s, 3s, 4s e 5s. Digite o nome da música; se acertar o artista, ele aparece como dica. As músicas não acabam: pontos, sequência e recorde, e quanto mais rápido acertar, mais XP.
+- **Adivinhar digitando**: quem adivinha escreve o nome da música (3 chances) e o app confere sozinho, aceitando acento e letra trocada. Ninguém mais marca "acertou" por conta própria.
+- Saiu o modo "Só o instrumental", que não dava para controlar direito com as prévias.
+- **Personagens com @usuário**: cada personagem tem um @ só dele (dois "Lucas" viram @lucas e @lucas2). Na lista de jogadores dá para escolher o personagem de cada um. Dá para renomear e apagar personagem.
+- O ranking de teste foi apagado. Agora só aparece quem jogou ou foi criado de verdade.
+- **XP em tudo** e nível até **100**: tentar, acertar (com bônus de sequência), ser DJ, terminar e vencer partida, votar e terminar batalha, modo infinito e bônus da primeira jogada do dia. Curva nova: rápida no começo e mais longa perto do 100.
+- **Ligas** pelo nível: Bronze (10), Prata (25), Ouro (50), Diamante (75) e Lendário (100), com selo colorido no nível e no ranking.
+- Mais de 50 itens novos liberados do nível 1 ao 100: cabelos (dreads, franja, puffs, cabelo de fogo...), barba viking, óculos (aviador, monóculo, visor holográfico, olhar laser), roupas (flanela, college, couro, armadura de ouro, manto real), joias (pérolas, cubana, disco de ouro, diamante), fundos (vinil, equalizador, pôr do sol, cidade, show, aurora, cosmos, lendário), efeitos (asas, órbita, fênix) e molduras animadas (pulsar, holográfica, lendária). Peles e cores especiais.
+- Aba **Barba** separada, com cor própria (ou igual ao cabelo).
+- Sala em rede: **quem hospeda escolhe quantas pessoas, o modo e as regras**. Cada aparelho edita só a sua linha: toca em "Sou eu" e coloca o próprio nome, artista e personagem. Só o aparelho do DJ toca, pausa e escolhe a música, e quem adivinha digita o chute no próprio aparelho.
+- A lista de músicas do DJ sempre carrega do artista certo (antes podia aparecer vazia ou da vez anterior).
+- **Volume**: botão no topo para ajustar o som do jogo.
+- Personagens e modo infinito ajustados para celular.
+
 ## v1.9.0
 
 - Aba nova **Personagens**, ao lado de Adivinhar música e Batalha de capas: ranking de XP de todo mundo, criar personagem pelo nome e abrir o perfil de cada um.

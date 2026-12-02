@@ -17,6 +17,8 @@
   <header class="topbar">
     <button class="logo" data-action="home" aria-label="Início"><span class="logo-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>Adivinha o Som <small id="version" class="ver"></small></button>
     <span id="net-badge" class="net-badge"></span>
+    <button class="icon-btn round" id="vol-btn" data-action="volume" aria-label="Volume" aria-expanded="false"></button>
+    <div id="vol-pop" class="vol-pop" hidden><input type="range" min="0" max="100" step="1" data-field="volume" aria-label="Volume do som"><span id="vol-val"></span></div>
     <button class="icon-btn round" id="theme-btn" data-action="theme" aria-label="Trocar tema claro ou escuro"></button>
     <button class="icon-btn" data-action="settings" aria-label="Ajustes">Ajustes</button>
   </header>
