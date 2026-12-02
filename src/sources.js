@@ -121,7 +121,13 @@
     id: 'youtube',
     label: 'YouTube (música inteira)',
     async getTracks(player, apiKey) {
-      if (!apiKey) throw new Error('Para usar o YouTube, coloque sua chave da API nas configurações (⚙️).');
+      if (!apiKey) throw new Error('Para usar o YouTube, coloque sua chave da API em Ajustes.');
+      // Cada busca gasta 100 da cota grátis de 10.000 por dia: guarda o resultado por 7 dias neste aparelho
+      const ck = 'ados.yt.' + norm(player.artist);
+      try {
+        const hit = JSON.parse(localStorage.getItem(ck) || 'null');
+        if (hit && Date.now() - hit.at < 7 * 864e5 && hit.list && hit.list.length) return hit.list;
+      } catch (e) { /* sem cache */ }
       const params = new URLSearchParams({
         part: 'snippet',
         type: 'video',
@@ -134,7 +140,7 @@
       const res = await fetch('https://www.googleapis.com/youtube/v3/search?' + params);
       const data = await res.json();
       if (data.error) throw new Error('YouTube: ' + (data.error.message || 'erro na busca'));
-      return (data.items || []).map((it) => ({
+      const list = (data.items || []).map((it) => ({
         key: 'yt:' + it.id.videoId,
         source: 'youtube',
         videoId: it.id.videoId,
@@ -143,6 +149,12 @@
         cover: it.snippet.thumbnails && (it.snippet.thumbnails.medium || it.snippet.thumbnails.default).url,
         coverBig: `https://i.ytimg.com/vi/${it.id.videoId}/hqdefault.jpg`,
       }));
+      try {
+        localStorage.setItem(ck, JSON.stringify({ at: Date.now(), list }));
+        const keys = Object.keys(localStorage).filter((k) => k.startsWith('ados.yt.'));
+        if (keys.length > 80) keys.map((k) => [k, (JSON.parse(localStorage.getItem(k) || '{}').at || 0)]).sort((a, b) => a[1] - b[1]).slice(0, keys.length - 80).forEach(([k]) => localStorage.removeItem(k));
+      } catch (e) { /* armazenamento cheio: segue sem cache */ }
+      return list;
     },
     // Aceita links do tipo youtube.com/watch?v=, youtu.be/, music.youtube.com, shorts
     parseLink(text) {

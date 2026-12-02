@@ -11,7 +11,7 @@ Um celular na caixinha de som, ou cada um no seu PC pela mesma rede (Wi-Fi ou Ra
 [![Windows 10 | 11](https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4?logo=windows&logoColor=white)](https://github.com/carlosealmeida-byte/Adivinha-o-Som/releases/latest)
 ![HTML + JS](https://img.shields.io/badge/HTML%20%2B%20JS-sem%20instalar%20nada-20242c?logo=javascript&logoColor=F7DF1E)
 ![Offline](https://img.shields.io/badge/offline-pasta%20de%20m%C3%BAsicas-22c463)
-![Deezer | YouTube | Spotify](https://img.shields.io/badge/m%C3%BAsicas-Deezer%20%7C%20YouTube%20%7C%20Spotify-2f5bff)
+![Deezer | YouTube | Pasta](https://img.shields.io/badge/m%C3%BAsicas-Deezer%20%7C%20YouTube%20%7C%20Pasta-c6f16d)
 [![Última versão](https://img.shields.io/github/v/release/carlosealmeida-byte/Adivinha-o-Som?label=vers%C3%A3o&color=20242c)](https://github.com/carlosealmeida-byte/Adivinha-o-Som/releases/latest)
 
 <br>
@@ -79,8 +79,11 @@ Passo a passo em texto simples: **[LEIA-ME - Como jogar.txt](LEIA-ME%20-%20Como%
 |---|---|---|
 | Deezer (padrão) | Internet | Prévias de 30 segundos, sem cadastro. Também dá as capas e as fotos dos artistas |
 | YouTube | Chave grátis da YouTube Data API | Música inteira. Passo a passo em **Ajustes** |
-| Spotify Premium | Conta Premium e um app grátis no painel do Spotify | Música inteira, só no PC de quem hospeda. Passo a passo em **Ajustes** |
-| Pasta de músicas | Nada | Funciona **offline**: coloque em `musicas/Gênero/Artista/música.mp3` |
+| Pasta de músicas | Nada | Funciona **offline**: coloque em `musicas/Gênero/Artista/música.mp3`, ou solte os arquivos como `Artista - Música.mp3` que o jogo separa sozinho |
+
+**Por que não tem Spotify?** As regras do Spotify para desenvolvedores proíbem criar jogos e quizzes com as músicas de lá (Spotify Developer Policy, seção III). O jogo não tenta contornar isso. Para a música inteira, use o YouTube ou a pasta de músicas.
+
+**Cota do YouTube:** cada busca gasta 100 dos 10.000 pontos grátis por dia da sua chave. O jogo guarda cada busca por 7 dias neste aparelho, então repetir um artista não gasta cota.
 
 ## Atualização
 

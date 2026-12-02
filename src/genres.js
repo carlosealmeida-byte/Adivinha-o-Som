@@ -5,8 +5,8 @@ window.GENRES = {
   'Pagode e Samba': ['Thiaguinho', 'Péricles', 'Menos é Mais', 'Grupo Revelação', 'Sorriso Maroto', 'Turma do Pagode', 'Ferrugem', 'Exaltasamba', 'Zeca Pagodinho', 'Dilsinho', 'Belo', 'Raça Negra', 'Só Pra Contrariar', 'Arlindo Cruz', 'Alcione', 'Beth Carvalho', 'Pixote', 'Mumuzinho'],
   'MPB': ['Caetano Veloso', 'Gilberto Gil', 'Djavan', 'Marisa Monte', 'Chico Buarque', 'Elis Regina', 'Tim Maia', 'Jorge Ben Jor', 'Milton Nascimento', 'Gal Costa', 'Maria Bethânia', 'Ana Carolina', 'Seu Jorge', 'Vanessa da Mata', 'Tiago Iorc', 'Anavitória', 'Lulu Santos', 'Rita Lee'],
   'Rock Nacional': ['Legião Urbana', 'Titãs', 'Paralamas do Sucesso', 'Charlie Brown Jr.', 'Capital Inicial', 'Skank', 'Barão Vermelho', 'Raimundos', 'Engenheiros do Hawaii', 'Cazuza', 'Pitty', 'CPM 22', 'Detonautas', 'O Rappa', 'Jota Quest', 'Los Hermanos', 'Mamonas Assassinas', 'NX Zero'],
-  'Rap e Trap BR': ['Racionais MCs', 'Emicida', 'Criolo', 'Matuê', 'Filipe Ret', 'L7nnon', 'Djonga', 'BK', 'Veigh', 'Orochi', 'Teto', 'Sabotage', 'Marcelo D2', 'Projota', 'Hungria Hip Hop', 'Xamã', 'MC Poze do Rodo', 'Baco Exu do Blues'],
-  'Trap BR': ['Matuê', 'Teto', 'Veigh', 'Orochi', 'Wiu', 'Kayblack', 'MC Poze do Rodo', 'L7nnon', 'Filipe Ret', 'Brandão85', 'Chefin', 'Yunk Vino', 'MC Cabelinho', 'Sidoka', 'Derek', 'Borges', 'Ryu, the Runner', 'Oruam'],
+  'Rap e Trap BR': ['Racionais MCs', 'Emicida', 'Criolo', 'Matuê', 'Filipe Ret', 'L7nnon', 'Djonga', 'BK', 'Veigh', 'Orochi', 'Teto', 'Sabotage', 'Marcelo D2', 'Projota', 'Hungria Hip Hop', 'Xamã', 'Baco Exu do Blues', 'Kayblack'],
+  'Trap BR': ['Matuê', 'Teto', 'Veigh', 'Orochi', 'Wiu', 'Kayblack', 'L7nnon', 'Filipe Ret', 'Brandão85', 'Chefin', 'Yunk Vino', 'Sidoka', 'Derek', 'Borges', 'Ryu, the Runner', 'Oruam'],
   'Trap Internacional': ['Travis Scott', 'Future', 'Playboi Carti', 'Lil Uzi Vert', '21 Savage', 'Young Thug', 'Gunna', 'Lil Baby', 'Migos', 'Metro Boomin', 'Don Toliver', 'Juice WRLD', 'XXXTENTACION', 'Lil Durk', 'Yeat', 'Trippie Redd', 'Roddy Ricch', 'A$AP Rocky'],
   'Forró e Piseiro': ['Wesley Safadão', 'Xand Avião', 'João Gomes', 'Barões da Pisadinha', 'Zé Vaqueiro', 'Calcinha Preta', 'Mastruz com Leite', 'Falamansa', 'Luiz Gonzaga', 'Dominguinhos', 'Tarcísio do Acordeon', 'Mano Walter', 'Aviões do Forró', 'Limão com Mel', 'Solange Almeida', 'Nattan'],
   'Axé': ['Ivete Sangalo', 'Claudia Leitte', 'Chiclete com Banana', 'Banda Eva', 'Bell Marques', 'Daniela Mercury', 'Asa de Águia', 'Harmonia do Samba', 'É o Tchan', 'Psirico', 'Léo Santana', 'Durval Lelys', 'Netinho', 'Olodum', 'Timbalada', 'Saulo'],
@@ -20,3 +20,22 @@ window.GENRES = {
   'K-pop': ['BTS', 'BLACKPINK', 'TWICE', 'Stray Kids', 'NewJeans', 'SEVENTEEN', 'EXO', 'Red Velvet', 'ITZY', 'aespa', 'IVE', 'LE SSERAFIM', 'BIGBANG', 'PSY', 'TXT', 'ATEEZ'],
   'Anos 80 e 90': ['Madonna', 'Whitney Houston', 'Cyndi Lauper', 'a-ha', 'Bee Gees', 'Phil Collins', 'Roxette', 'Backstreet Boys', 'Spice Girls', 'Britney Spears', 'Mariah Carey', 'Celine Dion', 'Eurythmics', 'Tears for Fears', 'Duran Duran', 'George Michael'],
 };
+
+/* Batalha por gênero: o Deezer informa o gênero de cada lançamento. Se ele bate com um gênero de fora
+   (bad) e não com o nosso (ok), o lançamento fica de fora. Sem gênero informado, entra. */
+window.GENRE_CHECK = (function () {
+  const RAP = /rap|hip ?hop|trap|drill/i;
+  const FUNK = /funk|baile/i;
+  const OTHERS_BR = /sertanej|pagode|samba|forr|piseiro|ax[eé]|gospel|crist|worship/i;
+  return {
+    'Funk': { ok: FUNK, bad: /rap|hip ?hop|trap|sertanej|pagode|gospel|rock/i },
+    'Rap e Trap BR': { ok: RAP, bad: new RegExp(FUNK.source + '|' + OTHERS_BR.source, 'i') },
+    'Trap BR': { ok: RAP, bad: new RegExp(FUNK.source + '|' + OTHERS_BR.source, 'i') },
+    'Trap Internacional': { ok: RAP, bad: /funk|baile|pop|rock|country|latin|reggaeton/i },
+    'Hip-Hop Internacional': { ok: RAP, bad: /funk|baile|rock|country|latin|reggaeton/i },
+    'Sertanejo': { ok: /sertanej|country|brasil|brazil/i, bad: /funk|rap|hip ?hop|trap|gospel|rock/i },
+    'Pagode e Samba': { ok: /pagode|samba|brasil|brazil|mpb/i, bad: /funk|rap|hip ?hop|trap|sertanej|gospel/i },
+    'Gospel': { ok: /gospel|crist|christian|worship|religio/i, bad: /funk|rap|trap|sertanej|pagode/i },
+    'Forró e Piseiro': { ok: /forr|piseiro|brasil|brazil/i, bad: /funk|rap|trap|gospel/i },
+  };
+})();
