@@ -66,14 +66,21 @@
       current: null,
       playback: null,
       history: [],
+      kind: 'guess', // 'guess' = adivinhar música | 'battle' = batalha de capas
+      bcfg: { by: 'genre', genre: 'Trap Internacional', artists: '', size: 16, source: 'deezer', voters: 1 },
+      battle: null,
     };
   }
 
   let game = Object.assign(newGame(), store.get('ados.game', {}) || {});
   if (!Array.isArray(game.players) || game.players.length < 2) game.players = newGame().players;
   if (['pick', 'play', 'result'].includes(game.screen)) game.screen = 'turn';
+  if (game.screen === 'battle' && !(game.battle && game.battle.round)) game.screen = 'setup';
+  game.bcfg = Object.assign(newGame().bcfg, game.bcfg || {});
   game.playback = null;
 
+  const DEVICE_ID = store.get('ados.device', null) || (() => { const id = Math.random().toString(36).slice(2, 10); store.set('ados.device', id); return id; })();
+  const albumTracks = {}; // capa -> música mais famosa (cache local)
   let ui = { loading: false, error: '', tracks: null, filter: '', settingsOpen: false, needUnlock: false };
   const trackCache = {};
 
@@ -201,7 +208,7 @@
 
   // ---------- Telas ----------
   function render() {
-    $app.innerHTML = ui.settingsOpen ? renderSettings() : ({ setup: renderSetup, turn: renderTurn, pick: renderPick, play: renderPlay, result: renderResult, end: renderEnd }[game.screen] || renderSetup)();
+    $app.innerHTML = ui.settingsOpen ? renderSettings() : ({ setup: renderSetup, turn: renderTurn, pick: renderPick, play: renderPlay, result: renderResult, end: renderEnd, battle: renderBattle, 'battle-end': renderBattleEnd }[game.screen] || renderSetup)();
     // O iframe do YouTube nunca muda de lugar no DOM (mover recarrega o vídeo); só aparece ou some.
     $ytHolder.classList.toggle('show', !ui.settingsOpen && game.screen === 'play' && !!game.current && game.current.source === 'youtube' && (isDriver() || settings.sound));
     document.getElementById('net-badge').innerHTML = Net.online ? `🌐 Sala na rede${settings.me ? ' · ' + esc(settings.me) : ''}` : '';
@@ -267,11 +274,20 @@
     return `<p class="muted small">📁 ${n} música(s) de ${Sources.local.artists().length} artista(s). <button class="link" data-action="reload-library">Atualizar</button></p>`;
   }
 
+  function kindSwitch() {
+    return `<div class="kind-switch" role="tablist">
+      <button class="${game.kind !== 'battle' ? 'on' : ''}" data-action="kind" data-kind="guess" role="tab">🎧 Adivinhar música</button>
+      <button class="${game.kind === 'battle' ? 'on' : ''}" data-action="kind" data-kind="battle" role="tab">💿 Batalha de capas</button>
+    </div>`;
+  }
+
   function renderSetup() {
+    if (game.kind === 'battle') return kindSwitch() + netCard() + renderBattleSetup();
     const ps = game.players;
     const random = game.artistMode === 'random';
     const localArtists = game.source === 'local' ? Sources.local.artists() : [];
     return `
+      ${kindSwitch()}
       ${netCard()}
       <section class="card">
         <h1>Quem vai jogar?</h1>
@@ -583,6 +599,265 @@
       </section>`;
   }
 
+  // ---------- Batalha de capas ----------
+  const SIZES = [4, 8, 16, 32, 64, 128, 256];
+
+  function renderBattleSetup() {
+    const c = game.bcfg;
+    const genres = `<option value="__all" ${c.genre === '__all' ? 'selected' : ''}>🎲 Misturado (todos os gêneros)</option>` +
+      Object.keys(GENRES).map((g) => `<option value="${esc(g)}" ${c.genre === g ? 'selected' : ''}>${esc(g)}</option>`).join('');
+    return `
+      <section class="card">
+        <h1>💿 Batalha de capas</h1>
+        <p class="muted">Aparecem duas capas de álbum por vez, com a música mais famosa de cada uma. Vocês escolhem qual segue na disputa, até sobrar a campeã. No fim sai o ranking completo.</p>
+        <label class="field">Escolher os álbuns por
+          <select data-field="b-by">
+            <option value="genre" ${c.by === 'genre' ? 'selected' : ''}>Gênero</option>
+            <option value="artist" ${c.by === 'artist' ? 'selected' : ''}>Artista (um ou vários)</option>
+          </select>
+        </label>
+        ${c.by === 'genre'
+          ? `<label class="field">Gênero<select data-field="b-genre">${genres}</select></label>`
+          : `<label class="field">Artistas (separe com vírgula)<input type="text" data-field="b-artists" value="${esc(c.artists)}" placeholder="Ex.: Travis Scott, Matuê, Kanye West" autocomplete="off"></label>`}
+        <label class="field">Quantos álbuns na disputa
+          <select data-field="b-size">${SIZES.map((n) => `<option value="${n}" ${c.size === n ? 'selected' : ''}>${n} álbuns (${n - 1} confrontos)</option>`).join('')}</select>
+        </label>
+        <label class="field">Capas e músicas vêm do
+          <select data-field="b-source">
+            <option value="deezer" ${c.source === 'deezer' ? 'selected' : ''}>Deezer (precisa de internet)</option>
+            ${Sources.demo ? `<option value="demo" ${c.source === 'demo' ? 'selected' : ''}>Álbuns de demonstração</option>` : ''}
+          </select>
+        </label>
+        ${Net.online ? `
+          <label class="field">Quantas pessoas votam em cada confronto
+            <select data-field="b-voters">${Array.from({ length: 12 }, (_, k) => k + 1).map((n) => `<option value="${n}" ${c.voters === n ? 'selected' : ''}>${n === 1 ? '1 (quem tocar primeiro decide)' : n + ' pessoas (ganha a maioria)'}</option>`).join('')}</select>
+          </label>` : ''}
+        ${ui.error ? `<p class="error">${esc(ui.error)}</p>` : ''}
+        <button class="btn primary big" data-action="battle-start" ${ui.bLoading ? 'disabled' : ''}><span id="b-loading">${ui.bLoading ? esc(ui.bLoading) : 'Montar a batalha 💿'}</span></button>
+      </section>`;
+  }
+
+  function roundName(n) {
+    return n === 2 ? 'Final' : n === 4 ? 'Semifinal' : n === 8 ? 'Quartas de final' : n === 16 ? 'Oitavas de final' : `Rodada de ${n}`;
+  }
+
+  function pair() {
+    const b = game.battle;
+    return [b.round[2 * b.m], b.round[2 * b.m + 1]];
+  }
+
+  function votersNeeded() { return Net.online ? Math.max(1, game.bcfg.voters) : 1; }
+
+  function renderBattle() {
+    const b = game.battle;
+    const [ia, ib] = pair();
+    const n = b.albums.length;
+    const done = n - (b.round.length - b.m);
+    const voters = votersNeeded();
+    const votes = b.votes || {};
+    const tally = [0, 0];
+    Object.values(votes).forEach((v) => { tally[v] += 1; });
+    const mine = votes[DEVICE_ID];
+    const pb = game.playback;
+    const playingSide = pb && pb.status === 'playing' && game.current && game.current.album != null ? [ia, ib].indexOf(game.current.album) : -1;
+    const card = (side, idx) => {
+      const al = b.albums[idx];
+      const tr = albumTracks[al.id];
+      return `
+        <div class="bcard ${mine === side ? 'voted' : ''} ${playingSide === side ? 'playing' : ''}">
+          <button class="bcover" data-action="vote" data-side="${side}" aria-label="Votar em ${esc(al.title)}">
+            ${al.cover ? `<img src="${esc(al.cover)}" alt="">` : '<span class="noimg">💿</span>'}
+            ${voters > 1 ? `<span class="vcount">${tally[side]}</span>` : ''}
+          </button>
+          <b class="btitle">${esc(al.title)}</b>
+          <span class="bartist">${esc(al.artist)}${al.year ? ' · ' + esc(al.year) : ''}</span>
+          <button class="btn small bplay" data-action="album-play" data-side="${side}">${playingSide === side ? '⏸ Pausar' : '▶ Ouvir'}</button>
+          ${tr ? `<span class="btrack">♪ ${esc(tr.title)}</span>` : ''}
+        </div>`;
+    };
+    return `
+      <section class="card battle">
+        <p class="eyebrow">${roundName(b.round.length)} · confronto ${b.m + 1} de ${b.round.length / 2}</p>
+        <h1>Qual capa segue?</h1>
+        <p class="muted small">Toque na capa para votar.${voters > 1 ? ` Votos: ${Object.keys(votes).length} de ${voters}.` : ''}</p>
+        <div class="vs-grid">${card(0, ia)}<span class="vs">VS</span>${card(1, ib)}</div>
+        ${ui.error ? `<p class="error">${esc(ui.error)}</p>` : ''}
+        ${voters > 1 && Object.keys(votes).length ? '<button class="btn ghost small" data-action="close-vote">Fechar votação agora</button>' : ''}
+        <div class="meter"><div class="meter-fill" style="width:${Math.round((done / (n - 1)) * 100)}%"></div></div>
+        <p class="muted small">${done} de ${n - 1} confrontos · ${n} álbuns${ui.bNote ? ' · ' + esc(ui.bNote) : ''}</p>
+      </section>
+      <section class="card">
+        <button class="btn ${ui.confirmEnd ? 'no' : 'ghost'} small" data-action="battle-quit">${ui.confirmEnd ? 'Toque de novo para sair' : 'Sair da batalha'}</button>
+      </section>`;
+  }
+
+  function placeLabel(out) {
+    if (out === 1) return '🏆 1º lugar';
+    if (out === 2) return '2º lugar';
+    return `${out / 2 + 1}º a ${out}º`;
+  }
+
+  function renderBattleEnd() {
+    const b = game.battle;
+    const ranked = b.albums.map((al, i) => ({ al, out: i === b.champion ? 1 : b.out[i] })).sort((x, y) => x.out - y.out);
+    const champ = b.albums[b.champion];
+    let lastOut = 0;
+    return `
+      <section class="card end">
+        <p class="eyebrow">Campeã da batalha</p>
+        ${champ.cover ? `<img class="cover" src="${esc(champ.cover)}" alt="">` : ''}
+        <h1>🏆 ${esc(champ.title)}</h1>
+        <p class="muted">${esc(champ.artist)}${champ.year ? ' · ' + esc(champ.year) : ''}</p>
+        <button class="btn primary big" data-action="battle-again">Revanche com os mesmos álbuns</button>
+        <button class="btn ghost" data-action="battle-new">Nova batalha</button>
+      </section>
+      <section class="card">
+        <h2>Ranking</h2>
+        <ol class="ranking">${ranked.map(({ al, out }) => {
+          const head = out !== lastOut ? `<li class="rk-head">${placeLabel(out)}</li>` : '';
+          lastOut = out;
+          return `${head}<li class="rk">${al.cover ? `<img src="${esc(al.cover)}" alt="" loading="lazy">` : '<span class="noimg">💿</span>'}<span><b>${esc(al.title)}</b><small>${esc(al.artist)}</small></span></li>`;
+        }).join('')}</ol>
+      </section>`;
+  }
+
+  async function buildBattle() {
+    const c = game.bcfg;
+    ui.error = '';
+    ui.bNote = '';
+    ui.bLoading = 'Buscando álbuns…';
+    render();
+    try {
+      let albums = [];
+      if (c.source === 'demo') {
+        albums = Sources.demo.albums(c.size);
+      } else {
+        const artists = c.by === 'artist'
+          ? c.artists.split(/[,;\n]/).map((x) => x.trim()).filter(Boolean)
+          : shuffle(c.genre === '__all' ? [].concat(...Object.values(GENRES)) : (GENRES[c.genre] || []));
+        if (!artists.length) throw new Error('Escreva pelo menos um artista.');
+        const per = c.by === 'artist' ? Infinity : Math.max(2, Math.ceil(c.size / artists.length) + 1);
+        for (let i = 0; i < artists.length; i += 5) {
+          if (c.by === 'genre' && albums.length >= c.size) break;
+          const res = await Promise.all(artists.slice(i, i + 5).map((a) => Sources.deezer.artistAlbums(a).catch(() => [])));
+          res.forEach((list) => albums.push(...shuffle(list).slice(0, per)));
+          const el = document.getElementById('b-loading');
+          if (el) el.textContent = `Buscando álbuns… ${albums.length}`;
+        }
+      }
+      albums = shuffle(albums);
+      let n = 1;
+      while (n * 2 <= Math.min(c.size, albums.length)) n *= 2;
+      if (n < 2) throw new Error(c.source === 'deezer' ? 'Não achei álbuns. Confira a internet e o nome dos artistas.' : 'Não achei álbuns.');
+      if (n < c.size) ui.bNote = `só achei ${albums.length} álbuns, então ficaram ${n} (para mais, use Misturado ou mais artistas)`;
+      ui.bLoading = '';
+      startBracket(albums.slice(0, n));
+      return;
+    } catch (e) {
+      ui.error = e.message || String(e);
+    }
+    ui.bLoading = '';
+    render();
+  }
+
+  function startBracket(albums) {
+    stopAudio();
+    game.battle = { albums, round: albums.map((_, i) => i), next: [], m: 0, out: {}, votes: {}, champion: null };
+    game.current = null;
+    game.playback = null;
+    go('battle');
+    prefetchPair();
+  }
+
+  async function albumTrack(al) {
+    if (albumTracks[al.id]) return albumTracks[al.id];
+    const t = al.source === 'demo' ? Sources.demo.albumTopTrack(al) : await Sources.deezer.albumTopTrack(al.dzId);
+    if (t) albumTracks[al.id] = t;
+    return t;
+  }
+
+  function prefetchPair() {
+    if (game.screen !== 'battle') return;
+    const b = game.battle;
+    pair().forEach((i) => {
+      const al = b.albums[i];
+      if (!albumTracks[al.id]) albumTrack(al).then(() => { if (game.screen === 'battle') render(); }, () => {});
+    });
+  }
+
+  async function albumPlay(side) {
+    const b = game.battle;
+    const idx = pair()[side];
+    const pb = game.playback;
+    if (pb && pb.status === 'playing' && game.current && game.current.album === idx) {
+      audioPlayer.pause();
+      game.playback = { key: pb.key, status: 'paused', pos: audioPlayer.time(), at: Net.serverNow(), muted: false, by: DEVICE_ID };
+      saveGame(); render();
+      return;
+    }
+    let t = null;
+    try { t = await albumTrack(b.albums[idx]); } catch (e) { /* sem prévia */ }
+    if (!t) { ui.error = 'Esse álbum não tem prévia para tocar.'; render(); return; }
+    ui.error = '';
+    stopAudio();
+    player = audioPlayer;
+    audioPlayer.onEnded = () => {
+      if (game.playback && game.playback.by === DEVICE_ID) { game.playback.status = 'paused'; saveGame(); render(); }
+    };
+    game.current = Object.assign({}, t, { album: idx });
+    await audioPlayer.load(game.current);
+    audioPlayer.setMuted(!settings.sound);
+    try { await audioPlayer.play(); } catch (e) { ui.error = 'O navegador bloqueou o som. Toque em ▶ de novo.'; }
+    game.playback = { key: t.key, status: 'playing', pos: 0, at: Net.serverNow(), muted: false, by: DEVICE_ID };
+    saveGame(); render();
+  }
+
+  function vote(side) {
+    const b = game.battle;
+    if (votersNeeded() <= 1) return decide(side);
+    b.votes = b.votes || {};
+    b.votes[DEVICE_ID] = side;
+    if (Object.keys(b.votes).length >= votersNeeded()) return closeVote();
+    saveGame(); render();
+  }
+
+  function closeVote() {
+    const t = [0, 0];
+    Object.values(game.battle.votes || {}).forEach((v) => { t[v] += 1; });
+    decide(t[0] === t[1] ? (Math.random() < 0.5 ? 0 : 1) : (t[0] > t[1] ? 0 : 1));
+  }
+
+  function decide(side) {
+    const b = game.battle;
+    const [ia, ib] = pair();
+    const win = side === 0 ? ia : ib;
+    const lose = side === 0 ? ib : ia;
+    b.out[lose] = b.round.length;
+    b.next.push(win);
+    b.m += 1;
+    b.votes = {};
+    stopAudio();
+    game.playback = null;
+    game.current = null;
+    ui.error = '';
+    if (b.m * 2 >= b.round.length) {
+      if (b.next.length === 1) { b.champion = b.next[0]; return go('battle-end'); }
+      b.round = b.next;
+      b.next = [];
+      b.m = 0;
+    }
+    saveGame(); render();
+    window.scrollTo(0, 0);
+    prefetchPair();
+  }
+
+  function battleAudioLoop() {
+    const pb = game.playback;
+    if (!pb) { if (audioPlayer.isPlaying()) stopAudio(); return; }
+    if (pb.by === DEVICE_ID) return;
+    if (Net.online) followerSync();
+  }
+
   // ---------- Ações ----------
   function go(screen) { game.screen = screen; saveGame(); render(); window.scrollTo(0, 0); }
 
@@ -748,7 +1023,7 @@
   function followerSync() {
     const pb = game.playback;
     const c = game.current;
-    const active = game.screen === 'play' && c && pb && pb.key === c.key && settings.sound;
+    const active = (game.screen === 'play' || game.screen === 'battle') && c && pb && pb.key === c.key && settings.sound;
     if (!active) {
       if (audioPlayer.isPlaying() || ytPlayer.isPlaying()) stopAudio();
       return;
@@ -816,6 +1091,7 @@
   }
 
   function loop() {
+    if (game.screen === 'battle') { battleAudioLoop(); return; }
     if (isDriver()) {
       if (game.screen === 'play' && playState && playState.playing) {
         const t = player.time();
@@ -983,6 +1259,17 @@
       Object.assign(game, { mode: old.mode, rounds: old.rounds, target: old.target, goal: old.goal, source: old.source, artistMode: old.artistMode, genre: old.genre });
       go('setup');
     },
+    kind(el) { game.kind = el.dataset.kind; ui.error = ''; saveGame(); render(); },
+    'battle-start'() { buildBattle(); },
+    vote(el) { vote(+el.dataset.side); },
+    'album-play'(el) { albumPlay(+el.dataset.side); },
+    'close-vote'() { closeVote(); },
+    'battle-quit'() {
+      if (!ui.confirmEnd) { ui.confirmEnd = true; render(); setTimeout(() => { ui.confirmEnd = false; }, 4000); return; }
+      ui.confirmEnd = false; stopAudio(); game.playback = null; game.current = null; go('setup');
+    },
+    'battle-again'() { startBracket(shuffle(game.battle.albums)); },
+    'battle-new'() { stopAudio(); game.kind = 'battle'; go('setup'); },
     unlock() {
       const p = playerFor(game.current);
       p.play().then(() => { ui.needUnlock = false; updateUnlock(); }, () => {});
@@ -1014,6 +1301,9 @@
       render();
       const again = document.querySelector('[data-field="filter"]');
       if (again) { again.focus(); again.setSelectionRange(pos, pos); }
+    } else if (f === 'b-artists') {
+      game.bcfg.artists = el.value;
+      saveGame();
     } else if (f === 'ytKey') {
       settings.ytKey = el.value.trim();
       saveSettings();
@@ -1037,6 +1327,11 @@
     else if (f === 'source') {
       game.source = el.value;
       game.genre = el.value === 'local' ? '' : '__all';
+      ui.error = '';
+      saveGame(); render();
+    } else if (f && f.startsWith('b-') && f !== 'b-artists') {
+      const k = f.slice(2);
+      game.bcfg[k] = (k === 'size' || k === 'voters') ? +el.value : el.value;
       ui.error = '';
       saveGame(); render();
     } else if (f === 'introMax') { settings.introMax = +el.value; saveSettings(); }

@@ -1,5 +1,10 @@
 # Versões
 
+## v1.2.0
+- **Batalha de capas:** aparecem duas capas de álbum por vez, com a música mais famosa de cada uma (▶ Ouvir). Vocês escolhem qual segue até sobrar a campeã, e no fim sai o ranking completo (1º, 2º, 3º a 4º, 5º a 8º…).
+- De **4 a 256 álbuns**, escolhidos **por gênero** (inclui Trap BR e Trap Internacional) ou **por artista** (um ou vários, separados por vírgula).
+- Em rede, dá para definir quantas pessoas votam em cada confronto (ganha a maioria) e a música toca em todos os aparelhos.
+
 ## v1.1.1
 - **Ninguém precisa digitar IP.** O `Jogar.bat` libera a rede sozinho na primeira vez (um pedido de administrador) e cria o arquivo **"Entrar no jogo (mande para os amigos).bat"**. Os amigos dão dois cliques nele e o jogo abre no navegador.
 - **`Entrar.bat`** para quem baixou o jogo inteiro: procura o jogo na rede (Wi-Fi ou Radmin VPN) e abre sozinho.

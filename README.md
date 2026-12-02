@@ -17,6 +17,10 @@ Jogo de festa para adivinhar músicas com a galera, num celular só ligado na ca
 | ⏱️ **Primeiros 30 segundos** | 30s e para sozinho | Pausar, recomeçar |
 | 🤐 **Música toda, com censura** | A música inteira | **Segure para abafar** quando cantarem o nome da música, e pule 10s/30s. Os trechos abafados ficam salvos e são abafados sozinhos na próxima vez. |
 
+### 💿 Batalha de capas
+
+Escolha um gênero (ex.: Trap Internacional) ou alguns artistas e quantos álbuns entram (4 a 256). Aparecem duas capas por vez; toque em ▶ para ouvir a música mais famosa do álbum e toque na capa que deve seguir. No fim sai o ranking. Usa o Deezer, então precisa de internet.
+
 ### Por que o DJ marca o começo da voz?
 
 Nenhuma fonte pública de música informa "em que segundo a voz entra" ou "onde cantam o título". Então o app usa o próprio DJ (que conhece a música) para marcar isso uma vez, e lembra para as próximas partidas. As marcações ficam salvas no celular.
