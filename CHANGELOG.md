@@ -1,5 +1,15 @@
 # Versões
 
+## v1.15.0
+
+- **Desafio do dia** (na aba Infinito): as mesmas 5 músicas para todo mundo no mesmo dia, de todos os gêneros. Terminar dá +30 XP uma vez por dia; dá para jogar de novo como treino.
+- **Recordes** na aba Personagens: maior sequência nas partidas e no infinito, mais acertos com 1 segundo, mais vitórias, maior placar numa partida, melhor sessão no infinito e melhor desafio do dia.
+- **Histórico**: as últimas partidas, batalhas, sessões do infinito e desafios ficam listados (neste aparelho).
+- **XP mais justo**:
+  - Só pular até o fim no infinito não dá XP.
+  - Acertar uma música que já saiu nas últimas 24 horas não dá XP de acerto.
+  - Cada personagem ganha no máximo 1.500 XP por dia (fora os bônus do dia). O XP que já foi ganho continua.
+
 ## v1.14.0
 
 - **Atualização com backup**: antes de trocar os arquivos, o Jogar.bat guarda a versão atual em `backup\v<versão>` (as 2 últimas ficam).
