@@ -1,5 +1,12 @@
 # Versões
 
+## v1.13.0
+
+- **Batalha por gênero sem misturar**: o jogo confere o gênero de cada lançamento no Deezer. Álbum marcado como funk não entra numa batalha de trap (e o contrário também), e o mesmo vale para sertanejo, pagode, gospel e forró. Saíram das listas de trap os artistas que são mais funk (MC Poze do Rodo e MC Cabelinho).
+- Continua valendo: só entram lançamentos do próprio artista, não os que ele só participa.
+- **YouTube gasta menos cota**: cada busca fica guardada por 7 dias no aparelho. Repetir um artista não gasta nada da cota grátis.
+- **Spotify saiu das fontes.** As regras do Spotify para desenvolvedores (seção III da Developer Policy, em vigor desde maio de 2025) proíbem criar jogos e quizzes com as músicas de lá, e o jogo não vai contornar isso. Partidas salvas com Spotify passam para o Deezer. Para a música inteira, use o YouTube ou a pasta de músicas.
+
 ## v1.12.0
 
 - **Visual novo**: escuro por padrão, com fundo quase preto, um verde-limão de destaque e títulos com fonte própria. O tema claro continua no botão do topo, e em Ajustes dá para deixar automático.

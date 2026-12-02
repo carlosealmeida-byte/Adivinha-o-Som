@@ -121,7 +121,6 @@
     deezer: 'Deezer (prévias de 30s, sem cadastro)',
     youtube: 'YouTube (música inteira, precisa de chave)',
     local: 'Pasta de músicas (funciona offline)',
-    spotify: 'Spotify Premium (só no PC de quem hospeda)',
   };
   if (Sources.demo) SOURCES.demo = 'Músicas de demonstração (prévia)';
 
@@ -161,6 +160,8 @@
   if (game.battle && !game.battle.done) game.battle = null; // batalha salva no formato antigo
   if ((game.screen === 'battle' && !(game.battle && game.battle.stage)) || (game.screen === 'battle-end' && !game.battle)) game.screen = 'setup';
   game.bcfg = Object.assign(newGame().bcfg, game.bcfg || {});
+  if (game.source === 'spotify') game.source = 'deezer'; // Spotify saiu na v1.13 (regras do Spotify)
+  if (game.bcfg.source === 'spotify') game.bcfg.source = 'deezer';
   if (!game.room || !ROOMS[game.room]) game.room = game.players.length === 1 ? 'solo' : 'local1';
   game.playback = null;
 
@@ -1025,29 +1026,11 @@
       </section>`;
   }
 
+  // O Spotify proíbe jogos e quizzes com o conteúdo dele (Spotify Developer Policy, seção III, item 2).
+  // Por isso ele saiu das fontes na v1.13. Fica só o aviso com as alternativas.
   function spotifySettings() {
-    const sp = Sources.spotify;
-    if (!sp.available()) {
-      return '<p class="muted small">Para usar o Spotify, abra o jogo pelo <b>Jogar.bat</b> neste PC. Ele não funciona abrindo o index.html direto nem na prévia.</p>';
-    }
-    if (sp.connected()) {
-      return `<p class="small">Conectado. As músicas tocam neste navegador, com a sua conta.</p>
-        <button class="btn ghost small" data-action="sp-logout">Desconectar</button>`;
-    }
-    return `
-      <p class="muted small">Toca a música inteira pela sua conta Premium, só neste PC. O Spotify não permite apps de jogos nas regras de desenvolvedor, então ele pode desativar a sua chave; o resto do jogo continua funcionando.</p>
-      <details class="help" open>
-        <summary>Como conectar (uns 3 minutos, uma vez só)</summary>
-        <ol>
-          <li>Entre em <a href="https://developer.spotify.com/dashboard" target="_blank" rel="noopener">developer.spotify.com/dashboard</a> e clique em <b>Create app</b>.</li>
-          <li>Em <b>Redirect URIs</b>, coloque exatamente: <code>${esc(sp.redirectUri())}</code></li>
-          <li>Marque <b>Web API</b> e <b>Web Playback SDK</b> e salve.</li>
-          <li>Copie o <b>Client ID</b> e cole aqui embaixo.</li>
-          <li>Outra conta além da sua? Adicione o e-mail dela em <b>User Management</b> no app.</li>
-        </ol>
-      </details>
-      <label class="field">Client ID do app<input type="text" data-field="spClient" value="${esc(sp.clientId)}" placeholder="ex.: 3f8a…" autocomplete="off" spellcheck="false"></label>
-      <button class="btn primary" data-action="sp-login">Conectar Spotify</button>`;
+    return `<p class="muted small">O Spotify não pode mais ser usado como fonte. As regras dele para desenvolvedores proíbem criar jogos e quizzes com as músicas de lá, e o jogo não tenta contornar isso.</p>
+      <p class="muted small">Para ouvir a música inteira, use o <b>YouTube</b> (com chave) ou a <b>pasta de músicas</b> (offline). Para jogar rápido, sem cadastro, use o <b>Deezer</b>.</p>`;
   }
 
   function renderSettings() {
@@ -1079,7 +1062,7 @@
              <label class="btn"><input type="file" data-field="folder" webkitdirectory directory multiple hidden>Escolher pasta</label>
              <label class="btn ghost"><input type="file" data-field="files" accept="audio/*" multiple hidden>Escolher arquivos</label>
              ${Sources.local.tracks.length ? localStatus() : ''}`}
-        <h2>Spotify Premium</h2>
+        <h2>Spotify</h2>
         ${spotifySettings()}
         <h2>Aparência</h2>
         <label class="field">Tema
@@ -1137,7 +1120,6 @@
         <label class="field">Capas e músicas vêm do
           <select data-field="b-source">
             <option value="deezer" ${c.source === 'deezer' ? 'selected' : ''}>Deezer (precisa de internet)</option>
-            <option value="spotify" ${c.source === 'spotify' ? 'selected' : ''}>Spotify Premium (só no PC de quem hospeda)</option>
             ${Sources.demo ? `<option value="demo" ${c.source === 'demo' ? 'selected' : ''}>Álbuns de demonstração</option>` : ''}
           </select>
         </label>
@@ -1408,10 +1390,13 @@
   function sleep(ms) { return new Promise((r) => setTimeout(r, ms)); }
 
   // Confere um lançamento (no Deezer abre a ficha dele) e diz se ele entra na disputa.
-  async function acceptRelease(al, want) {
+  async function acceptRelease(al, want, genre) {
     if (al.source === 'deezer') {
       await Sources.deezer.checkRelease(al);
       if (al.ownRelease === false) return false; // é de outro artista, ele só participa
+      const rule = genre && (window.GENRE_CHECK || {})[genre];
+      const gs = (al.genres || []).join(' / ');
+      if (rule && gs && rule.bad.test(gs) && !rule.ok.test(gs)) return false; // ex.: álbum de funk numa batalha de trap
     }
     return kindMatches(al.kind || 'album', want);
   }
@@ -1451,7 +1436,7 @@
           const batch = pools.filter((p) => p.length).map((p) => p.shift());
           for (let i = 0; i < batch.length && albums.length < limit; i += 8) {
             const part = batch.slice(i, i + 8);
-            const ok = await Promise.all(part.map((al) => acceptRelease(al, want).catch(() => false)));
+            const ok = await Promise.all(part.map((al) => acceptRelease(al, want, c.by === 'genre' ? c.genre : '').catch(() => false)));
             part.forEach((al, k) => {
               const key = Sources.norm(al.title) + '|' + Sources.norm(al.artist);
               if (ok[k] && !seen.has(key) && albums.length < limit) { seen.add(key); albums.push(al); }
