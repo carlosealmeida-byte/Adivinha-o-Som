@@ -79,14 +79,17 @@ Passo a passo em texto simples: **[LEIA-ME - Como jogar.txt](LEIA-ME%20-%20Como%
 
 ## Atualização
 
-Cada versão nova sai em [Releases](https://github.com/carlosealmeida-byte/Adivinha-o-Som/releases) com o `.zip` pronto. Baixe e extraia por cima da pasta antiga. Suas músicas, personagens e marcações continuam lá. O que mudou em cada versão está no [CHANGELOG](CHANGELOG.md).
+**Automática.** Toda vez que você abre o `Jogar.bat`, ele confere a última versão aqui no GitHub. Se tiver uma nova, baixa, confere o arquivo (SHA-256) e troca os arquivos do jogo sozinho, sem mexer na pasta `musicas` nem nas suas configurações, personagens e marcações. Sem internet, ele abre a versão que já está na pasta.
+
+Quem baixou a v1.6.2 ou antes precisa baixar o `.zip` uma última vez; a partir da v1.7.0 é tudo sozinho. Para desligar, crie um arquivo `nao-atualizar.txt` na pasta do jogo. O que mudou em cada versão está no [CHANGELOG](CHANGELOG.md).
 
 ## Estrutura
 
 ```
 index.html              o jogo (abre direto no navegador)
 src/                    código: app.js (telas e regras), sources.js (Deezer, YouTube, pasta), spotify.js, players.js, styles.css
-Jogar.bat               abre o servidor local e o navegador; cria o convite para os amigos
+Jogar.bat               atualiza o jogo, abre o servidor local e o navegador; cria o convite para os amigos
+atualizar.ps1           confere a última versão no GitHub e atualiza a pasta do jogo
 Liberar-rede.bat        libera a porta do jogo no firewall (pedido pelo Jogar.bat na primeira vez)
 Entrar.bat, entrar.ps1  procura o jogo na rede e abre no navegador
 servidor.ps1            servidor local do Windows (sala na rede, pasta de músicas)
