@@ -68,6 +68,10 @@
   document.addEventListener('click', (e) => { if (!e.target.closest('#vol-pop, #vol-btn')) Volume.toggle(false); });
 
   const MODES = {
+    intro: {
+      name: 'Só o instrumental',
+      desc: 'Toca do começo e o DJ aperta "Começou a cantar" quando a voz entra. O ponto fica salvo e na próxima vez para sozinho. Melhor com YouTube ou pasta de músicas.',
+    },
     '30s': {
       name: 'Primeiros 30 segundos',
       desc: 'Toca 30 segundos e para sozinho.',
@@ -88,6 +92,13 @@
       name: 'Música toda, com censura',
       desc: 'Toca a música inteira. O DJ segura o botão de abafar quando cantam o nome da música e pode pular partes.',
     },
+  };
+
+  const ROOMS = {
+    solo: { name: 'Sozinho', desc: 'Só você. O app escolhe e toca a música, você chuta.' },
+    local1: { name: 'Juntos num aparelho', desc: 'Todo mundo na mesma tela. Passe o celular ou o PC para o DJ da vez.' },
+    localDevices: { name: 'Mesma sala, com celulares', desc: 'O PC na caixinha escolhe, toca e controla. Cada um chuta pelo celular, sem ver a música.', net: true },
+    online: { name: 'Online', desc: 'Cada um na sua casa, ouvindo no próprio aparelho, tudo sincronizado. O DJ da vez escolhe e toca; quem hospeda administra.', net: true },
   };
 
   const SOURCES = {
@@ -111,6 +122,7 @@
       players: [blankPlayer(), blankPlayer()],
       mode: '30s',
       source: savedSettings.source || 'deezer',
+      room: 'local1', // 'solo' | 'local1' (um aparelho) | 'localDevices' (PC na caixinha + celulares) | 'online' (cada um no seu)
       artistMode: 'choose', // 'choose' = cada um escolhe | 'random' = sorteado por gênero
       genre: '__all',
       goal: 'rounds', // 'rounds' = número de rodadas | 'points' = primeiro a chegar na pontuação
@@ -130,10 +142,10 @@
   let game = Object.assign(newGame(), store.get('ados.game', {}) || {});
   if (!Array.isArray(game.players) || game.players.length < 1) game.players = newGame().players;
   if (['pick', 'play', 'result'].includes(game.screen)) game.screen = 'turn';
-  if (game.mode === 'intro') game.mode = '30s'; // modo instrumental saiu na v1.10
   if (game.battle && !game.battle.done) game.battle = null; // batalha salva no formato antigo
   if ((game.screen === 'battle' && !(game.battle && game.battle.stage)) || (game.screen === 'battle-end' && !game.battle)) game.screen = 'setup';
   game.bcfg = Object.assign(newGame().bcfg, game.bcfg || {});
+  if (!game.room || !ROOMS[game.room]) game.room = game.players.length === 1 ? 'solo' : 'local1';
   game.playback = null;
 
   const DEVICE_ID = store.get('ados.device', null) || (() => { const id = Math.random().toString(36).slice(2, 10); store.set('ados.device', id); return id; })();
@@ -157,6 +169,22 @@
     inflight: false,
     pending: false,
     timer: null,
+    actSince: 0,
+    actBusy: false,
+    holdUntil: 0,
+    async pollActions() {
+      if (Net.actBusy) return;
+      Net.actBusy = true;
+      try {
+        const j = await (await fetch('api/actions?since=' + Net.actSince, { cache: 'no-store' })).json();
+        (j.list || []).forEach((a) => {
+          Net.actSince = Math.max(Net.actSince, a.id || 0);
+          try { applyAction(a); } catch (e) { console.warn('pedido ignorado', a && a.kind, e); }
+        });
+        if (j.last != null && j.last < Net.actSince) Net.actSince = j.last; // servidor reiniciou
+      } catch (e) { /* tenta de novo */ }
+      Net.actBusy = false;
+    },
     async init() {
       if (location.protocol === 'file:') return;
       try {
@@ -169,7 +197,11 @@
       try { await Sources.local.loadFromServer(); } catch (e) { /* sem pasta, tudo bem */ }
       const first = await Net.fetchState(true);
       if (first && first.data) applyRemote(first.data, true);
-      else Net.push(true);
+      else if (isHost()) Net.push(true);
+      if (isHost()) {
+        try { const a = await (await fetch('api/actions?since=0', { cache: 'no-store' })).json(); Net.actSince = a.last || 0; } catch (e) { Net.actSince = 0; }
+        setInterval(() => Net.pollActions(), 300);
+      }
       setInterval(() => Net.poll(), 450);
       render();
     },
@@ -188,6 +220,7 @@
         const sentVer = Net.ver;
         const j = await Net.fetchState(false);
         if (Net.inflight || Net.pending || Net.ver !== sentVer) return; // mudamos algo enquanto isso
+        if (Date.now() < Net.holdUntil) return; // o DJ acabou de mandar uma mudança: espera ela voltar do host
         if (j.ver !== Net.ver) {
           Net.ver = j.ver;
           if (j.data) applyRemote(j.data);
@@ -203,9 +236,10 @@
     async flush() {
       if (Net.inflight) { Net.timer = setTimeout(Net.flush, 60); return; }
       Net.pending = false;
+      if (!isHost()) { guestSync(); return; } // convidado não grava a sala: manda pedidos que o host confere
       Net.inflight = true;
       try {
-        const res = await fetch('api/state', { method: 'POST', body: JSON.stringify(game), headers: { 'Content-Type': 'application/json' } });
+        const res = await fetch('api/state', { method: 'POST', body: JSON.stringify(publicState()), headers: { 'Content-Type': 'application/json' } });
         const j = await res.json();
         if (j.ver) Net.ver = j.ver;
       } catch (e) { /* tenta de novo na próxima mudança */ }
@@ -218,7 +252,9 @@
     const beforeKey = game.current && game.current.key;
     if ((data.profVer || 0) < PROFILE_VER) data.profiles = {}; // sala de uma versão antiga: ignora o ranking de teste
     game = Object.assign(newGame(), data);
+    mergeSecret();
     if (before === 'battle' && game.screen === 'battle-end') recordBattleEnd();
+    if (ui.sentGuess && (!game.current || game.screen !== 'play')) ui.sentGuess = '';
     if (Net.online && (game.devices || {})[DEVICE_ID] !== (settings.me || undefined)) setTimeout(claimDevice, 0);
     store.set('ados.game', game);
     saveProfiles();
@@ -227,6 +263,175 @@
     const sameScreen = before === game.screen && beforeKey === (game.current && game.current.key);
     if (initial || !(focused && sameScreen)) render();
     else updateLive();
+  }
+
+  // ---------- Resposta escondida ----------
+  // Enquanto a música toca, o nome dela não vai para a sala. Só o aparelho que escolheu guarda.
+  const SECRET = ['title', 'album', 'cover', 'coverBig', 'artist', 'url', 'videoId', 'uri', 'src', 'path', 'image'];
+  function hideKey(k) { let h = 5381; String(k).split('').forEach((ch) => { h = ((h * 33) ^ ch.charCodeAt(0)) >>> 0; }); return 'h:' + h.toString(36); }
+  function hiddenFields() {
+    if (game.mode === 'cover') return ['title', 'album', 'artist'];
+    if (game.mode === 'artist') return ['title', 'artist', 'cover', 'coverBig', 'album'];
+    const f = ['title', 'album', 'cover', 'coverBig'];
+    if (room() === 'localDevices') f.push('url', 'videoId', 'uri', 'src', 'path'); // celular não toca, então nem recebe o áudio
+    return f;
+  }
+  function secretOn() { return Net.online && game.kind !== 'battle' && game.current && game.screen !== 'result' && game.screen !== 'end'; }
+  function publicState() {
+    if (!secretOn()) return game;
+    const g = Object.assign({}, game);
+    const c = Object.assign({}, game.current);
+    hiddenFields().forEach((k) => { delete c[k]; });
+    if (room() === 'localDevices') {
+      c.key = hideKey(game.current.key);
+      if (g.playback && g.playback.key === game.current.key) g.playback = Object.assign({}, g.playback, { key: c.key });
+    }
+    c.hidden = true;
+    g.current = c;
+    return g;
+  }
+  function keepSecret(c) {
+    if (!c) return;
+    ui.secret = { key: c.key, hk: hideKey(c.key), data: Object.assign({}, c) };
+    store.set('ados.secret', ui.secret);
+  }
+  function mergeSecret() {
+    const c = game.current;
+    if (!c || !c.hidden) return;
+    const s = ui.secret || store.get('ados.secret', null);
+    if (!s || (c.key !== s.key && c.key !== s.hk)) return;
+    SECRET.forEach((k) => { if (c[k] == null && s.data[k] != null) c[k] = s.data[k]; });
+    if (c.key === s.hk) {
+      c.key = s.key;
+      if (game.playback && game.playback.key === s.hk) game.playback.key = s.key;
+    }
+    delete c.hidden;
+  }
+
+  // ---------- Pedidos dos convidados (o host confere e aplica) ----------
+  const actTimers = {};
+  function act(kind, data, soon) {
+    if (!Net.online) return;
+    const send = () => fetch('api/action', { method: 'POST', body: JSON.stringify(Object.assign({}, data, { kind, device: DEVICE_ID })), headers: { 'Content-Type': 'application/json' } }).catch(() => {});
+    if (!soon) return send();
+    clearTimeout(actTimers[soon]);
+    actTimers[soon] = setTimeout(send, 250);
+  }
+  let lastSync = { dj: '', prof: '' };
+  function ownedProfiles() {
+    const ids = new Set();
+    if (settings.myUser) ids.add(settings.myUser);
+    game.players.forEach((pl) => { if (pl.owner === DEVICE_ID) { const u = effUser(pl); if (u) ids.add(u); } });
+    const out = {};
+    ids.forEach((id) => { const p = getProfile(id); if (p) out[id] = p; });
+    return out;
+  }
+  function guestSync() {
+    if (room() === 'online' && game.kind !== 'battle' && isDriver() && settings.me === dj().name) {
+      const patch = { current: game.current, playback: game.playback, screen: game.screen };
+      const j = JSON.stringify(patch);
+      if (j !== lastSync.dj) { lastSync.dj = j; Net.holdUntil = Date.now() + 1500; act('dj', patch); }
+    }
+    const prof = ownedProfiles();
+    const pj = JSON.stringify(prof);
+    if (Object.keys(prof).length && pj !== lastSync.prof) { lastSync.prof = pj; act('profile', { profiles: prof }, 'prof'); }
+  }
+  // Ações que mexem no placar ou na vez: o convidado pede, quem hospeda executa
+  const HOST_CMDS = { answer: 'both', 'skip-turn': 'dj', reveal: 'both', 'end-game': 'dj', 'reroll-guesser': 'dj', 'save-artist': 'guesser' };
+  function applyAction(a) {
+    const dev = a.device;
+    if (!dev || typeof dev !== 'string' || dev === DEVICE_ID) return;
+    game.devices = game.devices || {};
+    const who = game.devices[dev] || '';
+    const r = room();
+    let changed = false;
+    if (a.kind === 'device') {
+      const me = String(a.me || '').trim().slice(0, 40);
+      if (me && game.players.some((p) => p.name === me && p.owner && p.owner !== dev)) return; // linha de outro aparelho
+      if (me) game.devices[dev] = me; else delete game.devices[dev];
+      game.players.forEach((p) => { if (p.owner === dev && p.name !== me) delete p.owner; });
+      changed = true;
+    } else if (a.kind === 'row') {
+      const pl = game.players[a.i | 0];
+      if (!pl) return;
+      if (a.claim) {
+        if (pl.owner && pl.owner !== dev) return;
+        game.players.forEach((p) => { if (p.owner === dev) delete p.owner; });
+        pl.owner = dev;
+        if (pl.name) game.devices[dev] = pl.name;
+        changed = true;
+      } else {
+        if (pl.owner !== dev || game.screen !== 'setup') return;
+        if (typeof a.name === 'string') { pl.name = a.name.slice(0, 40); if (pl.name.trim()) game.devices[dev] = pl.name.trim(); }
+        if (typeof a.artist === 'string' && game.artistMode !== 'random') pl.artist = a.artist.slice(0, 80);
+        if (typeof a.user === 'string') { pl.user = a.user.slice(0, 40); const pr = getProfile(pl.user); if (pr) pl.name = pr.name; }
+        changed = true;
+      }
+    } else if (a.kind === 'guess') {
+      if (r === 'solo' || r === 'local1' || game.screen !== 'play' || !game.current) return;
+      if (!who || who !== guesser().name) return;
+      const c = game.current;
+      if (a.key && a.key !== c.key && a.key !== hideKey(c.key)) return;
+      if (!c.title) return; // o host ainda não recebeu o nome (DJ online acabou de escolher)
+      judgeGuess(String(a.text || '').slice(0, 120));
+      return;
+    } else if (a.kind === 'vote') {
+      const b = game.battle;
+      if (game.screen !== 'battle' || !b || !b.stage || b.stage.m !== a.m) return;
+      castVote(dev, a.side ? 1 : 0);
+      return;
+    } else if (a.kind === 'cmd') {
+      const need = HOST_CMDS[a.name];
+      if (!need || !actions[a.name]) return;
+      const ok = (need !== 'guesser' && who === dj().name) || (need !== 'dj' && who === guesser().name);
+      if (!ok) return;
+      if (a.name === 'save-artist') {
+        const v = String(a.value || '').trim().slice(0, 80);
+        if (!v || game.artistMode === 'random') return;
+        game.players[guesserIndex()].artist = v; changed = true;
+      } else { actions[a.name]({ dataset: a.data || {} }); return; }
+    } else if (a.kind === 'dj') {
+      if (r !== 'online' || game.kind === 'battle' || !who || who !== dj().name) return;
+      if (!['turn', 'pick', 'play'].includes(a.screen) || !['turn', 'pick', 'play'].includes(game.screen)) return;
+      const cur = a.current && typeof a.current === 'object' ? a.current : null;
+      if (cur) {
+        const same = game.current && game.current.key === cur.key;
+        const keep = same ? { guesses: game.current.guesses, verdict: game.current.verdict } : {};
+        game.current = Object.assign({}, cur, keep);
+        delete game.current.verdict;
+        if (keep.verdict) game.current.verdict = keep.verdict;
+        if (!same) { delete game.current.guesses; delete game.current.verdict; }
+        if (game.current.title) keepSecret(game.current);
+        else mergeSecret();
+      } else if (a.screen !== 'play') game.current = null;
+      game.playback = a.playback && typeof a.playback === 'object' ? a.playback : null;
+      game.screen = a.screen;
+      changed = true;
+    } else if (a.kind === 'profile') {
+      const all = a.profiles && typeof a.profiles === 'object' ? a.profiles : {};
+      game.profiles = game.profiles || {};
+      Object.entries(all).slice(0, 4).forEach(([id, p]) => {
+        if (!p || typeof p !== 'object' || p.id !== id) return;
+        const mine = game.profiles[id];
+        const rowOwner = game.players.some((pl) => pl.owner === dev && effUser(pl) === id);
+        if (mine && mine.dev && mine.dev !== dev && !rowOwner) return; // perfil de outro aparelho
+        if (mine && (p.xp || 0) < (mine.xp || 0)) return; // não volta XP para trás
+        game.profiles[id] = Object.assign({}, p, { dev: (mine && mine.dev) || dev });
+      });
+      changed = true;
+    }
+    if (changed) { saveGame(); render(); }
+  }
+
+  function roomPicker() {
+    const r = room();
+    const opts = Object.entries(ROOMS).map(([k, v]) => {
+      const off = v.net && !Net.online;
+      return `<label class="room-opt ${r === k ? 'on' : ''} ${off ? 'off' : ''}">
+        <input type="radio" name="room" value="${k}" ${r === k ? 'checked' : ''} ${off || !isHost() ? 'disabled' : ''}>
+        <b>${v.name}</b><small>${v.desc}${off ? ' Abra pelo Jogar.bat para usar.' : ''}</small></label>`;
+    }).join('');
+    return `<section class="card"><h2>Como vocês vão jogar?</h2><div class="room-grid">${opts}</div></section>`;
   }
 
   // ---------- Utilidades ----------
@@ -255,8 +460,11 @@
   // Quem toca, pausa e escolhe a música: o aparelho do DJ. Aparelho sem nome escolhido só controla se for o de quem
   // hospeda, e só quando nenhum aparelho disse ser o DJ. Assim o adversário não mexe na música de ninguém.
   function claimed(name) { return Object.entries(game.devices || {}).some(([id, me]) => id !== DEVICE_ID && me === name); }
+  function room() { return ROOMS[game.room] ? game.room : 'local1'; }
   function isDriver() {
     if (!Net.online) return true;
+    const r = room();
+    if (r !== 'online' || game.kind === 'battle') return isHost(); // sozinho, um aparelho ou PC na caixinha: quem controla é o computador do host
     if (settings.me) return settings.me === dj().name || (isHost() && settings.me !== guesser().name && !claimed(dj().name));
     return isHost() && !claimed(dj().name);
   }
@@ -264,6 +472,11 @@
     if (!Net.online) return;
     game.devices = game.devices || {};
     if ((game.devices[DEVICE_ID] || '') === (settings.me || '')) return;
+    if (!isHost()) {
+      if (Date.now() - (ui.deviceSent || 0) < 2000) return;
+      ui.deviceSent = Date.now();
+      return act('device', { me: settings.me || '' });
+    }
     if (settings.me) game.devices[DEVICE_ID] = settings.me; else delete game.devices[DEVICE_ID];
     saveGame();
   }
@@ -367,6 +580,11 @@
   // Cada aparelho edita só a linha do seu jogador; linha sem dono quem edita é quem hospeda
   function ownsRow(p) { return !Net.online || p.owner === DEVICE_ID || (!p.owner && isHost()); }
   function takeRow(i) {
+    if (!isHost()) {
+      const pl = game.players[i];
+      if (pl) { settings.me = pl.name; saveSettings(); }
+      return act('row', { i, claim: true });
+    }
     game.players.forEach((p) => { if (p.owner === DEVICE_ID) delete p.owner; });
     const pl = game.players[i];
     if (!pl) return;
@@ -377,7 +595,11 @@
   }
 
   // Na sala em rede, quem hospeda (o PC do Jogar.bat) escolhe os modos e as regras
-  function isHost() { return !Net.online || /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname); }
+  function isHost() {
+    if (!Net.online) return true;
+    if (Net.info && typeof Net.info.host === 'boolean') return Net.info.host; // o servidor confirma pelo endereço
+    return /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
+  }
   function hostLock(html) {
     if (isHost()) return html;
     return `<p class="note host-note">Quem hospeda a sala escolhe o modo e as regras. Aqui você acompanha e escolhe só o seu nome em "Este aparelho é de".</p><fieldset class="locked-set" disabled>${html}</fieldset>`;
@@ -430,15 +652,16 @@
       ${updateCard()}
       ${kindSwitch()}
       ${netCard()}
+      ${roomPicker()}
       <section class="card">
         <h1>Quem vai jogar?</h1>
         ${Net.online && !isHost() ? '<p class="note host-note">Quem hospeda escolhe quantas pessoas, o modo e as regras. Aqui você preenche só a sua linha: toque em "Sou eu" e coloque seu nome e seu artista.</p>' : ''}
-        <p class="muted">${ps.length === 1 ? 'Jogando sozinho: o app escolhe e toca as músicas, e você tenta adivinhar.' : 'Coloque na ordem da roda. Na sua vez você é o DJ e toca uma música do artista de quem vem <b>depois</b> de você, que tenta adivinhar.'}</p>
+        <p class="muted">${room() === 'localDevices' ? 'O computador do host é a central: ele escolhe e toca as músicas. Cada um entra pelo celular, toca em "Sou eu" e chuta por lá.' : room() === 'online' ? 'Cada um entra pelo próprio aparelho e toca em "Sou eu". Na sua vez você é o DJ e escolhe a música de quem vem depois.' : ps.length === 1 ? 'Jogando sozinho: o app escolhe e toca as músicas, e você tenta adivinhar.' : 'Coloque na ordem da roda. Na sua vez você é o DJ e toca uma música do artista de quem vem <b>depois</b> de você, que tenta adivinhar.'}</p>
         <fieldset class="plain-set" ${isHost() ? '' : 'disabled'}>
         <div class="two">
           <label class="field">Quantas pessoas
-            <select data-field="count">
-              ${Array.from({ length: 12 }, (_, k) => k + 1).map((n) => `<option value="${n}" ${ps.length === n ? 'selected' : ''}>${n === 1 ? '1 (sozinho)' : n}</option>`).join('')}
+            <select data-field="count" ${room() === 'solo' ? 'disabled' : ''}>
+              ${Array.from({ length: 12 }, (_, k) => k + 1).filter((n) => room() === 'solo' ? n === 1 : n > 1).map((n) => `<option value="${n}" ${ps.length === n ? 'selected' : ''}>${n === 1 ? '1 (sozinho)' : n}</option>`).join('')}
             </select>
           </label>
           ${genreOnly() ? `<label class="field">Gênero sorteado
@@ -676,14 +899,17 @@
   const MAX_TRIES = 3;
   function canGuess() {
     if (!Net.online) return true;
-    if (settings.me) return settings.me === guesser().name;
-    return isHost() && !claimed(guesser().name) && !isDriver();
+    const r = room();
+    if (r === 'solo' || r === 'local1') return isHost();
+    if (settings.me && settings.me === guesser().name) return true;
+    return isHost() && !claimed(guesser().name) && (r === 'localDevices' || !isDriver() || !claimed(dj().name));
   }
   function guessBox() {
     const c = game.current;
     if (!c) return '';
     const tries = c.guesses || [];
     const left = MAX_TRIES - tries.length;
+    const waiting = ui.sentGuess && !tries.includes(ui.sentGuess) ? `<p class="muted small">Chute enviado: "${esc(ui.sentGuess)}". Conferindo…</p>` : '';
     const sugg = ui.tracks && ui.tracksTurn === game.turn && game.mode !== 'artist' ? ui.tracks.map((t) => t.title) : [];
     const what = game.mode === 'artist' ? 'Nome do artista' : 'Nome da música';
     const list = tries.length ? `<ul class="tries">${tries.map((t) => `<li>✕ ${esc(t)}</li>`).join('')}</ul>` : '';
@@ -695,6 +921,7 @@
           <button class="btn primary" data-action="guess">Chutar</button>
         </div>
         ${sugg.length ? `<datalist id="guess-dl">${[...new Set(sugg)].map((x) => `<option value="${esc(x)}">`).join('')}</datalist>` : ''}
+        ${waiting}
         <p class="muted small">${left} chance${left > 1 ? 's' : ''}. O app confere o nome, pode errar acento e letra pequena.</p>
         ${list}
       </div>`;
@@ -709,6 +936,13 @@
     const text = (ui.guess || '').trim();
     if (!c || !text) return;
     ui.guess = '';
+    if (Net.online && !isHost()) { ui.sentGuess = text; act('guess', { text, key: c.key }); return render(); }
+    judgeGuess(text);
+  }
+  // Só quem tem o nome da música confere (o host); o nome não vai para os outros aparelhos
+  function judgeGuess(text) {
+    const c = game.current;
+    if (!c || game.screen !== 'play' || !c.title) return;
     c.guesses = c.guesses || [];
     if (checkGuess(text)) { c.verdict = { ok: true, text, tries: c.guesses.length + 1 }; return finishGuess(); }
     c.guesses.push(text);
@@ -1291,9 +1525,14 @@
   function vote(side) {
     const b = game.battle;
     recordVote();
+    if (Net.online && !isHost()) { ui.myVote = { key: pair().join('-') + ':' + b.stage.m, side }; act('vote', { side, m: b.stage.m }); return render(); }
+    castVote(DEVICE_ID, side);
+  }
+  function castVote(dev, side) {
+    const b = game.battle;
     if (votersNeeded() <= 1) return decide(side);
     b.votes = b.votes || {};
-    b.votes[DEVICE_ID] = side;
+    b.votes[dev] = side;
     if (Object.keys(b.votes).length >= votersNeeded()) return closeVote();
     saveGame(); render();
   }
@@ -1400,6 +1639,7 @@
     ['afiado', 'Ouvido Afiado', '10 acertos', (s) => s.hits >= 10],
     ['campeao', 'Campeão da Noite', 'Ganhar uma partida', (s) => s.wins >= 1],
     ['pefrio', 'Pé Frio', 'Errar 5 seguidas', (s) => s.worstMiss >= 5],
+    ['intro', 'Mestre do Instrumental', '10 acertos no modo instrumental', (s) => s.introHits >= 10],
     ['digitador', 'Dedo Rápido', 'Acertar 10 digitando de primeira', (s) => s.firstTry >= 10],
     ['relampago', 'Relâmpago', '10 acertos nos 30 segundos', (s) => s.s30Hits >= 10],
     ['censura', 'Detetive da Censura', '10 acertos no modo música toda', (s) => s.fullHits >= 10],
@@ -1475,6 +1715,7 @@
   }
   function createProfile(name, id) {
     const p = newProfile(name, id || uniqueId(name));
+    p.dev = DEVICE_ID;
     game.profiles = game.profiles || {};
     game.profiles[p.id] = p;
     return p;
@@ -1744,7 +1985,7 @@
           <div><b>${s.infBest}</b><small>recorde no infinito</small></div>
           <div><b>${s.votes}</b><small>votos na batalha</small></div>
         </div>
-        <p class="muted small">Acertos por modo: 30s ${s.s30Hits} · música toda ${s.fullHits} · capa ${s.coverHits} · foto ${s.artistHits} · clipe ${s.videoHits} · com 1 segundo ${s.oneSec}</p>
+        <p class="muted small">Acertos por modo: instrumental ${s.introHits} · 30s ${s.s30Hits} · música toda ${s.fullHits} · capa ${s.coverHits} · foto ${s.artistHits} · clipe ${s.videoHits} · com 1 segundo ${s.oneSec}</p>
       </section>
 
       <section class="card">
@@ -2280,11 +2521,13 @@
     if (isImageMode()) {
       ui.error = '';
       try { game.current = await prepareVisual(track); } catch (e) { ui.error = e.message || String(e); return render(); }
+      keepSecret(game.current);
       game.playback = null;
       return go('play');
     }
     const m = markFor(track.key);
     game.current = Object.assign({}, track, { mutes: m.mutes.slice(), vocal: m.vocal });
+    keepSecret(game.current);
     game.playback = null;
     playState = newPlayState();
     player = playerFor(track);
@@ -2363,6 +2606,7 @@
 
   // Quem só escuta acompanha o que o DJ está tocando
   function followerSync() {
+    if (room() === 'localDevices' && !isHost()) { if (anyPlaying()) stopAudio(); return; } // celular é só controle: o som sai do PC
     const pb = game.playback;
     const c = game.current;
     const canPlay = c && (c.source !== 'spotify' || Sources.spotify.connected());
@@ -2698,8 +2942,19 @@
   document.addEventListener('click', (e) => {
     const el = e.target.closest('[data-action]');
     if (!el || el.disabled) return;
-    const fn = actions[el.dataset.action];
-    if (fn) { e.preventDefault(); fn(el); }
+    const name = el.dataset.action;
+    const fn = actions[name];
+    if (!fn) return;
+    e.preventDefault();
+    if (Net.online && !isHost() && HOST_CMDS[name]) {
+      const data = Object.assign({}, el.dataset);
+      const extra = name === 'save-artist' ? { value: (document.getElementById('new-artist') || {}).value || '' } : {};
+      if (name === 'reveal' || name === 'answer') stopAudio();
+      act('cmd', Object.assign({ name, data }, extra));
+      if (name === 'save-artist') { ui.editArtist = false; render(); }
+      return;
+    }
+    fn(el);
   });
 
   document.addEventListener('input', (e) => {
@@ -2710,6 +2965,11 @@
       const pl = game.players[+el.dataset.i];
       if (!ownsRow(pl)) return;
       pl[f] = el.value;
+      if (Net.online && !isHost()) {
+        if (f === 'name') { settings.me = el.value.trim(); saveSettings(); }
+        act('row', { i: +el.dataset.i, [f]: el.value }, 'row' + f);
+        return;
+      }
       if (f === 'name' && Net.online && pl.owner === DEVICE_ID) { settings.me = el.value.trim(); saveSettings(); game.devices = game.devices || {}; game.devices[DEVICE_ID] = settings.me; }
       // trocou o nome por outra pessoa: solta o @usuário escolhido
       if (f === 'name' && pl.user) { const pr = getProfile(pl.user); if (!pr || slugUser(pr.name).slice(0, 3) !== slugUser(el.value).slice(0, 3)) pl.user = ''; }
@@ -2751,6 +3011,14 @@
   document.addEventListener('change', (e) => {
     const el = e.target;
     if (el.name === 'mode') { game.mode = el.value; saveGame(); render(); return; }
+    if (el.name === 'room') {
+      if (!isHost()) return render();
+      game.room = el.value;
+      if (game.room === 'solo') setCount(1);
+      else if (game.players.length < 2) setCount(2);
+      if (game.room === 'localDevices') { settings.sound = true; saveSettings(); }
+      ui.error = ''; saveGame(); render(); return;
+    }
     const f = el.dataset.field;
     if (f === 'rounds' || f === 'target') { game[f] = +el.value; saveGame(); }
     else if (f === 'goal' || f === 'artistMode') {
@@ -2790,6 +3058,13 @@
       } else {
         pl.user = createProfile(pl.name.trim() || 'Jogador').id;
         saveProfiles();
+      }
+      if (Net.online && !isHost()) {
+        const p = getProfile(pl.user);
+        if (p) act('profile', { profiles: { [p.id]: p } });
+        act('row', { i: +el.dataset.i, user: pl.user, name: pl.name });
+        if (pl.owner === DEVICE_ID) { settings.me = pl.name; saveSettings(); }
+        return render();
       }
       saveGame(); render();
     } else if (f === 'myUser') {

@@ -24,7 +24,9 @@ DISCOVERY_PORT = 47811
 INVITE = 'Entrar no jogo (mande para os amigos).bat'
 
 state = {'ver': 0, 'data': 'null'}
+actions = {'next': 0, 'list': []}  # pedidos dos convidados; só o host lê e aplica
 lock = threading.Lock()
+MAX_ACTION = 256 * 1024
 
 
 def now_ms():
@@ -71,9 +73,33 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
+    def is_host(self):
+        # Quem hospeda é o computador onde o servidor roda (abre pelo 127.0.0.1)
+        return self.client_address[0] in ('127.0.0.1', '::1', '::ffff:127.0.0.1')
+
     def do_POST(self):
-        if urllib.parse.urlparse(self.path).path != '/api/state':
+        path = urllib.parse.urlparse(self.path).path
+        if path == '/api/action':
+            n = int(self.headers.get('Content-Length') or 0)
+            if n > MAX_ACTION:
+                return self.send_json({'error': 'pedido grande demais'}, 400)
+            try:
+                act = json.loads(self.rfile.read(n).decode('utf-8'))
+            except ValueError:
+                return self.send_json({'error': 'pedido invalido'}, 400)
+            if not isinstance(act, dict):
+                return self.send_json({'error': 'pedido invalido'}, 400)
+            with lock:
+                actions['next'] += 1
+                act['id'] = actions['next']
+                act['host'] = self.is_host()
+                actions['list'].append(act)
+                del actions['list'][:-300]
+            return self.send_json({'ok': True, 'id': act['id']})
+        if path != '/api/state':
             return self.send_error(404)
+        if not self.is_host():
+            return self.send_json({'error': 'so quem hospeda altera a sala'}, 403)
         n = int(self.headers.get('Content-Length') or 0)
         body = self.rfile.read(n).decode('utf-8').strip()
         if n > CHUNK or not (body.startswith('{') or body == 'null'):
@@ -91,7 +117,7 @@ class Handler(BaseHTTPRequestHandler):
         url = urllib.parse.urlparse(self.path)
         path = urllib.parse.unquote(url.path)
         if path == '/api/info':
-            return self.send_json({'server': 'python', 'version': version(), 'addresses': lan_addresses(), 'now': now_ms()})
+            return self.send_json({'server': 'python', 'version': version(), 'addresses': lan_addresses(), 'now': now_ms(), 'host': self.is_host(), 'proto': 2})
         if path == '/api/state':
             since = urllib.parse.parse_qs(url.query).get('since', [None])[0]
             with lock:
@@ -99,6 +125,14 @@ class Handler(BaseHTTPRequestHandler):
             if since is not None and since == str(ver):
                 return self.send_json('{"ver":%d,"now":%d}' % (ver, now_ms()))
             return self.send_json('{"ver":%d,"now":%d,"data":%s}' % (ver, now_ms(), data))
+        if path == '/api/actions':
+            if not self.is_host():
+                return self.send_json({'error': 'so quem hospeda'}, 403)
+            since = int(urllib.parse.parse_qs(url.query).get('since', ['0'])[0] or 0)
+            with lock:
+                out = [a for a in actions['list'] if a['id'] > since]
+                last = actions['next']
+            return self.send_json({'last': last, 'list': out})
         if path == '/api/musicas':
             files = []
             for base, _, names in os.walk(MUSIC):

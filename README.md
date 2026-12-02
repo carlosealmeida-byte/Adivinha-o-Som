@@ -38,6 +38,7 @@ Um celular na caixinha de som, ou cada um no seu PC pela mesma rede (Wi-Fi ou Ra
 
 | Modo | Como funciona |
 |---|---|
+| Só o instrumental | Toca do começo e o DJ aperta "Começou a cantar" quando a voz entra. O ponto fica salvo e na próxima vez para sozinho. Melhor com YouTube ou pasta de músicas |
 | Primeiros 30 segundos | Toca 30 segundos e para sozinho |
 | Música toda, com censura | Toca a música inteira. O DJ **segura para abafar** quando cantam o nome da música e pode pular partes |
 | Capa do álbum | Sem som. Uma capa sorteada do gênero aparece pixelada e vai ficando nítida |
@@ -65,8 +66,12 @@ Passo a passo em texto simples: **[LEIA-ME - Como jogar.txt](LEIA-ME%20-%20Como%
 1. Quem hospeda abre o **`Jogar.bat`**.
 2. Na pasta do jogo aparece **`Entrar no jogo (mande para os amigos).bat`**. Mande pelo WhatsApp ou Discord.
 3. Os amigos dão dois cliques e o jogo abre no navegador deles. Precisa estar na mesma rede: mesmo Wi-Fi ou mesma rede no **Radmin VPN**.
-4. Quem hospeda escolhe quantas pessoas, o modo e as regras. Em cada aparelho, toque em **Sou eu** na sua linha e coloque seu nome e seu artista. Assim só o DJ vê, toca e pausa as músicas, e quem adivinha digita o chute no próprio aparelho.
-5. **Som:** todo mundo na mesma sala? Deixe o som ligado só na caixinha. Cada um na sua casa? Deixe em todos, e a música toca sincronizada.
+4. Quem hospeda escolhe **como vocês vão jogar**:
+   - **Mesma sala, com celulares**: o PC na caixinha escolhe, toca e controla. Os celulares são só controles: cada um chuta pelo seu, sem ver nem ouvir a música no celular.
+   - **Online**: cada um na sua casa, ouvindo no próprio aparelho, sincronizado. O DJ da vez escolhe e toca; quem hospeda administra.
+   - **Juntos num aparelho** e **Sozinho** também existem, sem precisar de rede.
+5. Quem hospeda escolhe quantas pessoas, o modo e as regras. Em cada aparelho, toque em **Sou eu** na sua linha e coloque seu nome e seu artista.
+6. Só o computador que abriu o `Jogar.bat` grava a sala. Os outros aparelhos mandam pedidos e ele confere: ninguém muda a linha, o placar ou as regras de outra pessoa, e o nome da música só aparece depois do chute.
 
 ## De onde vêm as músicas
 

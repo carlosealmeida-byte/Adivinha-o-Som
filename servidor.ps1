@@ -21,6 +21,9 @@ $AudioExt = @('.mp3', '.m4a', '.aac', '.ogg', '.opus', '.wav', '.flac', '.webm')
 
 $script:StateVer = 0
 $script:StateData = 'null'
+# Pedidos dos convidados (chute, voto, a propria linha...). So o host le e aplica.
+$script:ActNext = 0
+$script:Actions = New-Object System.Collections.ArrayList
 
 function NowMs { [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds() }
 
@@ -105,13 +108,37 @@ function Get-MusicList {
 function Handle($ctx) {
   $req = $ctx.Request
   $path = [Uri]::UnescapeDataString($req.Url.AbsolutePath)
+  # Quem hospeda e o computador onde o servidor roda (abre pelo 127.0.0.1)
+  $isHost = [System.Net.IPAddress]::IsLoopback($req.RemoteEndPoint.Address)
+
+  if ($path -eq '/api/action' -and $req.HttpMethod -eq 'POST') {
+    $reader = New-Object IO.StreamReader($req.InputStream, [Text.Encoding]::UTF8)
+    $body = $reader.ReadToEnd(); $reader.Dispose()
+    $t = $body.Trim()
+    if ($t.Length -gt 256KB -or -not $t.StartsWith('{') -or -not $t.EndsWith('}')) { Send-Text $ctx '{"error":"pedido invalido"}' -status 400; return }
+    $script:ActNext++
+    $hostFlag = if ($isHost) { 'true' } else { 'false' }
+    $item = $t.Substring(0, $t.Length - 1).TrimEnd()
+    if ($item -ne '{') { $item += ',' }
+    $item += '"id":' + $script:ActNext + ',"host":' + $hostFlag + '}'
+    [void]$script:Actions.Add([pscustomobject]@{ id = $script:ActNext; json = $item })
+    while ($script:Actions.Count -gt 300) { $script:Actions.RemoveAt(0) }
+    Send-Text $ctx ('{"ok":true,"id":' + $script:ActNext + '}'); return
+  }
+  if ($path -eq '/api/actions') {
+    if (-not $isHost) { Send-Text $ctx '{"error":"so quem hospeda"}' -status 403; return }
+    $since = 0; [void][int]::TryParse([string]$req.QueryString['since'], [ref]$since)
+    $list = @($script:Actions | Where-Object { $_.id -gt $since } | ForEach-Object { $_.json }) -join ','
+    Send-Text $ctx ('{"last":' + $script:ActNext + ',"list":[' + $list + ']}'); return
+  }
 
   if ($path -eq '/api/info') {
-    $info = [pscustomobject]@{ server = 'powershell'; version = $Version; port = $Port; addresses = @(Get-LanAddresses); now = (NowMs) }
+    $info = [pscustomobject]@{ server = 'powershell'; version = $Version; port = $Port; addresses = @(Get-LanAddresses); now = (NowMs); host = $isHost; proto = 2 }
     Send-Text $ctx (ConvertTo-Json -InputObject $info -Compress -Depth 4); return
   }
   if ($path -eq '/api/state') {
     if ($req.HttpMethod -eq 'POST') {
+      if (-not $isHost) { Send-Text $ctx '{"error":"so quem hospeda altera a sala"}' -status 403; return }
       $reader = New-Object IO.StreamReader($req.InputStream, [Text.Encoding]::UTF8)
       $body = $reader.ReadToEnd(); $reader.Dispose()
       $t = $body.Trim()
