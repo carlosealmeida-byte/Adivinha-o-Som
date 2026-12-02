@@ -1,0 +1,44 @@
+ADIVINHA O SOM - COMO INSTALAR E JOGAR
+======================================
+
+INSTALAR
+--------
+1. Baixe o .zip da ultima versao:
+   https://github.com/carlosealmeida-byte/Adivinha-o-Som/releases/latest
+2. Extraia numa pasta (botao direito > Extrair tudo).
+3. De dois cliques em "Jogar.bat".
+   Na primeira vez o Windows pede permissao de administrador. E so para
+   liberar o jogo na rede. Depois o jogo abre no navegador.
+   (Se aparecer "O Windows protegeu o computador": Mais informacoes >
+   Executar assim mesmo.)
+
+
+JOGAR COM OS AMIGOS (MESMO WI-FI OU RADMIN VPN)
+-----------------------------------------------
+1. Quem hospeda abre o "Jogar.bat".
+2. Na pasta do jogo aparece "Entrar no jogo (mande para os amigos).bat".
+   Mande esse arquivo para os amigos (WhatsApp, Discord...).
+3. Eles dao dois cliques e o jogo abre no navegador. Nao precisa digitar IP.
+4. Em cada aparelho, em "Este aparelho e de", escolha o seu nome.
+5. Som: todo mundo na mesma sala? Deixe o som ligado so na caixinha.
+   Cada um na sua casa? Deixe ligado em todos.
+
+
+JOGAR OFFLINE
+-------------
+Coloque suas musicas na pasta "musicas", assim:
+   musicas\Funk\Anitta\Envolver.mp3
+   musicas\Djavan\Oceano.mp3        (o genero e opcional)
+Depois escolha "Musicas vem do: Pasta de musicas".
+
+
+YOUTUBE E SPOTIFY (MUSICA INTEIRA)
+----------------------------------
+O passo a passo de cada um fica em Ajustes, dentro do jogo.
+O Spotify precisa de conta Premium e so funciona no PC de quem hospeda.
+
+
+ATUALIZAR
+---------
+Baixe o .zip novo e extraia por cima da pasta antiga.
+Suas musicas, personagens e marcacoes continuam salvos.

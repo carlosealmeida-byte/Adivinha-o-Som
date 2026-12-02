@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f4f4f5" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0c0c0e" media="(prefers-color-scheme: dark)">
+  <title>Adivinha o Som</title>
+  <link rel="icon" href="assets/icone.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="src/styles.css">
+  <script>try { var t = JSON.parse(localStorage.getItem('ados.theme')); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch (e) {}</script>
+</head>
+<body>
+  <header class="topbar">
+    <button class="logo" data-action="home" aria-label="Início"><span class="logo-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>Adivinha o Som <small id="version" class="ver"></small></button>
+    <span id="net-badge" class="net-badge"></span>
+    <button class="icon-btn round" id="theme-btn" data-action="theme" aria-label="Trocar tema claro ou escuro"></button>
+    <button class="icon-btn" data-action="settings" aria-label="Ajustes">Ajustes</button>
+  </header>
+  <main id="app" aria-live="polite"></main>
+  <!-- Player do YouTube: fica fixo no canto durante a música (escondido nas outras telas) -->
+  <div id="yt-holder" class="yt-holder"><div id="yt-player"></div></div>
+  <script src="src/version.js"></script>
+  <script src="src/genres.js"></script>
+  <script src="src/sources.js"></script>
+  <script src="src/demo.js"></script>
+  <script src="src/players.js"></script>
+  <script src="src/spotify.js"></script>
+  <script src="src/app.js"></script>
+</body>
+</html>

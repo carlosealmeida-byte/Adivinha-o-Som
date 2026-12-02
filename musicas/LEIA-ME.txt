@@ -1,0 +1,7 @@
+Coloque aqui suas musicas para jogar offline.
+
+Organize assim (o genero e opcional):
+  musicas\Funk\Anitta\Envolver.mp3
+  musicas\Djavan\Oceano.mp3
+
+Formatos: mp3, m4a, aac, ogg, opus, wav, flac, webm.

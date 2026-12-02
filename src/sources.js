@@ -1,0 +1,180 @@
+/* Fontes de músicas: Deezer (prévias de 30s, sem cadastro) e YouTube (músicas inteiras, precisa de chave grátis). */
+(function () {
+  'use strict';
+
+  let jsonpCounter = 0;
+
+  // A API pública do Deezer não libera CORS, mas aceita JSONP (output=jsonp).
+  function jsonp(url, timeoutMs = 12000) {
+    return new Promise((resolve, reject) => {
+      const cb = '__adivinhaCb' + (++jsonpCounter);
+      const script = document.createElement('script');
+      const timer = setTimeout(() => { cleanup(); reject(new Error('Tempo esgotado ao falar com o Deezer.')); }, timeoutMs);
+      function cleanup() {
+        clearTimeout(timer);
+        delete window[cb];
+        script.remove();
+      }
+      window[cb] = (data) => { cleanup(); resolve(data); };
+      script.onerror = () => { cleanup(); reject(new Error('Não consegui falar com o Deezer. Verifique a internet.')); };
+      script.src = url + (url.includes('?') ? '&' : '?') + 'output=jsonp&callback=' + cb;
+      document.head.appendChild(script);
+    });
+  }
+
+  function decodeHtml(s) {
+    const t = document.createElement('textarea');
+    t.innerHTML = s;
+    return t.value;
+  }
+
+  const Deezer = {
+    id: 'deezer',
+    label: 'Deezer (prévias de 30s)',
+    async searchArtist(name) {
+      const data = await jsonp('https://api.deezer.com/search/artist?limit=5&q=' + encodeURIComponent(name));
+      if (data.error) throw new Error(data.error.message || 'Erro no Deezer.');
+      return (data.data || []).map((a) => ({ id: a.id, name: a.name, picture: a.picture_medium || a.picture, pictureXl: a.picture_xl || a.picture_big || a.picture_medium }));
+    },
+    async getTracks(player) {
+      let artistId = player.artistId;
+      let artistName = player.artist;
+      if (!artistId) {
+        const found = await Deezer.searchArtist(player.artist);
+        if (!found.length) throw new Error(`Não achei "${player.artist}" no Deezer.`);
+        artistId = found[0].id;
+        artistName = found[0].name;
+      }
+      const data = await jsonp(`https://api.deezer.com/artist/${artistId}/top?limit=100`);
+      if (data.error) throw new Error(data.error.message || 'Erro no Deezer.');
+      const seen = new Set();
+      return (data.data || [])
+        .filter((t) => t.preview)
+        .map((t) => ({
+          key: 'dz:' + t.id,
+          source: 'deezer',
+          title: t.title_short || t.title,
+          artist: (t.artist && t.artist.name) || artistName,
+          cover: t.album && (t.album.cover_medium || t.album.cover),
+          coverBig: t.album && (t.album.cover_xl || t.album.cover_big),
+          url: t.preview,
+        }))
+        .filter((t) => {
+          const k = t.title.toLowerCase();
+          if (seen.has(k)) return false;
+          seen.add(k);
+          return true;
+        });
+    },
+  };
+
+  // ----- Álbuns (batalha de capas) -----
+  function albumKey(title) { return title.replace(/\s*[([].*?[)\]]/g, '').toLowerCase().trim(); }
+  Deezer.artistAlbums = async function (name) {
+    const found = await Deezer.searchArtist(name);
+    if (!found.length) return [];
+    const a = found[0];
+    const d = await jsonp(`https://api.deezer.com/artist/${a.id}/albums?limit=100`);
+    const seen = new Set();
+    return (d.data || [])
+      .filter((x) => x.record_type === 'album' || x.record_type === 'ep')
+      .filter((x) => { const k = albumKey(x.title); if (seen.has(k)) return false; seen.add(k); return true; })
+      .map((x) => ({ id: 'dz:' + x.id, dzId: x.id, source: 'deezer', title: x.title, artist: a.name, cover: x.cover_big || x.cover_medium || x.cover, year: (x.release_date || '').slice(0, 4) }));
+  };
+  Deezer.albumTopTrack = async function (dzId) {
+    const d = await jsonp(`https://api.deezer.com/album/${dzId}/tracks?limit=100`);
+    const ts = (d.data || []).filter((t) => t.preview).sort((a, b) => (b.rank || 0) - (a.rank || 0));
+    return ts[0] ? { key: 'dz:' + ts[0].id, source: 'deezer', title: ts[0].title_short || ts[0].title, url: ts[0].preview } : null;
+  };
+
+  const YouTube = {
+    id: 'youtube',
+    label: 'YouTube (música inteira)',
+    async getTracks(player, apiKey) {
+      if (!apiKey) throw new Error('Para usar o YouTube, coloque sua chave da API nas configurações (⚙️).');
+      const params = new URLSearchParams({
+        part: 'snippet',
+        type: 'video',
+        videoEmbeddable: 'true',
+        videoCategoryId: '10', // Música
+        maxResults: '40',
+        q: player.artist,
+        key: apiKey,
+      });
+      const res = await fetch('https://www.googleapis.com/youtube/v3/search?' + params);
+      const data = await res.json();
+      if (data.error) throw new Error('YouTube: ' + (data.error.message || 'erro na busca'));
+      return (data.items || []).map((it) => ({
+        key: 'yt:' + it.id.videoId,
+        source: 'youtube',
+        videoId: it.id.videoId,
+        title: decodeHtml(it.snippet.title),
+        artist: decodeHtml(it.snippet.channelTitle),
+        cover: it.snippet.thumbnails && (it.snippet.thumbnails.medium || it.snippet.thumbnails.default).url,
+        coverBig: `https://i.ytimg.com/vi/${it.id.videoId}/hqdefault.jpg`,
+      }));
+    },
+    // Aceita links do tipo youtube.com/watch?v=, youtu.be/, music.youtube.com, shorts
+    parseLink(text) {
+      const s = (text || '').trim();
+      const m = s.match(/(?:v=|youtu\.be\/|shorts\/|embed\/)([A-Za-z0-9_-]{11})/) || s.match(/^([A-Za-z0-9_-]{11})$/);
+      return m ? m[1] : null;
+    },
+  };
+
+  const AUDIO_RE = /\.(mp3|m4a|aac|ogg|opus|wav|flac|webm)$/i;
+  function norm(s) { return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim(); }
+
+  // Músicas do computador: pasta "musicas/<Gênero>/<Artista>/<faixa>.mp3" ou "musicas/<Artista>/<faixa>.mp3"
+  const Local = {
+    id: 'local',
+    label: 'Pasta de músicas (offline)',
+    tracks: [],
+    origin: null, // 'server' (servidor local, compartilhado) ou 'picker' (pasta escolhida neste aparelho)
+    parse(path, url) {
+      const parts = path.split('/').filter(Boolean);
+      const file = parts.pop() || '';
+      let title = file.replace(/\.[^.]+$/, '').replace(/^\s*\d{1,3}\s*[-._)]\s*/, '').trim();
+      let artist = '';
+      let genre = '';
+      if (parts.length >= 2) { genre = parts[0]; artist = parts[1]; }
+      else if (parts.length === 1) { artist = parts[0]; }
+      if (!artist) {
+        const m = title.match(/^(.+?)\s+-\s+(.+)$/);
+        if (m) { artist = m[1]; title = m[2]; } else artist = 'Sem artista';
+      }
+      return { key: 'lo:' + path, source: 'local', title, artist, genre, url, cover: '' };
+    },
+    async loadFromServer() {
+      const res = await fetch('api/musicas', { cache: 'no-store' });
+      if (!res.ok) throw new Error('Não consegui listar a pasta de músicas.');
+      const paths = await res.json();
+      Local.tracks = paths.map((p) => Local.parse(p, 'musicas/' + p.split('/').map(encodeURIComponent).join('/')));
+      Local.origin = 'server';
+      return Local.tracks;
+    },
+    setFiles(fileList) {
+      const files = Array.from(fileList).filter((f) => AUDIO_RE.test(f.name));
+      Local.tracks = files.map((f) => {
+        const rel = (f.webkitRelativePath || f.name).split('/').slice(f.webkitRelativePath ? 1 : 0).join('/');
+        return Local.parse(rel, URL.createObjectURL(f));
+      });
+      Local.origin = 'picker';
+      return Local.tracks;
+    },
+    genres() { return [...new Set(Local.tracks.map((t) => t.genre).filter(Boolean))].sort(); },
+    artists(genre) {
+      return [...new Set(Local.tracks.filter((t) => !genre || t.genre === genre).map((t) => t.artist))].sort((a, b) => a.localeCompare(b));
+    },
+    async getTracks(player) {
+      if (!Local.tracks.length) throw new Error('Nenhuma música na pasta. Coloque arquivos em "musicas/<Artista>/" ou escolha uma pasta nas configurações (⚙️).');
+      const a = norm(player.artist);
+      let list = Local.tracks.filter((t) => norm(t.artist) === a);
+      if (!list.length) list = Local.tracks.filter((t) => norm(t.artist).includes(a) || a.includes(norm(t.artist)));
+      if (!list.length) throw new Error(`Não achei músicas de "${player.artist}" na pasta.`);
+      return list;
+    },
+  };
+
+  window.Sources = { deezer: Deezer, youtube: YouTube, local: Local, jsonp, norm };
+})();

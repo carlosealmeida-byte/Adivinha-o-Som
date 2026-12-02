@@ -1,0 +1,61 @@
+# Versões
+
+## v1.6.2
+
+- README novo, com ícone, imagens do jogo nos temas claro e escuro, botão de download e passo a passo de instalação, rede e fontes de música.
+- Arquivo "LEIA-ME - Como jogar.txt" no .zip, com o passo a passo em texto simples.
+- Ícone do jogo na aba do navegador.
+
+## v1.6.1
+
+- Volta para as cores neutras (cinza e branco, ou preto no escuro) com o azul de destaque, e títulos sem serifa. Ficam os cartões arredondados, os botões em pílula, as molduras com as cores da capa e a repescagem.
+
+## v1.6.0
+
+- Visual novo: fundo em tom de papel, cartões arredondados, botões em pílula, títulos com serifa e um laranja de destaque. A barra do topo flutua.
+- Botão de tema claro/escuro no topo, e a opção em Ajustes (automático, claro ou escuro).
+- Moldura com as cores de cada capa: o app lê as cores do álbum e pinta a moldura e o brilho em volta (batalha, ranking, campeã e tela de resposta).
+- Batalha com repescagem (dupla eliminação): quem perde na chave principal vai pra repescagem e só sai depois de perder de novo. A campeã da repescagem enfrenta a da chave principal na grande final, com desempate se precisar. O mata-mata simples continua como opção.
+- A cada escolha aparece quem avançou, quem foi pra repescagem e quem foi eliminada (com a colocação).
+- Chaveamento completo: chave principal, repescagem e grande final, com o confronto atual destacado.
+
+## v1.5.0
+- **Spotify Premium (só no PC de quem hospeda):** conecte sua conta em Ajustes e as músicas tocam inteiras pelo Spotify, nos três modos de áudio e na batalha de capas (capas e música mais famosa do álbum vêm do Spotify). Precisa criar um app grátis no painel de desenvolvedor do Spotify; o passo a passo está em Ajustes. As regras de desenvolvedor do Spotify não permitem jogos, então ele pode desativar a chave do app.
+- **Capa do álbum:** sem som; a capa aparece pixelada e vai ficando nítida (sozinha ou no botão "Mais nítido").
+- **Foto do artista:** sem som; foto de um artista sorteado do gênero, pixelada. Adivinhe quem é.
+- **Videoclipe sem som:** o clipe do YouTube toca mudo e sem o título.
+- O `Jogar.bat` agora abre `http://127.0.0.1:8080/` (o endereço que o Spotify exige).
+
+## v1.4.0
+- **Visual novo, minimalista:** fundo neutro, uma cor de destaque, linhas finas no lugar de caixas e gradientes, sem emojis decorativos. Segue o tema claro/escuro do aparelho.
+- "Configurações" virou "Ajustes".
+- Nova turma mantém a configuração da batalha e os personagens.
+
+## v1.3.0
+- **Personagens:** cada jogador monta o seu (toque no avatar ao lado do nome): bicho ou personagem, cor, acessório e moldura.
+- **Níveis e XP:** acertar (+10), ser DJ (+3), jogar (+5) e vencer (+30). Cada nível libera personagens, acessórios (coroa no nível 8) e molduras (neon, ouro, fogo, arco-íris).
+- **Títulos** que aparecem no placar: Ouvido Afiado, Sequência Quente, Mestre do Instrumental, DJ da Galera, Lenda da Festa, Pé Frio e outros. Avisos na tela quando alguém sobe de nível ou ganha título.
+- O perfil fica salvo pelo nome do jogador e passa para todos os aparelhos da sala.
+
+## v1.2.0
+- **Batalha de capas:** aparecem duas capas de álbum por vez, com a música mais famosa de cada uma (▶ Ouvir). Vocês escolhem qual segue até sobrar a campeã, e no fim sai o ranking completo (1º, 2º, 3º a 4º, 5º a 8º…).
+- De **4 a 256 álbuns**, escolhidos **por gênero** (inclui Trap BR e Trap Internacional) ou **por artista** (um ou vários, separados por vírgula).
+- Em rede, dá para definir quantas pessoas votam em cada confronto (ganha a maioria) e a música toca em todos os aparelhos.
+
+## v1.1.1
+- **Ninguém precisa digitar IP.** O `Jogar.bat` libera a rede sozinho na primeira vez (um pedido de administrador) e cria o arquivo **"Entrar no jogo (mande para os amigos).bat"**. Os amigos dão dois cliques nele e o jogo abre no navegador.
+- **`Entrar.bat`** para quem baixou o jogo inteiro: procura o jogo na rede (Wi-Fi ou Radmin VPN) e abre sozinho.
+- O convite também pode ser baixado pelo próprio jogo, no computador de quem hospeda.
+
+## v1.1.0
+- **Jogar em rede (Wi-Fi, cabo ou Radmin VPN):** `Jogar.bat` abre o jogo no navegador e libera a sala para os amigos. Todo mundo vê o mesmo placar, e a música toca em cada aparelho ao mesmo tempo (ou só no da caixinha).
+- **Offline:** pasta `musicas/` (ex.: `musicas/Funk/Anitta/Envolver.mp3`) ou escolher uma pasta no navegador.
+- **Artistas sorteados por gênero** (17 gêneros prontos, ou os gêneros da sua pasta), com 🎲 para sortear de novo.
+- **Quantas pessoas:** escolha de 2 a 12 jogadores.
+- **Quem ganha:** mais pontos depois de X rodadas, ou o primeiro a chegar em X pontos.
+- Músicas de demonstração geradas no próprio navegador, para testar sem internet.
+- Sem janelas de confirmação do navegador (trocar artista e encerrar partida agora são na própria tela).
+- Versão aparece no topo; cada versão nova vira um release com o `.zip` do jogo.
+
+## v1.0.0
+- Primeira versão: jogadores em roda, cada um com um artista; 3 modos (só instrumental, primeiros 30s, música toda com censura); placar; músicas do Deezer ou do YouTube.

@@ -1,0 +1,30 @@
+# Cria uma versão (tag + release com o .zip do jogo) sempre que o arquivo VERSION mudar na main.
+name: Publicar versão
+on:
+  push:
+    branches: [main]
+    paths: [VERSION]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Ler versão
+        id: v
+        run: echo "tag=v$(tr -d '[:space:]' < VERSION)" >> "$GITHUB_OUTPUT"
+      - name: Montar o .zip
+        run: |
+          if git rev-parse "${{ steps.v.outputs.tag }}" >/dev/null 2>&1; then echo "Tag já existe"; exit 0; fi
+          mkdir -p dist/Adivinha-o-Som
+          cp -r index.html src assets "LEIA-ME - Como jogar.txt" VERSION README.md CHANGELOG.md Jogar.bat Entrar.bat entrar.ps1 Liberar-rede.bat servidor.ps1 servidor.py .nojekyll dist/Adivinha-o-Som/
+          mkdir -p dist/Adivinha-o-Som/musicas && cp musicas/LEIA-ME.txt dist/Adivinha-o-Som/musicas/
+          (cd dist && zip -qr "Adivinha-o-Som-${{ steps.v.outputs.tag }}.zip" Adivinha-o-Som)
+          awk -v v="## ${{ steps.v.outputs.tag }}" '$0 ~ "^## " {p = index($0, v) == 1} p' CHANGELOG.md > notes.md
+          gh release create "${{ steps.v.outputs.tag }}" "dist/Adivinha-o-Som-${{ steps.v.outputs.tag }}.zip" --title "${{ steps.v.outputs.tag }}" --notes-file notes.md --target "$GITHUB_SHA"
+        env:
+          GH_TOKEN: ${{ github.token }}
