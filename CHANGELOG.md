@@ -1,5 +1,14 @@
 # Versões
 
+## v1.6.0
+
+- Visual novo: fundo em tom de papel, cartões arredondados, botões em pílula, títulos com serifa e um laranja de destaque. A barra do topo flutua.
+- Botão de tema claro/escuro no topo, e a opção em Ajustes (automático, claro ou escuro).
+- Moldura com as cores de cada capa: o app lê as cores do álbum e pinta a moldura e o brilho em volta (batalha, ranking, campeã e tela de resposta).
+- Batalha com repescagem (dupla eliminação): quem perde na chave principal vai pra repescagem e só sai depois de perder de novo. A campeã da repescagem enfrenta a da chave principal na grande final, com desempate se precisar. O mata-mata simples continua como opção.
+- A cada escolha aparece quem avançou, quem foi pra repescagem e quem foi eliminada (com a colocação).
+- Chaveamento completo: chave principal, repescagem e grande final, com o confronto atual destacado.
+
 ## v1.5.0
 - **Spotify Premium (só no PC de quem hospeda):** conecte sua conta em Ajustes e as músicas tocam inteiras pelo Spotify, nos três modos de áudio e na batalha de capas (capas e música mais famosa do álbum vêm do Spotify). Precisa criar um app grátis no painel de desenvolvedor do Spotify; o passo a passo está em Ajustes. As regras de desenvolvedor do Spotify não permitem jogos, então ele pode desativar a chave do app.
 - **Capa do álbum:** sem som; a capa aparece pixelada e vai ficando nítida (sozinha ou no botão "Mais nítido").

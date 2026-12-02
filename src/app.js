@@ -18,6 +18,28 @@
     },
   };
 
+  // ---------- Tema claro / escuro ----------
+  const Theme = {
+    pref() { const t = store.get('ados.theme', 'auto'); return t === 'light' || t === 'dark' ? t : 'auto'; },
+    effective() { const p = Theme.pref(); return p !== 'auto' ? p : (window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'); },
+    set(t) {
+      store.set('ados.theme', t);
+      if (t === 'auto') delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = t;
+      Theme.paint();
+    },
+    toggle() { Theme.set(Theme.effective() === 'dark' ? 'light' : 'dark'); },
+    paint() {
+      const b = document.getElementById('theme-btn');
+      if (!b) return;
+      const dark = Theme.effective() === 'dark';
+      b.title = dark ? 'Mudar para o tema claro' : 'Mudar para o tema escuro';
+      b.innerHTML = dark
+        ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M4.6 4.6l1.6 1.6M17.8 17.8l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.6 19.4l1.6-1.6M17.8 6.2l1.6-1.6"/></svg>'
+        : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5a8.5 8.5 0 1 0 10.7 10.7Z"/></svg>';
+    },
+  };
+  if (window.matchMedia) { try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => Theme.paint()); } catch (e) { /* navegador antigo */ } }
+
   const MODES = {
     intro: {
       name: 'Só o instrumental',
@@ -77,7 +99,7 @@
       playback: null,
       history: [],
       kind: 'guess', // 'guess' = adivinhar música | 'battle' = batalha de capas
-      bcfg: { by: 'genre', genre: 'Trap Internacional', artists: '', size: 16, source: 'deezer', voters: 1 },
+      bcfg: { by: 'genre', genre: 'Trap Internacional', artists: '', size: 16, source: 'deezer', voters: 1, format: 'double' },
       battle: null,
     };
   }
@@ -85,7 +107,8 @@
   let game = Object.assign(newGame(), store.get('ados.game', {}) || {});
   if (!Array.isArray(game.players) || game.players.length < 2) game.players = newGame().players;
   if (['pick', 'play', 'result'].includes(game.screen)) game.screen = 'turn';
-  if (game.screen === 'battle' && !(game.battle && game.battle.round)) game.screen = 'setup';
+  if (game.battle && !game.battle.done) game.battle = null; // batalha salva no formato antigo
+  if ((game.screen === 'battle' && !(game.battle && game.battle.stage)) || (game.screen === 'battle-end' && !game.battle)) game.screen = 'setup';
   game.bcfg = Object.assign(newGame().bcfg, game.bcfg || {});
   game.playback = null;
 
@@ -233,7 +256,9 @@
     if (game.screen === 'play' && isImageMode()) drawPixel();
     document.getElementById('net-badge').innerHTML = Net.online ? `Sala na rede${settings.me ? ' · ' + esc(settings.me) : ''}` : '';
     document.getElementById('version').textContent = VERSION ? 'v' + VERSION : '';
+    Theme.paint();
     updateLive();
+    paintFrames();
   }
 
   function scoreboard(highlight) {
@@ -552,7 +577,7 @@
     return `
       <section class="card result">
         <p class="eyebrow">A música era…</p>
-        ${c.cover ? `<img class="cover" src="${esc(c.cover)}" alt="">` : ''}
+        ${c.cover ? framed(c.coverBig || c.cover, 'cover-frame') + '</span>' : ''}
         <h1>${esc(c.title)}</h1>
         <p class="muted">${esc(c.artist || g.artist)}</p>
         ${isDriver() ? `
@@ -638,6 +663,12 @@
              ${Sources.local.tracks.length ? localStatus() : ''}`}
         <h2>Spotify Premium</h2>
         ${spotifySettings()}
+        <h2>Aparência</h2>
+        <label class="field">Tema
+          <select data-field="theme">
+            ${[['auto', 'Automático (igual ao sistema)'], ['light', 'Claro'], ['dark', 'Escuro']].map(([v, l]) => `<option value="${v}" ${Theme.pref() === v ? 'selected' : ''}>${l}</option>`).join('')}
+          </select>
+        </label>
         <h2>Jogo</h2>
         <label class="field">Modo instrumental: parar sozinho depois de
           <select data-field="introMax">
@@ -659,7 +690,7 @@
     return `
       <section class="card">
         <h1>Batalha de capas</h1>
-        <p class="muted">Aparecem duas capas de álbum por vez, com a música mais famosa de cada uma. Vocês escolhem qual segue na disputa, até sobrar a campeã. No fim sai o ranking completo.</p>
+        <p class="muted">Aparecem duas capas de álbum por vez, com a música mais famosa de cada uma. Vocês escolhem qual segue. Com repescagem, quem perde na chave principal ganha outra chance, e a campeã da repescagem enfrenta a da chave principal na grande final. No fim sai o ranking completo.</p>
         <label class="field">Escolher os álbuns por
           <select data-field="b-by">
             <option value="genre" ${c.by === 'genre' ? 'selected' : ''}>Gênero</option>
@@ -670,7 +701,13 @@
           ? `<label class="field">Gênero<select data-field="b-genre">${genres}</select></label>`
           : `<label class="field">Artistas (separe com vírgula)<input type="text" data-field="b-artists" value="${esc(c.artists)}" placeholder="Ex.: Travis Scott, Matuê, Kanye West" autocomplete="off"></label>`}
         <label class="field">Quantos álbuns na disputa
-          <select data-field="b-size">${SIZES.map((n) => `<option value="${n}" ${c.size === n ? 'selected' : ''}>${n} álbuns (${n - 1} confrontos)</option>`).join('')}</select>
+          <select data-field="b-size">${SIZES.map((n) => `<option value="${n}" ${c.size === n ? 'selected' : ''}>${n} álbuns (${c.format === 'single' ? n - 1 : 2 * n - 2} confrontos)</option>`).join('')}</select>
+        </label>
+        <label class="field">Chaveamento
+          <select data-field="b-format">
+            <option value="double" ${c.format !== 'single' ? 'selected' : ''}>Com repescagem (só sai quem perder duas vezes)</option>
+            <option value="single" ${c.format === 'single' ? 'selected' : ''}>Mata-mata simples (perdeu, saiu)</option>
+          </select>
         </label>
         <label class="field">Capas e músicas vêm do
           <select data-field="b-source">
@@ -692,18 +729,149 @@
     return n === 2 ? 'Final' : n === 4 ? 'Semifinal' : n === 8 ? 'Quartas de final' : n === 16 ? 'Oitavas de final' : `Rodada de ${n}`;
   }
 
+  // ---------- Cores da capa para a moldura ----------
+  const frameColors = {}; // url -> ['rgb()', 'rgb()', 'rgb()'] ou 'none'
+  const frameWait = {};
+  function frameVars(url) {
+    const c = frameColors[url];
+    return c && c !== 'none' ? `--f1:${c[0]};--f2:${c[1]};--f3:${c[2]}` : '';
+  }
+  function framed(url, cls, tag, attrs) {
+    tag = tag || 'span';
+    return `<${tag} class="framed ${cls || ''}" data-fsrc="${esc(url || '')}" style="${frameVars(url)}" ${attrs || ''}>${url ? `<img src="${esc(url)}" alt="" loading="lazy">` : '<span class="noimg"></span>'}`;
+  }
+  function rgb(c) { return `rgb(${c[0] | 0},${c[1] | 0},${c[2] | 0})`; }
+  function extractColors(img) {
+    const cv = document.createElement('canvas');
+    cv.width = cv.height = 36;
+    const ctx = cv.getContext('2d', { willReadFrequently: true });
+    ctx.drawImage(img, 0, 0, 36, 36);
+    const d = ctx.getImageData(0, 0, 36, 36).data; // lança erro se a imagem não liberar CORS
+    const buckets = {};
+    for (let i = 0; i < d.length; i += 4) {
+      if (d[i + 3] < 128) continue;
+      const r = d[i], g = d[i + 1], b = d[i + 2];
+      const k = (r >> 5) * 64 + (g >> 5) * 8 + (b >> 5);
+      const o = buckets[k] || (buckets[k] = { n: 0, r: 0, g: 0, b: 0 });
+      o.n += 1; o.r += r; o.g += g; o.b += b;
+    }
+    const list = Object.values(buckets).map((o) => {
+      const c = [o.r / o.n, o.g / o.n, o.b / o.n];
+      const mx = Math.max(...c), mn = Math.min(...c);
+      const sat = mx ? (mx - mn) / mx : 0;
+      const lum = (mx + mn) / 510;
+      return { c, score: o.n * (0.35 + sat) * (lum < 0.08 || lum > 0.94 ? 0.35 : 1) };
+    }).sort((a, b) => b.score - a.score);
+    const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+    const pick = [];
+    for (const it of list) {
+      if (pick.every((p) => dist(p, it.c) > 70)) pick.push(it.c);
+      if (pick.length === 3) break;
+    }
+    if (!pick.length) return null;
+    while (pick.length < 3) {
+      const base = pick[0];
+      const f = pick.length === 1 ? 0.55 : 1.35;
+      pick.push(base.map((v) => Math.max(0, Math.min(255, v * f))));
+    }
+    return pick.map(rgb);
+  }
+  function loadColors(url) {
+    if (frameColors[url]) return Promise.resolve(frameColors[url]);
+    if (frameWait[url]) return frameWait[url];
+    frameWait[url] = new Promise((resolve) => {
+      const img = new Image();
+      if (!/^data:/.test(url)) img.crossOrigin = 'anonymous';
+      img.onload = () => {
+        let c = null;
+        try { c = extractColors(img); } catch (e) { /* imagem sem liberação de cores: fica a moldura neutra */ }
+        frameColors[url] = c || 'none';
+        resolve(frameColors[url]);
+      };
+      img.onerror = () => { frameColors[url] = 'none'; resolve('none'); };
+      img.src = url;
+    });
+    return frameWait[url];
+  }
+  function paintFrames() {
+    document.querySelectorAll('[data-fsrc]').forEach((el) => {
+      const url = el.getAttribute('data-fsrc');
+      if (!url) return;
+      loadColors(url).then((c) => {
+        if (c === 'none' || !el.isConnected) return;
+        el.style.setProperty('--f1', c[0]);
+        el.style.setProperty('--f2', c[1]);
+        el.style.setProperty('--f3', c[2]);
+      });
+    });
+  }
+
+  // ---------- Chaveamento: eliminação simples ou com repescagem (dupla eliminação) ----------
+  function pairsOf(list) {
+    const p = [];
+    for (let i = 0; i + 1 < list.length; i += 2) p.push([list[i], list[i + 1]]);
+    return p;
+  }
+  function newStage(b, tag, kind, name, pairs) {
+    return { tag, kind, name, pairs, m: 0, wins: [], loses: [], elim: 0, alive: b.alive };
+  }
+  function wbStage(b) {
+    b.wbNo += 1;
+    return newStage(b, 'wb', 'wb', b.double && b.wb.length === 2 ? 'Final da chave principal' : roundName(b.wb.length), pairsOf(b.wb));
+  }
+  function lbStage(b, kind, pairs) {
+    b.lbNo += 1;
+    const last = kind === 'drop' && pairs.length === 1 && b.wb.length === 1;
+    return newStage(b, 'lb', kind, last ? 'Final da repescagem' : `Repescagem · rodada ${b.lbNo}`, pairs);
+  }
+  function gfStage(b, reset) {
+    const s = newStage(b, 'gf', 'gf', reset ? 'Grande final · desempate' : 'Grande final', [[b.wbChamp, b.lb[0]]]);
+    s.reset = !!reset;
+    return s;
+  }
+
   function pair() {
-    const b = game.battle;
-    return [b.round[2 * b.m], b.round[2 * b.m + 1]];
+    const s = game.battle.stage;
+    return s.pairs[s.m];
+  }
+
+  function totalMatches(b) {
+    const n = b.albums.length;
+    return b.double ? 2 * n - 2 + (b.stage && b.stage.reset ? 1 : 0) : n - 1;
+  }
+  function doneMatches(b) {
+    return b.done.reduce((t, s) => t + s.pairs.length, 0) + (b.stage ? b.stage.m : 0);
   }
 
   function votersNeeded() { return Net.online ? Math.max(1, game.bcfg.voters) : 1; }
 
+  function stageTag(s) {
+    if (!s) return '';
+    if (s.tag === 'gf') return '<span class="tag gf">Decisão</span>';
+    if (s.tag === 'lb') return /Repescagem/.test(s.name) ? '' : '<span class="tag lb">Repescagem</span>';
+    return game.battle.double ? '<span class="tag">Chave principal</span>' : '';
+  }
+
+  function fateLabel(f) {
+    return { up: 'avançou', lbup: 'segue viva na repescagem', down: 'foi pra repescagem', reset: 'perdeu, vai ter desempate', force: 'forçou o desempate' }[f] || '';
+  }
+
+  function renderFate(b) {
+    const l = b.last;
+    if (!l) return '';
+    const row = (idx, cls, text) => {
+      const al = b.albums[idx];
+      return `<div class="fate-row ${cls}">${framed(al.cover, 'sm')}</span><span><b>${esc(al.title)}</b> <span class="muted">· ${esc(al.artist)}</span></span><em>${esc(text)}</em></div>`;
+    };
+    const loseCls = l.lose.fate === 'out' ? 'out' : 'down';
+    const loseText = l.lose.fate === 'out' ? `eliminada · ${placeLabel(b.out[l.lose.i])}` : fateLabel(l.lose.fate);
+    return `<div class="fate" aria-live="polite">${row(l.win.i, 'up', fateLabel(l.win.fate))}${row(l.lose.i, loseCls, loseText)}</div>`;
+  }
+
   function renderBattle() {
     const b = game.battle;
+    const s = b.stage;
     const [ia, ib] = pair();
-    const n = b.albums.length;
-    const done = n - (b.round.length - b.m);
     const voters = votersNeeded();
     const votes = b.votes || {};
     const tally = [0, 0];
@@ -711,13 +879,14 @@
     const mine = votes[DEVICE_ID];
     const pb = game.playback;
     const playingSide = pb && pb.status === 'playing' && game.current && game.current.album != null ? [ia, ib].indexOf(game.current.album) : -1;
+    const done = doneMatches(b);
+    const total = totalMatches(b);
     const card = (side, idx) => {
       const al = b.albums[idx];
       const tr = albumTracks[al.id];
       return `
         <div class="bcard ${mine === side ? 'voted' : ''} ${playingSide === side ? 'playing' : ''}">
-          <button class="bcover" data-action="vote" data-side="${side}" aria-label="Votar em ${esc(al.title)}">
-            ${al.cover ? `<img src="${esc(al.cover)}" alt="">` : '<span class="noimg"></span>'}
+          ${framed(al.cover, 'bcover', 'button', `data-action="vote" data-side="${side}" aria-label="Votar em ${esc(al.title)}"`)}
             ${voters > 1 ? `<span class="vcount">${tally[side]}</span>` : ''}
           </button>
           <b class="btitle">${esc(al.title)}</b>
@@ -728,46 +897,81 @@
     };
     return `
       <section class="card battle">
-        <p class="eyebrow">${roundName(b.round.length)} · confronto ${b.m + 1} de ${b.round.length / 2}</p>
-        <h1>Qual capa segue?</h1>
-        <p class="muted small">Toque na capa para votar.${voters > 1 ? ` Votos: ${Object.keys(votes).length} de ${voters}.` : ''}</p>
-        <div class="vs-grid">${card(0, ia)}<span class="vs">VS</span>${card(1, ib)}</div>
+        ${renderFate(b)}
+        <div class="tags"><span class="eyebrow">${esc(s.name)} · ${s.m + 1} de ${s.pairs.length}</span>${stageTag(s)}</div>
+        <h1>Qual capa <em>segue</em>?</h1>
+        <p class="muted small">Toque na capa para votar.${s.tag === 'lb' ? ' Quem perder aqui está fora.' : b.double && s.tag === 'wb' ? ' Quem perder vai pra repescagem.' : ''}${voters > 1 ? ` Votos: ${Object.keys(votes).length} de ${voters}.` : ''}</p>
+        <div class="vs-grid">${card(0, ia)}<span class="vs">vs</span>${card(1, ib)}</div>
         ${ui.error ? `<p class="error">${esc(ui.error)}</p>` : ''}
         ${voters > 1 && Object.keys(votes).length ? '<button class="btn ghost small" data-action="close-vote">Fechar votação agora</button>' : ''}
-        <div class="meter"><div class="meter-fill" style="width:${Math.round((done / (n - 1)) * 100)}%"></div></div>
-        <p class="muted small">${done} de ${n - 1} confrontos · ${n} álbuns${ui.bNote ? ' · ' + esc(ui.bNote) : ''}</p>
+        <div class="meter"><div class="meter-fill" style="width:${Math.round((done / total) * 100)}%"></div></div>
+        <p class="muted small">${done} de ${total} confrontos · ${b.albums.length} álbuns · ${b.alive} ainda na disputa${ui.bNote ? ' · ' + esc(ui.bNote) : ''}</p>
+      </section>
+      <section class="card">
+        <details class="bracket-box" ${ui.showBracket ? 'open' : ''} data-toggle="bracket"><summary>Chaveamento</summary>${renderBracket(b)}</details>
       </section>
       <section class="card">
         <button class="btn ${ui.confirmEnd ? 'no' : 'ghost'} small" data-action="battle-quit">${ui.confirmEnd ? 'Toque de novo para sair' : 'Sair da batalha'}</button>
       </section>`;
   }
 
+  const COL_MAX = 16;
+  function renderBracket(b) {
+    const stages = b.done.concat(b.stage ? [b.stage] : []);
+    const slot = (idx, cls) => {
+      const al = b.albums[idx];
+      return `<div class="b-slot ${cls}">${al.cover ? `<img src="${esc(al.cover)}" alt="" loading="lazy">` : '<span class="noimg"></span>'}<span>${esc(al.title)}</span></div>`;
+    };
+    const col = (s) => {
+      const now = s === b.stage;
+      let from = 0;
+      if (s.pairs.length > COL_MAX) from = Math.max(0, Math.min(s.pairs.length - COL_MAX, (now ? s.m : 0) - 2));
+      const shown = s.pairs.slice(from, from + COL_MAX).map((p, k) => {
+        const j = from + k;
+        const w = s.wins[j];
+        const cur = now && j === s.m;
+        const st = (i) => (w == null ? '' : w === i ? 'win' : 'lose');
+        return `<div class="b-match ${cur ? 'now' : ''}">${slot(p[0], st(p[0]))}${slot(p[1], st(p[1]))}</div>`;
+      }).join('');
+      const hidden = s.pairs.length - Math.min(COL_MAX, s.pairs.length);
+      return `<div class="b-col ${now ? 'now' : ''}"><h4>${esc(s.name)}${now ? ' · agora' : ''}</h4>${from ? `<div class="b-more">+ ${from} confrontos antes</div>` : ''}${shown}${hidden - from > 0 ? `<div class="b-more">+ ${hidden - from} confrontos</div>` : ''}</div>`;
+    };
+    const sec = (title, list) => (list.length ? `<div class="bracket-sec"><h3>${title}</h3><div class="bracket-wrap"><div class="bracket">${list.map(col).join('')}</div></div></div>` : '');
+    if (!b.double) return sec('Chave', stages);
+    return sec('Chave principal', stages.filter((s) => s.tag === 'wb')) +
+      sec('Repescagem', stages.filter((s) => s.tag === 'lb')) +
+      sec('Grande final', stages.filter((s) => s.tag === 'gf'));
+  }
+
   function placeLabel(out) {
-    if (out === 1) return '1º lugar';
-    if (out === 2) return '2º lugar';
-    return `${out / 2 + 1}º a ${out}º`;
+    if (!out) return '';
+    return out[0] === out[1] ? `${out[0]}º lugar` : `${out[0]}º a ${out[1]}º`;
   }
 
   function renderBattleEnd() {
     const b = game.battle;
-    const ranked = b.albums.map((al, i) => ({ al, out: i === b.champion ? 1 : b.out[i] })).sort((x, y) => x.out - y.out);
+    const ranked = b.albums.map((al, i) => ({ al, out: i === b.champion ? [1, 1] : b.out[i] || [b.albums.length, b.albums.length] })).sort((x, y) => x.out[0] - y.out[0]);
     const champ = b.albums[b.champion];
-    let lastOut = 0;
+    let last = '';
     return `
       <section class="card end">
-        <p class="eyebrow">Campeã da batalha</p>
-        ${champ.cover ? `<img class="cover" src="${esc(champ.cover)}" alt="">` : ''}
+        <span class="eyebrow">Campeã da batalha</span>
+        ${framed(champ.cover, 'cover-frame')}</span>
         <h1>${esc(champ.title)}</h1>
         <p class="muted">${esc(champ.artist)}${champ.year ? ' · ' + esc(champ.year) : ''}</p>
         <button class="btn primary big" data-action="battle-again">Revanche com os mesmos álbuns</button>
         <button class="btn ghost" data-action="battle-new">Nova batalha</button>
       </section>
       <section class="card">
+        <details class="bracket-box" ${ui.showBracket ? 'open' : ''} data-toggle="bracket"><summary>Chaveamento completo</summary>${renderBracket(b)}</details>
+      </section>
+      <section class="card">
         <h2>Ranking</h2>
         <ol class="ranking">${ranked.map(({ al, out }) => {
-          const head = out !== lastOut ? `<li class="rk-head">${placeLabel(out)}</li>` : '';
-          lastOut = out;
-          return `${head}<li class="rk">${al.cover ? `<img src="${esc(al.cover)}" alt="" loading="lazy">` : '<span class="noimg"></span>'}<span><b>${esc(al.title)}</b><small>${esc(al.artist)}</small></span></li>`;
+          const lab = placeLabel(out);
+          const head = lab !== last ? `<li class="rk-head">${lab}</li>` : '';
+          last = lab;
+          return `${head}<li class="rk">${framed(al.cover, 'sm')}</span><span><b>${esc(al.title)}</b><small>${esc(al.artist)}</small></span></li>`;
         }).join('')}</ol>
       </section>`;
   }
@@ -814,7 +1018,10 @@
 
   function startBracket(albums) {
     stopAudio();
-    game.battle = { albums, round: albums.map((_, i) => i), next: [], m: 0, out: {}, votes: {}, champion: null };
+    const double = game.bcfg.format !== 'single' && albums.length >= 4;
+    const b = { albums, double, alive: albums.length, wb: albums.map((_, i) => i), lb: [], wbNo: 0, lbNo: 0, wbChamp: null, stage: null, done: [], last: null, out: {}, votes: {}, champion: null };
+    b.stage = wbStage(b);
+    game.battle = b;
     game.current = null;
     game.playback = null;
     go('battle');
@@ -887,26 +1094,68 @@
 
   function decide(side) {
     const b = game.battle;
+    const s = b.stage;
     const [ia, ib] = pair();
     const win = side === 0 ? ia : ib;
     const lose = side === 0 ? ib : ia;
-    b.out[lose] = b.round.length;
-    b.next.push(win);
-    b.m += 1;
+    let winFate = 'up';
+    let loseFate = 'out';
+    if (s.tag === 'wb') loseFate = b.double ? 'down' : 'out';
+    else if (s.tag === 'lb') winFate = 'lbup';
+    else if (!s.reset && lose === b.wbChamp) { loseFate = 'reset'; winFate = 'force'; }
+    if (loseFate === 'out') {
+      b.out[lose] = s.tag === 'gf' ? [2, 2] : [s.alive - s.pairs.length + 1, s.alive];
+      s.elim += 1;
+      b.alive -= 1;
+    }
+    s.wins.push(win);
+    s.loses.push(lose);
+    s.m += 1;
+    b.last = { win: { i: win, fate: winFate }, lose: { i: lose, fate: loseFate } };
     b.votes = {};
     stopAudio();
     game.playback = null;
     game.current = null;
     ui.error = '';
-    if (b.m * 2 >= b.round.length) {
-      if (b.next.length === 1) { b.champion = b.next[0]; return go('battle-end'); }
-      b.round = b.next;
-      b.next = [];
-      b.m = 0;
-    }
+    if (s.m >= s.pairs.length && nextStage(b)) return go('battle-end');
     saveGame(); render();
     window.scrollTo(0, 0);
     prefetchPair();
+  }
+
+  // Fecha a fase atual e monta a próxima. Devolve true quando saiu a campeã.
+  function nextStage(b) {
+    const s = b.stage;
+    b.done.push(s);
+    const finish = (i) => { b.champion = i; b.stage = null; return true; };
+    if (s.tag === 'wb') {
+      b.wb = s.wins;
+      if (!b.double) {
+        if (b.wb.length === 1) return finish(b.wb[0]);
+        b.stage = wbStage(b);
+        return false;
+      }
+      if (b.wb.length === 1) b.wbChamp = b.wb[0];
+      if (b.wbNo === 1) { b.stage = lbStage(b, 'first', pairsOf(s.loses)); return false; }
+      // quem caiu agora enfrenta quem sobreviveu na repescagem (ordem invertida para evitar revanche cedo)
+      const drop = s.loses.slice().reverse();
+      b.stage = lbStage(b, 'drop', b.lb.map((x, i) => [x, drop[i]]));
+      return false;
+    }
+    if (s.tag === 'lb') {
+      b.lb = s.wins;
+      if (s.kind === 'drop' && b.lb.length > 1) b.stage = lbStage(b, 'inner', pairsOf(b.lb));
+      else if (b.wb.length > 1) b.stage = wbStage(b);
+      else b.stage = gfStage(b, false);
+      return false;
+    }
+    const w = s.wins[0];
+    if (w === b.wbChamp || s.reset) {
+      b.out[s.loses[0]] = [2, 2];
+      return finish(w);
+    }
+    b.stage = gfStage(b, true);
+    return false;
   }
 
   function battleAudioLoop() {
@@ -1177,6 +1426,7 @@
     }
   }
   window.addEventListener('resize', () => placeVideo());
+  document.addEventListener('toggle', (e) => { if (e.target && e.target.dataset && e.target.dataset.toggle === 'bracket') ui.showBracket = e.target.open; }, true);
 
   async function prepareVisual(track) {
     if (game.mode === 'artist') {
@@ -1513,6 +1763,7 @@
   const actions = {
     home() { if (ui.settingsOpen) return actions['close-settings'](); if (ui.avatarFor != null) return actions['close-avatar'](); window.scrollTo(0, 0); },
     settings() { ui.settingsOpen = true; render(); window.scrollTo(0, 0); },
+    theme() { Theme.toggle(); },
     'close-settings'() { ui.settingsOpen = false; render(); },
     'add-player'() { setCount(game.players.length + 1); saveGame(); render(); },
     remove(el) { game.players.splice(+el.dataset.i, 1); saveGame(); render(); },
@@ -1702,6 +1953,7 @@
       ui.error = '';
       saveGame(); render();
     } else if (f === 'introMax') { settings.introMax = +el.value; saveSettings(); }
+    else if (f === 'theme') { Theme.set(el.value); }
     else if (f === 'me') { settings.me = el.value; saveSettings(); render(); }
     else if (f === 'sound') {
       settings.sound = el.checked; saveSettings();
