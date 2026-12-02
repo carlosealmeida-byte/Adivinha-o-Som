@@ -161,6 +161,7 @@
     const beforeKey = game.current && game.current.key;
     game = Object.assign(newGame(), data);
     store.set('ados.game', game);
+    saveProfiles();
     if (ui.settingsOpen) return;
     const focused = document.activeElement && $app.contains(document.activeElement) && /INPUT|SELECT/.test(document.activeElement.tagName);
     const sameScreen = before === game.screen && beforeKey === (game.current && game.current.key);
@@ -208,7 +209,7 @@
 
   // ---------- Telas ----------
   function render() {
-    $app.innerHTML = ui.settingsOpen ? renderSettings() : ({ setup: renderSetup, turn: renderTurn, pick: renderPick, play: renderPlay, result: renderResult, end: renderEnd, battle: renderBattle, 'battle-end': renderBattleEnd }[game.screen] || renderSetup)();
+    $app.innerHTML = ui.settingsOpen ? renderSettings() : ui.avatarFor != null ? renderAvatarEditor() : ({ setup: renderSetup, turn: renderTurn, pick: renderPick, play: renderPlay, result: renderResult, end: renderEnd, battle: renderBattle, 'battle-end': renderBattleEnd }[game.screen] || renderSetup)();
     // O iframe do YouTube nunca muda de lugar no DOM (mover recarrega o vídeo); só aparece ou some.
     $ytHolder.classList.toggle('show', !ui.settingsOpen && game.screen === 'play' && !!game.current && game.current.source === 'youtube' && (isDriver() || settings.sound));
     document.getElementById('net-badge').innerHTML = Net.online ? `🌐 Sala na rede${settings.me ? ' · ' + esc(settings.me) : ''}` : '';
@@ -219,7 +220,7 @@
   function scoreboard(highlight) {
     return `<ol class="scoreboard">${game.players.map((p, i) => `
       <li class="${highlight && highlight.includes(i) ? 'hl' : ''}">
-        <span class="sb-name">${esc(p.name)}</span>
+        ${avatar(p.name, 'sm')}<span class="sb-name">${esc(p.name)}<small class="sb-title">${esc(titleName(profileOf(p.name)))}</small></span>
         <span class="sb-artist">${esc(p.artist)}</span>
         <span class="sb-score">${p.score}</span>
       </li>`).join('')}</ol>`;
@@ -315,7 +316,7 @@
         <div class="players">
           ${ps.map((p, i) => `
             <div class="player-row">
-              <span class="order">${i + 1}</span>
+              <button class="av-btn" data-action="edit-avatar" data-i="${i}" aria-label="Personagem de ${esc(p.name || 'jogador ' + (i + 1))}">${avatar(p.name || '?', 'md')}<span class="order">${i + 1}</span></button>
               <div class="player-fields">
                 <input type="text" placeholder="Nome" value="${esc(p.name)}" data-field="name" data-i="${i}" maxlength="24" autocomplete="off">
                 <div class="artist-line">
@@ -403,9 +404,9 @@
       <section class="card turn">
         <p class="eyebrow">${goalLabel()} · ${MODES[game.mode].emoji} ${MODES[game.mode].name}</p>
         <div class="versus">
-          <div><small>DJ</small><b>${esc(d.name)}</b></div>
+          <div>${avatar(d.name, 'md')}<small>DJ</small><b>${esc(d.name)}</b></div>
           <span class="arrow">🎧 →</span>
-          <div><small>Adivinha</small><b>${esc(g.name)}</b></div>
+          <div>${avatar(g.name, 'md')}<small>Adivinha</small><b>${esc(g.name)}</b></div>
         </div>
         <p class="big-artist">Artista: <b>${esc(g.artist)}</b></p>
         <p class="muted">${hint}</p>
@@ -552,7 +553,7 @@
         <h1>🏆 ${winners.map((w) => esc(w.name)).join(' e ')}</h1>
         <p class="muted">${winners.length > 1 ? 'Empate' : 'Venceu'} com ${top} ponto${top === 1 ? '' : 's'}.</p>
         <ol class="scoreboard final">${ranking.map((p) => `
-          <li><span class="sb-name">${esc(p.name)}</span><span class="sb-artist">${esc(p.artist)}</span><span class="sb-score">${p.score}</span></li>`).join('')}</ol>
+          <li>${avatar(p.name, 'sm')}<span class="sb-name">${esc(p.name)}<small class="sb-title">${esc(titleName(profileOf(p.name)))}</small></span><span class="sb-artist">${esc(p.artist)}</span><span class="sb-score">${p.score}</span></li>`).join('')}</ol>
         ${isDriver() ? `
           <button class="btn primary big" data-action="rematch">Jogar de novo (mesma turma)</button>
           <button class="btn ghost" data-action="new-game">Nova turma</button>` : ''}
@@ -858,8 +859,184 @@
     if (Net.online) followerSync();
   }
 
+  // ---------- Avatares, níveis e títulos ----------
+  const FACES = [['🐱', 1], ['🐶', 1], ['🦊', 1], ['🐼', 1], ['🐸', 1], ['🐵', 1], ['🐰', 2], ['🐨', 2], ['🐧', 2], ['🦁', 3], ['🐯', 3], ['🦉', 3], ['🤖', 4], ['👽', 5], ['👻', 6], ['🦄', 7], ['💀', 8], ['🐲', 9]];
+  const ACCS = [['', 1, 'Nada'], ['🎧', 1, 'Fone'], ['🧢', 1, 'Boné'], ['🕶️', 2, 'Óculos'], ['🎤', 2, 'Microfone'], ['🎩', 3, 'Cartola'], ['🎸', 4, 'Guitarra'], ['⭐', 5, 'Estrela'], ['🔥', 6, 'Fogo'], ['💎', 7, 'Diamante'], ['👑', 8, 'Coroa']];
+  const COLORS = ['#ff4fa3', '#b14bff', '#4f7bff', '#3fe0d0', '#36d57a', '#ffcf3f', '#ff8a3d', '#ff5a5a', '#8d6e63', '#607d8b'];
+  const FRAMES = [['', 1, 'Simples'], ['neon', 3, 'Neon'], ['gold', 5, 'Ouro'], ['fire', 7, 'Fogo'], ['rainbow', 10, 'Arco-íris']];
+  const TITLES = [
+    ['novato', 'Novato do Som', 'Começo de carreira', () => true],
+    ['quente', 'Sequência Quente', '3 acertos seguidos', (s) => s.bestStreak >= 3],
+    ['afiado', 'Ouvido Afiado', '10 acertos', (s) => s.hits >= 10],
+    ['campeao', 'Campeão da Noite', 'Ganhar uma partida', (s) => s.wins >= 1],
+    ['pefrio', 'Pé Frio', 'Errar 5 seguidas', (s) => s.worstMiss >= 5],
+    ['intro', 'Mestre do Instrumental', '10 acertos no modo instrumental', (s) => s.introHits >= 10],
+    ['censura', 'Detetive da Censura', '10 acertos no modo música toda', (s) => s.fullHits >= 10],
+    ['dj', 'DJ da Galera', 'Ser DJ 20 vezes', (s) => s.djs >= 20],
+    ['imparavel', 'Imparável', '6 acertos seguidos', (s) => s.bestStreak >= 6],
+    ['veterano', 'Veterano', 'Jogar 10 partidas', (s) => s.games >= 10],
+    ['enciclo', 'Enciclopédia Musical', '50 acertos', (s) => s.hits >= 50],
+    ['lenda', 'Lenda da Festa', 'Ganhar 10 partidas', (s) => s.wins >= 10],
+  ];
+  const LEVELS = [0, 40, 100, 180, 280, 400, 550, 730, 950, 1200, 1500, 1850, 2250];
+  const XP = { hit: 10, play: 2, dj: 3, game: 5, win: 30 };
+
+  function levelOf(xp) {
+    let l = 1;
+    while (l < LEVELS.length && xp >= LEVELS[l]) l += 1;
+    return l;
+  }
+  function levelProgress(xp) {
+    const l = levelOf(xp);
+    if (l >= LEVELS.length) return 1;
+    return (xp - LEVELS[l - 1]) / (LEVELS[l] - LEVELS[l - 1]);
+  }
+
+  function newProfile(name) {
+    let h = 0;
+    for (const ch of norm(name)) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+    const free = FACES.filter((f) => f[1] === 1);
+    return {
+      avatar: { face: free[(h >>> 4) % free.length][0], color: COLORS[h % COLORS.length], acc: '', frame: '' },
+      title: 'novato',
+      xp: 0,
+      stats: { hits: 0, plays: 0, djs: 0, wins: 0, games: 0, streak: 0, bestStreak: 0, miss: 0, worstMiss: 0, introHits: 0, fullHits: 0 },
+    };
+  }
+
+  function profileOf(name) {
+    const k = norm(name);
+    if (!k) return newProfile('');
+    game.profiles = game.profiles || {};
+    if (!game.profiles[k]) {
+      const local = store.get('ados.profiles', {})[k];
+      game.profiles[k] = local ? JSON.parse(JSON.stringify(local)) : newProfile(name);
+    }
+    const p = game.profiles[k];
+    p.stats = Object.assign(newProfile(name).stats, p.stats || {});
+    return p;
+  }
+
+  function saveProfiles() {
+    const all = store.get('ados.profiles', {});
+    Object.entries(game.profiles || {}).forEach(([k, p]) => { if (!all[k] || (all[k].xp || 0) <= p.xp) all[k] = p; });
+    store.set('ados.profiles', all);
+  }
+
+  function unlockedTitles(p) { return TITLES.filter((t) => t[3](p.stats)); }
+  function titleName(p) {
+    const t = TITLES.find((x) => x[0] === p.title && x[3](p.stats));
+    return t ? t[1] : TITLES[0][1];
+  }
+
+  function avatar(name, size) {
+    const p = profileOf(name);
+    const a = p.avatar;
+    return `<span class="av av-${size || 'md'}" data-frame="${esc(a.frame)}" style="--avc:${esc(a.color)}" aria-hidden="true"><span class="av-face">${a.face}</span>${a.acc ? `<span class="av-acc">${a.acc}</span>` : ''}${size === 'lg' ? `<span class="av-lvl">${levelOf(p.xp)}</span>` : ''}</span>`;
+  }
+
+  // Dá XP e atualiza estatísticas; devolve avisos de nível e títulos novos
+  function award(name, fn) {
+    const p = profileOf(name);
+    const lvBefore = levelOf(p.xp);
+    const titlesBefore = new Set(unlockedTitles(p).map((t) => t[0]));
+    fn(p.stats, (n) => { p.xp += n; });
+    const lv = levelOf(p.xp);
+    if (lv > lvBefore) toast(`⬆️ ${name} subiu para o nível ${lv}!`);
+    unlockedTitles(p).filter((t) => !titlesBefore.has(t[0])).forEach((t) => toast(`🏅 ${name} ganhou o título "${t[1]}"`));
+  }
+
+  function recordAnswer(gName, djName, ok) {
+    award(gName, (s, xp) => {
+      s.plays += 1; xp(XP.play);
+      if (ok) {
+        s.hits += 1; xp(XP.hit);
+        s.streak += 1; s.bestStreak = Math.max(s.bestStreak, s.streak); s.miss = 0;
+        if (game.mode === 'intro') s.introHits += 1;
+        if (game.mode === 'full') s.fullHits += 1;
+      } else {
+        s.streak = 0; s.miss += 1; s.worstMiss = Math.max(s.worstMiss, s.miss);
+      }
+    });
+    award(djName, (s, xp) => { s.djs += 1; xp(XP.dj); });
+    saveProfiles();
+  }
+
+  function recordGameEnd() {
+    if (game.recorded) return;
+    game.recorded = true;
+    const top = Math.max(...game.players.map((p) => p.score));
+    game.players.forEach((pl) => award(pl.name, (s, xp) => {
+      s.games += 1; xp(XP.game);
+      if (pl.score === top && top > 0) { s.wins += 1; xp(XP.win); }
+    }));
+    saveProfiles();
+  }
+
+  // Avisos aparecem um de cada vez, para não cobrir a tela
+  function toast(text) {
+    ui.toastQ = (ui.toastQ || []).concat([text]);
+    if (!ui.toastBusy) nextToast();
+  }
+  function nextToast() {
+    let box = document.getElementById('toasts');
+    if (!box) { box = document.createElement('div'); box.id = 'toasts'; box.className = 'toasts'; box.setAttribute('role', 'status'); document.body.appendChild(box); }
+    const t = (ui.toastQ || []).shift();
+    if (!t) { ui.toastBusy = false; box.innerHTML = ''; return; }
+    ui.toastBusy = true;
+    const more = ui.toastQ.length;
+    box.innerHTML = `<div class="toast">${esc(t)}${more ? `<small> +${more}</small>` : ''}</div>`;
+    setTimeout(nextToast, 2200);
+  }
+
+  function renderAvatarEditor() {
+    const pl = game.players[ui.avatarFor];
+    if (!pl) { ui.avatarFor = null; return renderSetup(); }
+    const p = profileOf(pl.name);
+    const lv = levelOf(p.xp);
+    const a = p.avatar;
+    const opt = (kind, value, need, label, inner) => {
+      const locked = lv < need;
+      const on = a[kind] === value;
+      return `<button class="opt ${on ? 'on' : ''}" data-action="${locked ? 'noop' : 'av-set'}" data-kind="${kind}" data-value="${esc(value)}" ${locked ? 'aria-disabled="true"' : ''} title="${esc(label)}${locked ? ' · nível ' + need : ''}">${inner}${locked ? `<span class="lock">🔒${need}</span>` : ''}</button>`;
+    };
+    const titles = unlockedTitles(p);
+    return `
+      <section class="card avatar-editor">
+        <div class="head-row"><button class="btn ghost small" data-action="close-avatar">← Pronto</button><span class="muted small">Personagem</span></div>
+        <div class="av-hero">
+          ${avatar(pl.name, 'lg')}
+          <div>
+            <h1>${esc(pl.name)}</h1>
+            <p class="av-title">${esc(titleName(p))}</p>
+            <div class="meter thin"><div class="meter-fill" style="width:${Math.round(levelProgress(p.xp) * 100)}%"></div></div>
+            <p class="muted small">Nível ${lv} · ${p.xp} XP${lv < LEVELS.length ? ` · faltam ${LEVELS[lv] - p.xp} para o nível ${lv + 1}` : ' · nível máximo'}</p>
+          </div>
+        </div>
+        <p class="muted small">${p.stats.hits} acertos em ${p.stats.plays} tentativas · ${p.stats.wins} vitórias · melhor sequência ${p.stats.bestStreak}</p>
+
+        <h2>Título</h2>
+        <div class="titles">
+          ${TITLES.map((t) => {
+            const has = titles.some((x) => x[0] === t[0]);
+            return `<button class="title-opt ${p.title === t[0] ? 'on' : ''}" data-action="${has ? 'av-title' : 'noop'}" data-value="${t[0]}" ${has ? '' : 'aria-disabled="true"'}><b>${has ? '' : '🔒 '}${esc(t[1])}</b><small>${esc(t[2])}</small></button>`;
+          }).join('')}
+        </div>
+
+        <h2>Personagem</h2>
+        <div class="opts">${FACES.map(([e, need]) => opt('face', e, need, e, `<span class="opt-emoji">${e}</span>`)).join('')}</div>
+        <h2>Cor</h2>
+        <div class="opts">${COLORS.map((c) => opt('color', c, 1, c, `<span class="swatch" style="background:${c}"></span>`)).join('')}</div>
+        <h2>Acessório</h2>
+        <div class="opts">${ACCS.map(([e, need, n]) => opt('acc', e, need, n, `<span class="opt-emoji">${e || '∅'}</span>`)).join('')}</div>
+        <h2>Moldura</h2>
+        <div class="opts">${FRAMES.map(([f, need, n]) => opt('frame', f, need, n, `<span class="av av-sm" data-frame="${f}" style="--avc:${esc(a.color)}"><span class="av-face">${a.face}</span></span>`)).join('')}</div>
+        <p class="muted small">Ganhe XP acertando músicas (+${XP.hit}), sendo DJ (+${XP.dj}), jogando partidas (+${XP.game}) e vencendo (+${XP.win}). Cada nível libera itens novos.</p>
+      </section>`;
+  }
+
   // ---------- Ações ----------
-  function go(screen) { game.screen = screen; saveGame(); render(); window.scrollTo(0, 0); }
+  function go(screen) { if (screen === 'end') recordGameEnd(); game.screen = screen; saveGame(); render(); window.scrollTo(0, 0); }
 
   function validatePlayers() {
     if (game.artistMode === 'random') game.players.forEach((p, i) => { if (!p.artist.trim()) rollArtist(i); });
@@ -1161,7 +1338,7 @@
   }
 
   const actions = {
-    home() { if (ui.settingsOpen) return actions['close-settings'](); window.scrollTo(0, 0); },
+    home() { if (ui.settingsOpen) return actions['close-settings'](); if (ui.avatarFor != null) return actions['close-avatar'](); window.scrollTo(0, 0); },
     settings() { ui.settingsOpen = true; render(); window.scrollTo(0, 0); },
     'close-settings'() { ui.settingsOpen = false; render(); },
     'add-player'() { setCount(game.players.length + 1); saveGame(); render(); },
@@ -1187,6 +1364,7 @@
       game.turn = 0;
       game.played = [];
       game.history = [];
+      game.recorded = false;
       go('turn');
     },
     'open-pick'() { openPick(); },
@@ -1247,18 +1425,28 @@
       const ok = el.dataset.ok === '1';
       const g = guesser();
       if (ok) g.score += 1;
+      recordAnswer(g.name, dj().name, ok);
       if (!game.played.includes(game.current.key)) game.played.push(game.current.key);
       game.history.push({ turn: game.turn, dj: dj().name, guesser: g.name, title: game.current.title, ok });
       if (game.goal === 'points' && g.score >= game.target) { stopAudio(); game.current = null; return go('end'); }
       nextTurn();
     },
-    rematch() { game.players.forEach((p) => { p.score = 0; }); game.turn = 0; game.history = []; game.played = []; go('turn'); },
+    rematch() { game.players.forEach((p) => { p.score = 0; }); game.turn = 0; game.recorded = false; game.history = []; game.played = []; go('turn'); },
     'new-game'() {
       const old = game;
       game = newGame();
       Object.assign(game, { mode: old.mode, rounds: old.rounds, target: old.target, goal: old.goal, source: old.source, artistMode: old.artistMode, genre: old.genre });
       go('setup');
     },
+    'edit-avatar'(el) {
+      const pl = game.players[+el.dataset.i];
+      if (!pl.name.trim()) { ui.error = 'Escreva o nome antes de montar o personagem.'; return render(); }
+      ui.error = ''; ui.avatarFor = +el.dataset.i; render(); window.scrollTo(0, 0);
+    },
+    'close-avatar'() { ui.avatarFor = null; render(); },
+    'av-set'(el) { profileOf(game.players[ui.avatarFor].name).avatar[el.dataset.kind] = el.dataset.value; saveProfiles(); saveGame(); render(); },
+    'av-title'(el) { profileOf(game.players[ui.avatarFor].name).title = el.dataset.value; saveProfiles(); saveGame(); render(); },
+    noop() {},
     kind(el) { game.kind = el.dataset.kind; ui.error = ''; saveGame(); render(); },
     'battle-start'() { buildBattle(); },
     vote(el) { vote(+el.dataset.side); },

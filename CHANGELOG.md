@@ -1,5 +1,11 @@
 # Versões
 
+## v1.3.0
+- **Personagens:** cada jogador monta o seu (toque no avatar ao lado do nome): bicho ou personagem, cor, acessório e moldura.
+- **Níveis e XP:** acertar (+10), ser DJ (+3), jogar (+5) e vencer (+30). Cada nível libera personagens, acessórios (coroa no nível 8) e molduras (neon, ouro, fogo, arco-íris).
+- **Títulos** que aparecem no placar: Ouvido Afiado, Sequência Quente, Mestre do Instrumental, DJ da Galera, Lenda da Festa, Pé Frio e outros. Avisos na tela quando alguém sobe de nível ou ganha título.
+- O perfil fica salvo pelo nome do jogador e passa para todos os aparelhos da sala.
+
 ## v1.2.0
 - **Batalha de capas:** aparecem duas capas de álbum por vez, com a música mais famosa de cada uma (▶ Ouvir). Vocês escolhem qual segue até sobrar a campeã, e no fim sai o ranking completo (1º, 2º, 3º a 4º, 5º a 8º…).
 - De **4 a 256 álbuns**, escolhidos **por gênero** (inclui Trap BR e Trap Internacional) ou **por artista** (um ou vários, separados por vírgula).
