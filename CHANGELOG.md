@@ -1,5 +1,10 @@
 # Versões
 
+## v1.4.0
+- **Visual novo, minimalista:** fundo neutro, uma cor de destaque, linhas finas no lugar de caixas e gradientes, sem emojis decorativos. Segue o tema claro/escuro do aparelho.
+- "Configurações" virou "Ajustes".
+- Nova turma mantém a configuração da batalha e os personagens.
+
 ## v1.3.0
 - **Personagens:** cada jogador monta o seu (toque no avatar ao lado do nome): bicho ou personagem, cor, acessório e moldura.
 - **Níveis e XP:** acertar (+10), ser DJ (+3), jogar (+5) e vencer (+30). Cada nível libera personagens, acessórios (coroa no nível 8) e molduras (neon, ouro, fogo, arco-íris).

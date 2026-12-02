@@ -21,17 +21,14 @@
   const MODES = {
     intro: {
       name: 'Só o instrumental',
-      emoji: '🥁',
       desc: 'Toca do começo e para quando a voz entra. O DJ aperta "Começou a cantar!" e o app lembra o ponto para a próxima vez.',
     },
     '30s': {
       name: 'Primeiros 30 segundos',
-      emoji: '⏱️',
       desc: 'Toca 30 segundos e para sozinho.',
     },
     full: {
       name: 'Música toda, com censura',
-      emoji: '🤐',
       desc: 'Toca a música inteira. O DJ segura o botão de abafar quando cantam o nome da música e pode pular partes.',
     },
   };
@@ -212,7 +209,7 @@
     $app.innerHTML = ui.settingsOpen ? renderSettings() : ui.avatarFor != null ? renderAvatarEditor() : ({ setup: renderSetup, turn: renderTurn, pick: renderPick, play: renderPlay, result: renderResult, end: renderEnd, battle: renderBattle, 'battle-end': renderBattleEnd }[game.screen] || renderSetup)();
     // O iframe do YouTube nunca muda de lugar no DOM (mover recarrega o vídeo); só aparece ou some.
     $ytHolder.classList.toggle('show', !ui.settingsOpen && game.screen === 'play' && !!game.current && game.current.source === 'youtube' && (isDriver() || settings.sound));
-    document.getElementById('net-badge').innerHTML = Net.online ? `🌐 Sala na rede${settings.me ? ' · ' + esc(settings.me) : ''}` : '';
+    document.getElementById('net-badge').innerHTML = Net.online ? `Sala na rede${settings.me ? ' · ' + esc(settings.me) : ''}` : '';
     document.getElementById('version').textContent = VERSION ? 'v' + VERSION : '';
     updateLive();
   }
@@ -232,7 +229,7 @@
     const addrs = (Net.info.addresses || []).map((a) => `<li><code>${esc(location.protocol + '//' + a.ip + ':' + location.port + '/')}</code> <small>${esc(a.name || '')}</small></li>`).join('');
     return `
       <section class="card net">
-        <h2>🌐 Sala na rede</h2>
+        <h2>Sala na rede</h2>
         ${isHost ? `
           <p class="muted small">Para os amigos entrarem sem digitar nada, mande o convite para eles (WhatsApp, Discord…). Eles dão dois cliques e o jogo abre. Precisa estar na mesma rede: mesmo Wi-Fi ou mesma rede no Radmin VPN.</p>
           <a class="btn" href="api/convite" download="Entrar no jogo.bat">⬇️ Baixar convite (Entrar no jogo.bat)</a>` : ''}
@@ -251,7 +248,7 @@
           ${game.players.filter((p) => p.name.trim()).map((p) => `<option value="${esc(p.name)}" ${settings.me === p.name ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}
         </select>
       </label>
-      <label class="check"><input type="checkbox" data-field="sound" ${settings.sound ? 'checked' : ''}> 🔊 Tocar o som neste aparelho</label>
+      <label class="check"><input type="checkbox" data-field="sound" ${settings.sound ? 'checked' : ''}> Tocar o som neste aparelho</label>
       <p class="muted small">Todo mundo na mesma sala com uma caixinha? Deixe o som ligado só no aparelho da caixinha. Cada um na sua casa? Deixe ligado em todos.</p>`;
   }
 
@@ -261,7 +258,7 @@
       return `<option value="" ${!game.genre ? 'selected' : ''}>Todos os artistas da pasta</option>` +
         gs.map((g) => `<option value="${esc(g)}" ${game.genre === g ? 'selected' : ''}>${esc(g)}</option>`).join('');
     }
-    return `<option value="__all" ${game.genre === '__all' ? 'selected' : ''}>🎲 Misturado (todos os gêneros)</option>` +
+    return `<option value="__all" ${game.genre === '__all' ? 'selected' : ''}>Misturado (todos os gêneros)</option>` +
       Object.keys(GENRES).map((g) => `<option value="${esc(g)}" ${game.genre === g ? 'selected' : ''}>${esc(g)}</option>`).join('');
   }
 
@@ -270,15 +267,15 @@
     if (!n) {
       return `<p class="warn">Nenhuma música encontrada. ${Net.online
         ? 'Coloque arquivos na pasta <b>musicas</b> ao lado do Jogar.bat (ex.: <code>musicas/Funk/Anitta/Envolver.mp3</code>) e toque em <button class="link" data-action="reload-library">Atualizar</button>.'
-        : 'Escolha a pasta nas <button class="link" data-action="settings">configurações</button>.'}</p>`;
+        : 'Escolha a pasta em <button class="link" data-action="settings">Ajustes</button>.'}</p>`;
     }
-    return `<p class="muted small">📁 ${n} música(s) de ${Sources.local.artists().length} artista(s). <button class="link" data-action="reload-library">Atualizar</button></p>`;
+    return `<p class="muted small">${n} música(s) de ${Sources.local.artists().length} artista(s). <button class="link" data-action="reload-library">Atualizar</button></p>`;
   }
 
   function kindSwitch() {
     return `<div class="kind-switch" role="tablist">
-      <button class="${game.kind !== 'battle' ? 'on' : ''}" data-action="kind" data-kind="guess" role="tab">🎧 Adivinhar música</button>
-      <button class="${game.kind === 'battle' ? 'on' : ''}" data-action="kind" data-kind="battle" role="tab">💿 Batalha de capas</button>
+      <button class="${game.kind !== 'battle' ? 'on' : ''}" data-action="kind" data-kind="guess" role="tab">Adivinhar música</button>
+      <button class="${game.kind === 'battle' ? 'on' : ''}" data-action="kind" data-kind="battle" role="tab">Batalha de capas</button>
     </div>`;
   }
 
@@ -302,7 +299,7 @@
           <label class="field">Artistas
             <select data-field="artistMode">
               <option value="choose" ${!random ? 'selected' : ''}>Cada um escolhe</option>
-              <option value="random" ${random ? 'selected' : ''}>🎲 Sorteados</option>
+              <option value="random" ${random ? 'selected' : ''}>Sorteados por gênero</option>
             </select>
           </label>
         </div>
@@ -311,7 +308,7 @@
             <label class="field">Gênero
               <select data-field="genre">${genreOptions()}</select>
             </label>
-            <button class="btn" data-action="roll-all">🎲 Sortear artista para todo mundo</button>
+            <button class="btn" data-action="roll-all">Sortear artistas</button>
           </div>` : ''}
         <div class="players">
           ${ps.map((p, i) => `
@@ -321,7 +318,7 @@
                 <input type="text" placeholder="Nome" value="${esc(p.name)}" data-field="name" data-i="${i}" maxlength="24" autocomplete="off">
                 <div class="artist-line">
                   <input type="text" placeholder="${random ? 'Sorteie ou digite' : 'Artista escolhido'}" value="${esc(p.artist)}" data-field="artist" data-i="${i}" maxlength="60" autocomplete="off" ${localArtists.length ? 'list="artists-dl"' : ''}>
-                  ${random ? `<button class="mini dice" data-action="roll" data-i="${i}" aria-label="Sortear artista">🎲</button>` : ''}
+                  ${random ? `<button class="mini dice" data-action="roll" data-i="${i}" aria-label="Sortear artista">↻</button>` : ''}
                 </div>
               </div>
               <div class="row-btns">
@@ -341,8 +338,7 @@
           ${Object.entries(MODES).map(([id, m]) => `
             <label class="mode ${game.mode === id ? 'on' : ''}">
               <input type="radio" name="mode" value="${id}" ${game.mode === id ? 'checked' : ''}>
-              <span class="mode-emoji">${m.emoji}</span>
-              <span><b>${m.name}</b><small>${m.desc}</small></span>
+                            <span><b>${m.name}</b><small>${m.desc}</small></span>
             </label>`).join('')}
         </div>
         ${sourceNote()}
@@ -375,15 +371,15 @@
         ${game.source === 'youtube' && !settings.ytKey ? `<p class="warn">Falta a chave do YouTube neste aparelho. <button class="link" data-action="settings">Colocar agora</button></p>` : ''}
         ${game.source === 'local' ? localStatus() : ''}
         ${ui.error ? `<p class="error">${esc(ui.error)}</p>` : ''}
-        <button class="btn primary big" data-action="start">Começar 🎉</button>
+        <button class="btn primary big" data-action="start">Começar</button>
       </section>`;
   }
 
   function sourceNote() {
     if (game.source !== 'deezer') return '';
-    if (game.mode === 'intro') return `<p class="note">ℹ️ No Deezer só existe uma prévia de 30s, e ela nem sempre é o começo da música. Para o instrumental de verdade, use o YouTube ou a pasta de músicas.</p>`;
-    if (game.mode === '30s') return `<p class="note">ℹ️ No Deezer toca a prévia oficial de 30s, que costuma ser um trecho do meio. Para os primeiros 30s exatos, use o YouTube ou a pasta de músicas.</p>`;
-    return `<p class="note">ℹ️ No Deezer só existe a prévia de 30s. Para a música inteira, use o YouTube ou a pasta de músicas.</p>`;
+    if (game.mode === 'intro') return `<p class="note">No Deezer só existe uma prévia de 30s, e ela nem sempre é o começo da música. Para o instrumental de verdade, use o YouTube ou a pasta de músicas.</p>`;
+    if (game.mode === '30s') return `<p class="note">No Deezer toca a prévia oficial de 30s, que costuma ser um trecho do meio. Para os primeiros 30s exatos, use o YouTube ou a pasta de músicas.</p>`;
+    return `<p class="note">No Deezer só existe a prévia de 30s. Para a música inteira, use o YouTube ou a pasta de músicas.</p>`;
   }
 
   function goalLabel() {
@@ -399,13 +395,13 @@
     const driver = isDriver();
     const hint = Net.online && settings.me
       ? (settings.me === d.name ? 'Você é o DJ! Escolha a música.' : settings.me === g.name ? `É a sua vez de adivinhar! Aguarde ${esc(d.name)} escolher.` : `Aguarde ${esc(d.name)} escolher a música.`)
-      : `Passe o celular para <b>${esc(d.name)}</b>. ${esc(g.name)}, não olhe a tela! 🙈`;
+      : `Passe o celular para <b>${esc(d.name)}</b>. ${esc(g.name)}, não olhe a tela.`;
     return `
       <section class="card turn">
-        <p class="eyebrow">${goalLabel()} · ${MODES[game.mode].emoji} ${MODES[game.mode].name}</p>
+        <p class="eyebrow">${goalLabel()} · ${MODES[game.mode].name}</p>
         <div class="versus">
           <div>${avatar(d.name, 'md')}<small>DJ</small><b>${esc(d.name)}</b></div>
-          <span class="arrow">🎧 →</span>
+          <span class="arrow">→</span>
           <div>${avatar(g.name, 'md')}<small>Adivinha</small><b>${esc(g.name)}</b></div>
         </div>
         <p class="big-artist">Artista: <b>${esc(g.artist)}</b></p>
@@ -414,7 +410,7 @@
         ${driver ? `
           <button class="btn primary big" data-action="open-pick" ${ui.loading ? 'disabled' : ''}>${ui.loading ? 'Buscando músicas…' : 'Escolher a música'}</button>
           <div class="btn-row">
-            ${game.artistMode === 'random' ? `<button class="btn ghost" data-action="reroll-guesser">🎲 Outro artista</button>` : ''}
+            ${game.artistMode === 'random' ? `<button class="btn ghost" data-action="reroll-guesser">Outro artista</button>` : ''}
             <button class="btn ghost" data-action="change-artist">Trocar artista</button>
             <button class="btn ghost" data-action="skip-turn">Pular vez</button>
           </div>
@@ -428,7 +424,7 @@
   }
 
   function waitingCard(text) {
-    return `<section class="card center"><p class="eyebrow">${goalLabel()}</p><div class="pulse">🎧</div><h1>${text}</h1>
+    return `<section class="card center"><p class="eyebrow">${goalLabel()}</p><div class="pulse"><i></i><i></i><i></i><i></i></div><h1>${text}</h1>
       <p class="muted">Artista: <b>${esc(guesser().artist)}</b></p></section>`;
   }
 
@@ -442,10 +438,10 @@
       <section class="card">
         <div class="head-row">
           <button class="btn ghost small" data-action="back-turn">← Voltar</button>
-          <p class="eyebrow">Só o DJ olha 👀</p>
+          <p class="eyebrow">Só o DJ olha</p>
         </div>
         <h1>${esc(g.artist)}</h1>
-        <button class="btn primary big" data-action="random-track" ${tracks.length ? '' : 'disabled'}>🎲 Sortear uma música</button>
+        <button class="btn primary big" data-action="random-track" ${tracks.length ? '' : 'disabled'}>Sortear uma música</button>
         <input type="search" class="search" placeholder="Procurar na lista…" value="${esc(ui.filter)}" data-field="filter" autocomplete="off">
         ${game.source === 'youtube' ? `
           <div class="paste">
@@ -460,7 +456,7 @@
             return `<li><button class="track ${played ? 'played' : ''}" data-action="choose" data-key="${esc(t.key)}">
               ${t.cover ? `<img src="${esc(t.cover)}" alt="" loading="lazy">` : '<span class="noimg">♪</span>'}
               <span class="t-title">${esc(t.title)}${played ? ' <em>(já tocou)</em>' : ''}</span>
-              ${m && (m.vocal != null || m.mutes.length) ? '<span class="t-mark" title="Tem marcações salvas">📍</span>' : ''}
+              ${m && (m.vocal != null || m.mutes.length) ? '<span class="t-mark" title="Tem marcações salvas">•</span>' : ''}
             </button></li>`;
           }).join('')}
         </ul>
@@ -477,17 +473,17 @@
     let controls = '';
     if (game.mode === 'intro') {
       controls = `
-        <button class="btn hit big" data-action="vocal" ${s.playing ? '' : 'disabled'}>✋ Começou a cantar!</button>
+        <button class="btn hit big" data-action="vocal" ${s.playing ? '' : 'disabled'}>Começou a cantar</button>
         <p class="muted small">${mark.vocal != null
           ? `Para sozinho em ${mark.vocal.toFixed(1)}s (marcado antes). <button class="link" data-action="clear-vocal">Apagar marca</button>`
           : `Sem marca ainda: para sozinho em ${settings.introMax}s se ninguém apertar.`}</p>`;
     } else if (game.mode === 'full') {
       controls = `
-        <button class="btn hold big ${s.holding ? 'down' : ''}" data-hold="mute">🤐 Segure para abafar</button>
+        <button class="btn hold big ${s.holding ? 'down' : ''}" data-hold="mute">Segure para abafar</button>
         <div class="btn-row">
-          <button class="btn" data-action="seek" data-d="-10">⏪ 10s</button>
-          <button class="btn" data-action="seek" data-d="10">10s ⏩</button>
-          <button class="btn" data-action="seek" data-d="30">30s ⏩</button>
+          <button class="btn" data-action="seek" data-d="-10">−10s</button>
+          <button class="btn" data-action="seek" data-d="10">+10s</button>
+          <button class="btn" data-action="seek" data-d="30">+30s</button>
         </div>
         <p class="muted small">${mark.mutes.length
           ? `${mark.mutes.length} trecho(s) abafado(s) automaticamente. <button class="link" data-action="clear-mutes">Apagar</button>`
@@ -495,14 +491,14 @@
     }
     return `
       <section class="card play">
-        <p class="eyebrow">${MODES[game.mode].emoji} ${MODES[game.mode].name}</p>
+        <p class="eyebrow">${MODES[game.mode].name}</p>
         <h1>${esc(guesser().name)}, que música é essa?</h1>
         <div class="dj-secret"><small>Só o DJ vê:</small> ${esc(c.title)}</div>
         <div class="meter"><div class="meter-fill" id="meter-fill"></div></div>
         <p class="clock"><span id="clock">0:00</span> <span id="state-label" class="muted">${esc(s.label || '')}</span></p>
         <div class="btn-row">
-          <button class="btn primary" data-action="toggle-play">${s.playing ? '⏸ Pausar' : (s.started ? '▶ Continuar' : '▶ Tocar')}</button>
-          <button class="btn" data-action="restart">↺ Do começo</button>
+          <button class="btn primary" data-action="toggle-play">${s.playing ? 'Pausar' : (s.started ? 'Continuar' : 'Tocar')}</button>
+          <button class="btn" data-action="restart">Do começo</button>
         </div>
         ${controls}
         ${s.error ? `<p class="error">${esc(s.error)} <button class="link" data-action="back-pick">Escolher outra</button></p>` : ''}
@@ -514,13 +510,13 @@
     const pb = game.playback;
     return `
       <section class="card play center">
-        <p class="eyebrow">${MODES[game.mode].emoji} ${MODES[game.mode].name} · DJ: ${esc(dj().name)}</p>
-        <div class="pulse ${pb && pb.status === 'playing' ? 'on' : ''}">🎵</div>
+        <p class="eyebrow">${MODES[game.mode].name} · DJ: ${esc(dj().name)}</p>
+        <div class="pulse ${pb && pb.status === 'playing' ? 'on' : ''}"><i></i><i></i><i></i><i></i></div>
         <h1>${esc(guesser().name)}, que música é essa?</h1>
         <p class="muted">Artista: <b>${esc(guesser().artist)}</b></p>
         <div class="meter"><div class="meter-fill" id="meter-fill"></div></div>
         <p class="clock"><span id="clock">0:00</span> <span id="state-label" class="muted"></span></p>
-        ${!settings.sound ? '<p class="muted small">🔇 O som está desligado neste aparelho (veja ⚙️).</p>' : ''}
+        ${!settings.sound ? '<p class="muted small">O som está desligado neste aparelho (veja em Ajustes).</p>' : ''}
       </section>`;
   }
 
@@ -536,8 +532,8 @@
         ${isDriver() ? `
           <p>${esc(g.name)} acertou?</p>
           <div class="btn-row">
-            <button class="btn yes big" data-action="answer" data-ok="1">✅ Acertou +1</button>
-            <button class="btn no big" data-action="answer" data-ok="0">❌ Errou</button>
+            <button class="btn yes big" data-action="answer" data-ok="1">Acertou +1</button>
+            <button class="btn no big" data-action="answer" data-ok="0">Errou</button>
           </div>
           <button class="btn ghost small" data-action="back-play">Ouvir de novo</button>` : `<p class="muted">Aguardando ${esc(dj().name)} marcar se ${esc(g.name)} acertou…</p>`}
       </section>`;
@@ -550,7 +546,7 @@
     return `
       <section class="card end">
         <p class="eyebrow">Fim de jogo</p>
-        <h1>🏆 ${winners.map((w) => esc(w.name)).join(' e ')}</h1>
+        <h1>${winners.map((w) => esc(w.name)).join(' e ')}</h1>
         <p class="muted">${winners.length > 1 ? 'Empate' : 'Venceu'} com ${top} ponto${top === 1 ? '' : 's'}.</p>
         <ol class="scoreboard final">${ranking.map((p) => `
           <li>${avatar(p.name, 'sm')}<span class="sb-name">${esc(p.name)}<small class="sb-title">${esc(titleName(profileOf(p.name)))}</small></span><span class="sb-artist">${esc(p.artist)}</span><span class="sb-score">${p.score}</span></li>`).join('')}</ol>
@@ -565,7 +561,7 @@
     return `
       <section class="card">
         <div class="head-row"><button class="btn ghost small" data-action="close-settings">← Voltar</button><span class="muted small">Versão ${esc(VERSION)}</span></div>
-        <h1>Configurações</h1>
+        <h1>Ajustes</h1>
         <p class="muted small">Estas configurações valem só para este aparelho.</p>
         ${Net.online ? meFields() : ''}
         <h2>YouTube</h2>
@@ -586,8 +582,8 @@
         ${Net.online
           ? `<p class="muted small">Usando a pasta <b>musicas</b> do computador que abriu o Jogar.bat. Organize como <code>musicas/Gênero/Artista/música.mp3</code> (o gênero é opcional).</p>${localStatus()}`
           : `<p class="muted small">Escolha uma pasta com suas músicas (organizada como <code>Gênero/Artista/música.mp3</code> ou <code>Artista/música.mp3</code>). Elas tocam só neste aparelho e não saem dele.</p>
-             <label class="btn"><input type="file" data-field="folder" webkitdirectory directory multiple hidden>📁 Escolher pasta</label>
-             <label class="btn ghost"><input type="file" data-field="files" accept="audio/*" multiple hidden>🎵 Escolher arquivos</label>
+             <label class="btn"><input type="file" data-field="folder" webkitdirectory directory multiple hidden>Escolher pasta</label>
+             <label class="btn ghost"><input type="file" data-field="files" accept="audio/*" multiple hidden>Escolher arquivos</label>
              ${Sources.local.tracks.length ? localStatus() : ''}`}
         <h2>Jogo</h2>
         <label class="field">Modo instrumental: parar sozinho depois de
@@ -605,11 +601,11 @@
 
   function renderBattleSetup() {
     const c = game.bcfg;
-    const genres = `<option value="__all" ${c.genre === '__all' ? 'selected' : ''}>🎲 Misturado (todos os gêneros)</option>` +
+    const genres = `<option value="__all" ${c.genre === '__all' ? 'selected' : ''}>Misturado (todos os gêneros)</option>` +
       Object.keys(GENRES).map((g) => `<option value="${esc(g)}" ${c.genre === g ? 'selected' : ''}>${esc(g)}</option>`).join('');
     return `
       <section class="card">
-        <h1>💿 Batalha de capas</h1>
+        <h1>Batalha de capas</h1>
         <p class="muted">Aparecem duas capas de álbum por vez, com a música mais famosa de cada uma. Vocês escolhem qual segue na disputa, até sobrar a campeã. No fim sai o ranking completo.</p>
         <label class="field">Escolher os álbuns por
           <select data-field="b-by">
@@ -634,7 +630,7 @@
             <select data-field="b-voters">${Array.from({ length: 12 }, (_, k) => k + 1).map((n) => `<option value="${n}" ${c.voters === n ? 'selected' : ''}>${n === 1 ? '1 (quem tocar primeiro decide)' : n + ' pessoas (ganha a maioria)'}</option>`).join('')}</select>
           </label>` : ''}
         ${ui.error ? `<p class="error">${esc(ui.error)}</p>` : ''}
-        <button class="btn primary big" data-action="battle-start" ${ui.bLoading ? 'disabled' : ''}><span id="b-loading">${ui.bLoading ? esc(ui.bLoading) : 'Montar a batalha 💿'}</span></button>
+        <button class="btn primary big" data-action="battle-start" ${ui.bLoading ? 'disabled' : ''}><span id="b-loading">${ui.bLoading ? esc(ui.bLoading) : 'Montar a batalha'}</span></button>
       </section>`;
   }
 
@@ -667,13 +663,13 @@
       return `
         <div class="bcard ${mine === side ? 'voted' : ''} ${playingSide === side ? 'playing' : ''}">
           <button class="bcover" data-action="vote" data-side="${side}" aria-label="Votar em ${esc(al.title)}">
-            ${al.cover ? `<img src="${esc(al.cover)}" alt="">` : '<span class="noimg">💿</span>'}
+            ${al.cover ? `<img src="${esc(al.cover)}" alt="">` : '<span class="noimg"></span>'}
             ${voters > 1 ? `<span class="vcount">${tally[side]}</span>` : ''}
           </button>
           <b class="btitle">${esc(al.title)}</b>
           <span class="bartist">${esc(al.artist)}${al.year ? ' · ' + esc(al.year) : ''}</span>
-          <button class="btn small bplay" data-action="album-play" data-side="${side}">${playingSide === side ? '⏸ Pausar' : '▶ Ouvir'}</button>
-          ${tr ? `<span class="btrack">♪ ${esc(tr.title)}</span>` : ''}
+          <button class="btn small bplay" data-action="album-play" data-side="${side}">${playingSide === side ? 'Pausar' : 'Ouvir'}</button>
+          ${tr ? `<span class="btrack">${esc(tr.title)}</span>` : ''}
         </div>`;
     };
     return `
@@ -693,7 +689,7 @@
   }
 
   function placeLabel(out) {
-    if (out === 1) return '🏆 1º lugar';
+    if (out === 1) return '1º lugar';
     if (out === 2) return '2º lugar';
     return `${out / 2 + 1}º a ${out}º`;
   }
@@ -707,7 +703,7 @@
       <section class="card end">
         <p class="eyebrow">Campeã da batalha</p>
         ${champ.cover ? `<img class="cover" src="${esc(champ.cover)}" alt="">` : ''}
-        <h1>🏆 ${esc(champ.title)}</h1>
+        <h1>${esc(champ.title)}</h1>
         <p class="muted">${esc(champ.artist)}${champ.year ? ' · ' + esc(champ.year) : ''}</p>
         <button class="btn primary big" data-action="battle-again">Revanche com os mesmos álbuns</button>
         <button class="btn ghost" data-action="battle-new">Nova batalha</button>
@@ -717,7 +713,7 @@
         <ol class="ranking">${ranked.map(({ al, out }) => {
           const head = out !== lastOut ? `<li class="rk-head">${placeLabel(out)}</li>` : '';
           lastOut = out;
-          return `${head}<li class="rk">${al.cover ? `<img src="${esc(al.cover)}" alt="" loading="lazy">` : '<span class="noimg">💿</span>'}<span><b>${esc(al.title)}</b><small>${esc(al.artist)}</small></span></li>`;
+          return `${head}<li class="rk">${al.cover ? `<img src="${esc(al.cover)}" alt="" loading="lazy">` : '<span class="noimg"></span>'}<span><b>${esc(al.title)}</b><small>${esc(al.artist)}</small></span></li>`;
         }).join('')}</ol>
       </section>`;
   }
@@ -942,8 +938,8 @@
     const titlesBefore = new Set(unlockedTitles(p).map((t) => t[0]));
     fn(p.stats, (n) => { p.xp += n; });
     const lv = levelOf(p.xp);
-    if (lv > lvBefore) toast(`⬆️ ${name} subiu para o nível ${lv}!`);
-    unlockedTitles(p).filter((t) => !titlesBefore.has(t[0])).forEach((t) => toast(`🏅 ${name} ganhou o título "${t[1]}"`));
+    if (lv > lvBefore) toast(`${name} subiu para o nível ${lv}!`);
+    unlockedTitles(p).filter((t) => !titlesBefore.has(t[0])).forEach((t) => toast(`${name} ganhou o título "${t[1]}"`));
   }
 
   function recordAnswer(gName, djName, ok) {
@@ -1048,8 +1044,8 @@
     if (new Set(names).size !== names.length) return 'Tem dois jogadores com o mesmo nome.';
     const noArtist = ps.find((p) => !p.artist);
     if (noArtist) return `${noArtist.name} ainda não tem artista.`;
-    if (game.source === 'youtube' && !settings.ytKey) return 'Para usar o YouTube, coloque a chave nas configurações (⚙️) ou troque a fonte das músicas.';
-    if (game.source === 'local' && !Sources.local.tracks.length) return 'A pasta de músicas está vazia. Veja as configurações (⚙️).';
+    if (game.source === 'youtube' && !settings.ytKey) return 'Para usar o YouTube, coloque a chave nas Ajustes ou troque a fonte das músicas.';
+    if (game.source === 'local' && !Sources.local.tracks.length) return 'A pasta de músicas está vazia. Veja as Ajustes.';
     game.players = ps;
     return '';
   }
@@ -1236,7 +1232,7 @@
       b.id = 'unlock';
       b.className = 'unlock';
       b.dataset.action = 'unlock';
-      b.textContent = '🔊 Toque aqui para ativar o som';
+      b.textContent = 'Toque aqui para ativar o som';
       document.body.appendChild(b);
     } else if (!ui.needUnlock && b) b.remove();
   }
@@ -1256,7 +1252,7 @@
       const p = playerFor(game.current);
       t = follow.key === game.current.key && settings.sound ? p.time() : (pb ? pb.pos + (pb.status === 'playing' ? (Net.serverNow() - pb.at) / 1000 : 0) : 0);
       dur = (settings.sound && p.duration()) || 0;
-      label = !pb ? 'Aguardando o DJ dar play…' : pb.status === 'playing' ? (pb.muted ? '🤐 Abafado' : 'Tocando') : 'Pausado';
+      label = !pb ? 'Aguardando o DJ dar play…' : pb.status === 'playing' ? (pb.muted ? 'Abafado' : 'Tocando') : 'Pausado';
       const pulse = document.querySelector('.pulse');
       if (pulse) pulse.classList.toggle('on', !!pb && pb.status === 'playing');
     }
@@ -1274,12 +1270,12 @@
         const t = player.time();
         const limit = limitFor();
         if (limit != null && t >= limit) {
-          endPlayback(game.mode === 'intro' ? '✋ Parou antes da voz' : '⏱️ 30 segundos');
+          endPlayback(game.mode === 'intro' ? 'Parou antes da voz' : '30 segundos');
           return;
         }
         const muted = applyDriverMute();
         const l = document.getElementById('state-label');
-        if (l) l.textContent = muted ? '🤐 Abafado' : 'Tocando';
+        if (l) l.textContent = muted ? 'Abafado' : 'Tocando';
       } else if (game.screen !== 'play' && (audioPlayer.isPlaying() || ytPlayer.isPlaying())) {
         stopAudio();
       }
@@ -1411,7 +1407,7 @@
       m.vocal = Math.round(t * 10) / 10;
       game.current.vocal = m.vocal;
       saveMarks();
-      endPlayback('✋ Parou antes da voz');
+      endPlayback('Parou antes da voz');
     },
     'clear-vocal'() { markFor(game.current.key).vocal = null; game.current.vocal = null; saveMarks(); render(); },
     'clear-mutes'() { markFor(game.current.key).mutes = []; game.current.mutes = []; saveMarks(); saveGame(); render(); },
@@ -1435,7 +1431,7 @@
     'new-game'() {
       const old = game;
       game = newGame();
-      Object.assign(game, { mode: old.mode, rounds: old.rounds, target: old.target, goal: old.goal, source: old.source, artistMode: old.artistMode, genre: old.genre });
+      Object.assign(game, { mode: old.mode, rounds: old.rounds, target: old.target, goal: old.goal, source: old.source, artistMode: old.artistMode, genre: old.genre, bcfg: old.bcfg, profiles: old.profiles });
       go('setup');
     },
     'edit-avatar'(el) {
