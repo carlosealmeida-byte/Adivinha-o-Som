@@ -443,7 +443,7 @@ fieldset.locked-set { border: 0; padding: 0; margin: 0; min-width: 0; opacity: .
 @media (prefers-reduced-motion: reduce) { .av, .av-lvl, .char-card { animation: none !important; } }
 
 /* Modo infinito */
-.inf-top { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 14px; }
+.inf-top { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-bottom: 14px; }
 .inf-top > div { background: var(--surface); border-radius: 8px; padding: 8px 10px; display: flex; flex-direction: column; align-items: center; }
 .inf-top small { color: var(--muted); font-size: 11.5px; }
 .inf-top b { font-size: 22px; letter-spacing: -.02em; }
@@ -532,7 +532,7 @@ body { background: var(--bg); }
 h1 { font-family: var(--display); font-weight: 600; letter-spacing: -.03em; }
 .topbar {
   top: 0; margin: 0; max-width: none; border-radius: 0; border: 0; border-bottom: 1px solid var(--line);
-  padding: 10px max(12px, calc((100% - 680px) / 2)); box-shadow: none;
+  padding: 10px max(12px, calc((100% - 1180px) / 2)); box-shadow: none;
   background: color-mix(in srgb, var(--bg) 86%, transparent);
 }
 .logo { font-family: var(--display); font-weight: 600; }
@@ -579,3 +579,68 @@ main > .note { margin: 0 0 18px; }
 .row-auth { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin-top: 6px; }
 .row-auth input { min-height: 38px; padding: 6px 10px; flex: 1; min-width: 140px; }
 .row-auth .btn { margin: 0; }
+
+/* ---------- v1.17: tela larga no PC ---------- */
+main { max-width: 1180px; padding-left: max(16px, env(safe-area-inset-left)); padding-right: max(16px, env(safe-area-inset-right)); }
+main:has(.battle) { max-width: 1180px; }
+.kind-switch { max-width: 560px; }
+/* telas de um foco só (tocar, resultado, vez, ajustes, perfil) ficam numa coluna confortável no meio */
+main[data-view="turn"], main[data-view="play"], main[data-view="result"], main[data-view="settings"], main[data-view="avatar"] { max-width: 820px; }
+@media (min-width: 980px) {
+  /* montar a partida: duas colunas (quem joga e como de um lado, modo e regras do outro) */
+  main[data-view="setup"]:not(:has(.battle-setup)) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 48px; align-items: start; }
+  main[data-view="setup"] > .kind-switch, main[data-view="setup"] > .note { grid-column: 1 / -1; }
+  main[data-view="setup"] > .card { border-top: 1px solid var(--line); }
+  main[data-view="setup"] > .kind-switch + .card, main[data-view="setup"] > .kind-switch + .card + .card { border-top: 0; }
+  /* infinito: jogo de um lado, tentativas do outro */
+  main[data-view="inf"] .card.inf { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); column-gap: 40px; align-items: start; }
+  main[data-view="inf"] .card.inf > * { grid-column: 1; }
+  main[data-view="inf"] .card.inf > .inf-top { grid-column: 1 / -1; }
+  main[data-view="inf"] .card.inf > .inf-tries { grid-column: 2; grid-row: 2 / span 6; margin-top: 0; }
+  main[data-view="inf"] > .card:not(.inf) { max-width: 820px; }
+  main[data-view="chars"] .char-grid { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+  main[data-view="pick"] .tracks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 16px; }
+}
+
+/* Sugestões enquanto digita */
+.inf-guess { position: relative; }
+.sugg { position: absolute; left: 0; right: 0; top: calc(100% + 4px); z-index: 20; list-style: none; margin: 0; padding: 4px; background: var(--card); border: 1px solid var(--line-strong); border-radius: 10px; box-shadow: 0 16px 40px -18px rgba(0, 0, 0, .7); max-height: 320px; overflow-y: auto; }
+.sugg li { display: flex; justify-content: space-between; gap: 12px; padding: 9px 12px; border-radius: 6px; cursor: pointer; font-size: 14px; }
+.sugg li span { color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sugg li b { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sugg li:hover, .sugg li.on { background: var(--accent-soft); }
+
+/* Dificuldade do infinito */
+.levels { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px; }
+.level-opt { position: relative; display: flex; flex-direction: column; gap: 3px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); cursor: pointer; }
+.level-opt input { position: absolute; left: 0; top: 0; width: 1px; height: 1px; min-height: 0; opacity: 0; pointer-events: none; }
+.level-opt small { color: var(--muted); font-size: 13px; line-height: 1.35; }
+.level-opt em { font-style: normal; font-size: 12px; font-weight: 600; color: var(--accent); }
+.level-opt.on { border-color: var(--accent); background: var(--accent-soft); }
+@media (max-width: 420px) { .inf-top { grid-template-columns: repeat(3, 1fr); } }
+@media (min-width: 980px) {
+  main[data-view="setup"] > .kind-switch + .card:has(.room-grid) { grid-column: 1 / -1; }
+  main[data-view="setup"] > .kind-switch + .card:has(.room-grid) + .card { border-top: 1px solid var(--line); }
+  .room-grid { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+}
+@media (min-width: 980px) {
+  /* tela com um bloco só (batalha): ocupa a largura e os campos ficam em duas colunas */
+  main[data-view="setup"] > section.card:only-of-type { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 24px; align-items: end; }
+  main[data-view="setup"] > section.card:only-of-type > :not(.field) { grid-column: 1 / -1; }
+  main[data-view="setup"] > section.card:only-of-type > p { max-width: 760px; }
+}
+main[data-view="login"] { max-width: 560px; }
+.gate { padding-top: 48px; }
+.gate .login { max-width: none; }
+
+/* v1.17: sala com login (cada um entra pela própria conta) */
+.player-row.lobby .name-line { flex-direction: row; align-items: baseline; flex-wrap: wrap; gap: 4px 8px; min-height: 28px; }
+.row-name { font-size: 1.05rem; }
+.row-artist { display: block; padding: 8px 0 2px; overflow-wrap: anywhere; }
+.player-row.is-me { border-color: var(--accent); }
+.player-row.vacant { opacity: .6; border-style: dashed; }
+.player-row.vacant .player-fields p { margin: 0; }
+.ghost-av { display: inline-block; position: relative; filter: grayscale(1); }
+.lobby-count { align-self: end; margin: 0 0 10px; }
+.lobby-count b { font-size: 1.4rem; }
+.row-btns[hidden] { display: none !important; }
