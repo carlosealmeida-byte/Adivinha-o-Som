@@ -9,12 +9,15 @@
 </head>
 <body>
   <header class="topbar">
-    <button class="logo" data-action="home" aria-label="Início">🎧 Adivinha o Som</button>
+    <button class="logo" data-action="home" aria-label="Início">🎧 Adivinha o Som <small id="version" class="ver"></small></button>
+    <span id="net-badge" class="net-badge"></span>
     <button class="icon-btn" data-action="settings" aria-label="Configurações">⚙️</button>
   </header>
   <main id="app" aria-live="polite"></main>
   <!-- Player do YouTube: fica fixo no canto durante a música (escondido nas outras telas) -->
   <div id="yt-holder" class="yt-holder"><div id="yt-player"></div></div>
+  <script src="src/version.js"></script>
+  <script src="src/genres.js"></script>
   <script src="src/sources.js"></script>
   <script src="src/players.js"></script>
   <script src="src/app.js"></script>

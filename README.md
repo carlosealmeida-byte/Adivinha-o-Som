@@ -4,10 +4,10 @@ Jogo de festa para adivinhar músicas com a galera, num celular só ligado na ca
 
 ## Como funciona
 
-1. Coloque os jogadores **na ordem da roda** (ex.: Cadu → Fulano → Ciclano → Beltrano) e cada um escolhe **um artista**.
+1. Escolha quantas pessoas vão jogar e coloque **na ordem da roda** (ex.: Cadu → Fulano → Ciclano → Beltrano). Cada um escolhe **um artista**, ou o jogo **sorteia um artista de um gênero** para cada um.
 2. Na sua vez você é o **DJ**: o app mostra as músicas do artista de quem vem **depois** de você. Você escolhe (ou sorteia) e toca.
 3. Quem vem depois tenta adivinhar. O DJ revela a resposta e marca **Acertou (+1 ponto)** ou **Errou**.
-4. O celular passa para o próximo, e assim vai até cada um ter adivinhado o número de vezes combinado. Placar sempre na tela.
+4. O celular passa para o próximo. Ganha quem tiver mais pontos depois do número de rodadas combinado, ou quem chegar primeiro na pontuação combinada.
 
 ## Modos
 
@@ -23,8 +23,34 @@ Nenhuma fonte pública de música informa "em que segundo a voz entra" ou "onde 
 
 ## De onde vêm as músicas
 
+- **Pasta de músicas (offline):** suas próprias músicas, inteiras. Veja abaixo.
 - **Deezer (padrão, sem cadastro):** busca o artista e lista as músicas mais tocadas. O Deezer só libera **prévias de 30s**, que geralmente são um trecho do meio. Bom para começar a jogar na hora.
 - **YouTube (música inteira):** precisa de uma **chave grátis da YouTube Data API** (o passo a passo está em ⚙️ Configurações). Com ela os três modos funcionam de verdade, do começo da música. Também dá para colar um link do YouTube. Alguns clipes oficiais não deixam tocar fora do YouTube; nesse caso é só escolher outra versão.
+
+## Jogar no computador, em rede (Radmin VPN / Wi-Fi) ou offline
+
+1. Baixe o `.zip` da última versão em **Releases** (ou *Code → Download ZIP*) e extraia.
+2. Dê dois cliques em **`Jogar.bat`**. Ele abre o jogo no navegador e mostra os endereços para os amigos.
+3. **Na primeira vez**, rode **`Liberar-rede.bat`** (pede administrador) para liberar a porta no Windows. Sem isso só o seu computador abre o jogo.
+4. Os amigos na mesma rede (mesmo Wi-Fi ou mesma rede no **Radmin VPN**) abrem o endereço que aparece, por exemplo `http://26.123.45.67:8080/` (no Radmin o IP começa com `26.`).
+5. Em cada aparelho, em *Este aparelho é de*, escolha o seu nome. Assim quem é DJ vê as músicas e quem adivinha não vê.
+6. **Som:** todo mundo na mesma sala? Deixe o som ligado só no aparelho da caixinha. Cada um na sua casa? Deixe ligado em todos, e a música toca sincronizada em cada um.
+
+**Offline:** coloque suas músicas na pasta `musicas` ao lado do `Jogar.bat`, assim:
+
+```
+musicas/Funk/Anitta/Envolver.mp3
+musicas/Funk/Ludmilla/Cheguei.mp3
+musicas/Djavan/Oceano.mp3        (o gênero é opcional)
+```
+
+e escolha *Músicas vêm do: Pasta de músicas*. Com a pasta, os três modos funcionam com a música inteira e sem internet. Também dá para abrir o `index.html` direto e escolher uma pasta nas ⚙️ configurações (só naquele aparelho).
+
+Mac/Linux: `python3 servidor.py` faz o mesmo que o `Jogar.bat`.
+
+## Versões
+
+Veja o [CHANGELOG](CHANGELOG.md). A versão fica no arquivo `VERSION`; quando ele muda na `main`, o GitHub cria sozinho a tag e um release com o `.zip` do jogo.
 
 ## Como colocar no ar
 

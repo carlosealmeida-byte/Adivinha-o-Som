@@ -1,0 +1,12 @@
+# Versões
+
+## v1.1.0
+- **Jogar em rede (Wi-Fi, cabo ou Radmin VPN):** `Jogar.bat` abre o jogo no navegador e libera a sala para os amigos. Todo mundo vê o mesmo placar, e a música toca em cada aparelho ao mesmo tempo (ou só no da caixinha).
+- **Offline:** pasta `musicas/` (ex.: `musicas/Funk/Anitta/Envolver.mp3`) ou escolher uma pasta no navegador.
+- **Artistas sorteados por gênero** (17 gêneros prontos, ou os gêneros da sua pasta), com 🎲 para sortear de novo.
+- **Quantas pessoas:** escolha de 2 a 12 jogadores.
+- **Quem ganha:** mais pontos depois de X rodadas, ou o primeiro a chegar em X pontos.
+- Versão aparece no topo; cada versão nova vira um release com o `.zip` do jogo.
+
+## v1.0.0
+- Primeira versão: jogadores em roda, cada um com um artista; 3 modos (só instrumental, primeiros 30s, música toda com censura); placar; músicas do Deezer ou do YouTube.

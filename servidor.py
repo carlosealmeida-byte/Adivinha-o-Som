@@ -1,0 +1,185 @@
+#!/usr/bin/env python3
+"""Adivinha o Som - servidor local para Mac/Linux (no Windows use o Jogar.bat).
+
+Uso: python3 servidor.py [porta]
+Serve o jogo, a pasta "musicas" e a sala compartilhada para a rede local / VPN.
+"""
+import json
+import mimetypes
+import os
+import socket
+import sys
+import threading
+import time
+import urllib.parse
+import webbrowser
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+ROOT = os.path.dirname(os.path.abspath(__file__))
+MUSIC = os.path.join(ROOT, 'musicas')
+AUDIO_EXT = {'.mp3', '.m4a', '.aac', '.ogg', '.opus', '.wav', '.flac', '.webm'}
+CHUNK = 2 * 1024 * 1024
+
+state = {'ver': 0, 'data': 'null'}
+lock = threading.Lock()
+
+
+def now_ms():
+    return int(time.time() * 1000)
+
+
+def version():
+    try:
+        with open(os.path.join(ROOT, 'VERSION'), encoding='utf-8') as f:
+            return f.read().strip()
+    except OSError:
+        return '?'
+
+
+def lan_addresses():
+    ips = set()
+    try:
+        for info in socket.getaddrinfo(socket.gethostname(), None, socket.AF_INET):
+            ips.add(info[4][0])
+    except OSError:
+        pass
+    try:
+        s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        s.connect(('10.255.255.255', 1))
+        ips.add(s.getsockname()[0])
+        s.close()
+    except OSError:
+        pass
+    return [{'name': '', 'ip': ip} for ip in sorted(ips) if not ip.startswith('127.')]
+
+
+class Handler(BaseHTTPRequestHandler):
+    server_version = 'AdivinhaOSom'
+
+    def log_message(self, *args):
+        pass
+
+    def send_json(self, obj, status=200):
+        body = (obj if isinstance(obj, str) else json.dumps(obj)).encode('utf-8')
+        self.send_response(status)
+        self.send_header('Content-Type', 'application/json; charset=utf-8')
+        self.send_header('Cache-Control', 'no-store')
+        self.send_header('Content-Length', str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def do_POST(self):
+        if urllib.parse.urlparse(self.path).path != '/api/state':
+            return self.send_error(404)
+        n = int(self.headers.get('Content-Length') or 0)
+        body = self.rfile.read(n).decode('utf-8').strip()
+        if n > CHUNK or not (body.startswith('{') or body == 'null'):
+            return self.send_json({'error': 'estado invalido'}, 400)
+        with lock:
+            state['ver'] += 1
+            state['data'] = body
+            ver = state['ver']
+        self.send_json('{"ver":%d,"now":%d}' % (ver, now_ms()))
+
+    def do_HEAD(self):
+        self.do_GET(head=True)
+
+    def do_GET(self, head=False):
+        url = urllib.parse.urlparse(self.path)
+        path = urllib.parse.unquote(url.path)
+        if path == '/api/info':
+            return self.send_json({'server': 'python', 'version': version(), 'addresses': lan_addresses(), 'now': now_ms()})
+        if path == '/api/state':
+            since = urllib.parse.parse_qs(url.query).get('since', [None])[0]
+            with lock:
+                ver, data = state['ver'], state['data']
+            if since is not None and since == str(ver):
+                return self.send_json('{"ver":%d,"now":%d}' % (ver, now_ms()))
+            return self.send_json('{"ver":%d,"now":%d,"data":%s}' % (ver, now_ms(), data))
+        if path == '/api/musicas':
+            files = []
+            for base, _, names in os.walk(MUSIC):
+                for name in names:
+                    if os.path.splitext(name)[1].lower() in AUDIO_EXT:
+                        files.append(os.path.relpath(os.path.join(base, name), MUSIC).replace(os.sep, '/'))
+            return self.send_json(sorted(files))
+
+        if path in ('', '/'):
+            path = '/index.html'
+        full = os.path.realpath(os.path.join(ROOT, path.lstrip('/')))
+        name = os.path.basename(full)
+        if not (full == ROOT or full.startswith(ROOT + os.sep)) or name.startswith('.') or name.endswith(('.ps1', '.bat', '.py')):
+            return self.send_error(403)
+        if os.path.isdir(full):
+            full = os.path.join(full, 'index.html')
+        if not os.path.isfile(full):
+            return self.send_error(404)
+        self.send_file(full, head)
+
+    def send_file(self, full, head):
+        total = os.path.getsize(full)
+        ctype = mimetypes.guess_type(full)[0] or 'application/octet-stream'
+        if ctype.startswith('text/') or ctype.endswith('javascript'):
+            ctype += '; charset=utf-8'
+        start, end, status = 0, total - 1, 200
+        rng = self.headers.get('Range')
+        if rng and rng.startswith('bytes='):
+            a, _, b = rng[6:].partition('-')
+            if a:
+                start = int(a)
+                end = int(b) if b else min(total - 1, start + CHUNK - 1)
+            elif b:
+                start = max(0, total - int(b))
+            end = min(end, total - 1)
+            if start > end:
+                self.send_response(416)
+                self.send_header('Content-Range', 'bytes */%d' % total)
+                self.end_headers()
+                return
+            status = 206
+        self.send_response(status)
+        self.send_header('Content-Type', ctype)
+        self.send_header('Accept-Ranges', 'bytes')
+        self.send_header('Cache-Control', 'no-cache')
+        self.send_header('Content-Length', str(end - start + 1))
+        if status == 206:
+            self.send_header('Content-Range', 'bytes %d-%d/%d' % (start, end, total))
+        self.end_headers()
+        if head:
+            return
+        with open(full, 'rb') as f:
+            f.seek(start)
+            left = end - start + 1
+            try:
+                while left > 0:
+                    buf = f.read(min(65536, left))
+                    if not buf:
+                        break
+                    self.wfile.write(buf)
+                    left -= len(buf)
+            except (BrokenPipeError, ConnectionResetError):
+                pass
+
+
+def main():
+    nums = [a for a in sys.argv[1:] if a.isdigit()]
+    port = int(nums[0]) if nums else 8080
+    os.makedirs(MUSIC, exist_ok=True)
+    httpd = ThreadingHTTPServer(('0.0.0.0', port), Handler)
+    print('\n  ADIVINHA O SOM  v' + version())
+    print('  Neste computador:  http://localhost:%d/' % port)
+    print('  Para os amigos (mesma rede ou VPN):')
+    for a in lan_addresses():
+        print('     http://%s:%d/' % (a['ip'], port))
+    print('  Musicas offline: coloque na pasta ' + MUSIC)
+    print('  Ctrl+C para desligar.\n')
+    if '--sem-navegador' not in sys.argv:
+        threading.Timer(0.8, lambda: webbrowser.open('http://localhost:%d/' % port)).start()
+    try:
+        httpd.serve_forever()
+    except KeyboardInterrupt:
+        pass
+
+
+if __name__ == '__main__':
+    main()

@@ -101,5 +101,59 @@
     },
   };
 
-  window.Sources = { deezer: Deezer, youtube: YouTube, jsonp };
+  const AUDIO_RE = /\.(mp3|m4a|aac|ogg|opus|wav|flac|webm)$/i;
+  function norm(s) { return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim(); }
+
+  // Músicas do computador: pasta "musicas/<Gênero>/<Artista>/<faixa>.mp3" ou "musicas/<Artista>/<faixa>.mp3"
+  const Local = {
+    id: 'local',
+    label: 'Pasta de músicas (offline)',
+    tracks: [],
+    origin: null, // 'server' (servidor local, compartilhado) ou 'picker' (pasta escolhida neste aparelho)
+    parse(path, url) {
+      const parts = path.split('/').filter(Boolean);
+      const file = parts.pop() || '';
+      let title = file.replace(/\.[^.]+$/, '').replace(/^\s*\d{1,3}\s*[-._)]\s*/, '').trim();
+      let artist = '';
+      let genre = '';
+      if (parts.length >= 2) { genre = parts[0]; artist = parts[1]; }
+      else if (parts.length === 1) { artist = parts[0]; }
+      if (!artist) {
+        const m = title.match(/^(.+?)\s+-\s+(.+)$/);
+        if (m) { artist = m[1]; title = m[2]; } else artist = 'Sem artista';
+      }
+      return { key: 'lo:' + path, source: 'local', title, artist, genre, url, cover: '' };
+    },
+    async loadFromServer() {
+      const res = await fetch('api/musicas', { cache: 'no-store' });
+      if (!res.ok) throw new Error('Não consegui listar a pasta de músicas.');
+      const paths = await res.json();
+      Local.tracks = paths.map((p) => Local.parse(p, 'musicas/' + p.split('/').map(encodeURIComponent).join('/')));
+      Local.origin = 'server';
+      return Local.tracks;
+    },
+    setFiles(fileList) {
+      const files = Array.from(fileList).filter((f) => AUDIO_RE.test(f.name));
+      Local.tracks = files.map((f) => {
+        const rel = (f.webkitRelativePath || f.name).split('/').slice(f.webkitRelativePath ? 1 : 0).join('/');
+        return Local.parse(rel, URL.createObjectURL(f));
+      });
+      Local.origin = 'picker';
+      return Local.tracks;
+    },
+    genres() { return [...new Set(Local.tracks.map((t) => t.genre).filter(Boolean))].sort(); },
+    artists(genre) {
+      return [...new Set(Local.tracks.filter((t) => !genre || t.genre === genre).map((t) => t.artist))].sort((a, b) => a.localeCompare(b));
+    },
+    async getTracks(player) {
+      if (!Local.tracks.length) throw new Error('Nenhuma música na pasta. Coloque arquivos em "musicas/<Artista>/" ou escolha uma pasta nas configurações (⚙️).');
+      const a = norm(player.artist);
+      let list = Local.tracks.filter((t) => norm(t.artist) === a);
+      if (!list.length) list = Local.tracks.filter((t) => norm(t.artist).includes(a) || a.includes(norm(t.artist)));
+      if (!list.length) throw new Error(`Não achei músicas de "${player.artist}" na pasta.`);
+      return list;
+    },
+  };
+
+  window.Sources = { deezer: Deezer, youtube: YouTube, local: Local, jsonp, norm };
 })();
