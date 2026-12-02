@@ -326,12 +326,42 @@
     </div>`;
   }
 
+  function updateCard() {
+    const u = ui.update;
+    if (!u) return '';
+    const win = /Windows/i.test(navigator.userAgent);
+    return `
+      <section class="card update-card">
+        <span class="eyebrow">Versão nova: ${esc(u.tag)}</span>
+        <p>${win ? 'Feche o jogo e abra o <b>Jogar.bat</b> de novo: ele se atualiza sozinho e mantém suas músicas e configurações.' : 'Baixe a versão nova e extraia por cima da pasta do jogo. Suas músicas e configurações continuam.'}</p>
+        <a class="btn small" href="${esc(u.url)}" target="_blank" rel="noopener">Ver o que mudou</a>
+      </section>`;
+  }
+
+  // Confere no GitHub se saiu versão nova (o Jogar.bat atualiza sozinho; aqui só avisa)
+  function verNum(v) { return String(v || '').replace(/^v/i, '').split('.').map((x) => parseInt(x, 10) || 0); }
+  function isNewer(a, b) {
+    const x = verNum(a), y = verNum(b);
+    for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); }
+    return false;
+  }
+  async function checkUpdate() {
+    if (window.ADOS_PREVIEW || !VERSION) return;
+    try {
+      const r = await fetch('https://api.github.com/repos/carlosealmeida-byte/Adivinha-o-Som/releases/latest', { headers: { Accept: 'application/vnd.github+json' } });
+      if (!r.ok) return;
+      const j = await r.json();
+      if (j && j.tag_name && isNewer(j.tag_name, VERSION)) { ui.update = { tag: j.tag_name, url: j.html_url }; render(); }
+    } catch (e) { /* sem internet: segue a versão atual */ }
+  }
+
   function renderSetup() {
-    if (game.kind === 'battle') return kindSwitch() + netCard() + renderBattleSetup();
+    if (game.kind === 'battle') return updateCard() + kindSwitch() + netCard() + renderBattleSetup();
     const ps = game.players;
     const random = game.artistMode === 'random';
     const localArtists = game.source === 'local' ? Sources.local.artists() : [];
     return `
+      ${updateCard()}
       ${kindSwitch()}
       ${netCard()}
       <section class="card">
@@ -1983,6 +2013,7 @@
 
   render();
   Net.init();
+  checkUpdate();
   if (window.ADOS_PREVIEW) {
     if (game.bcfg.source !== 'demo') game.bcfg.source = 'demo';
     if (!['demo', 'local'].includes(game.source)) game.source = 'demo';

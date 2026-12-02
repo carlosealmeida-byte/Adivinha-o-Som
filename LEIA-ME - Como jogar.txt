@@ -40,5 +40,6 @@ O Spotify precisa de conta Premium e so funciona no PC de quem hospeda.
 
 ATUALIZAR
 ---------
-Baixe o .zip novo e extraia por cima da pasta antiga.
-Suas musicas, personagens e marcacoes continuam salvos.
+Automatico: toda vez que voce abre o Jogar.bat ele procura a versao nova
+e atualiza sozinho. Suas musicas, personagens e marcacoes continuam salvos.
+Para desligar, crie um arquivo "nao-atualizar.txt" na pasta do jogo.

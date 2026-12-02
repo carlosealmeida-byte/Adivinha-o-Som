@@ -1,5 +1,12 @@
 # Versões
 
+## v1.7.0
+
+- Atualização automática: ao abrir o Jogar.bat, o jogo confere a última versão no GitHub e, se tiver uma nova, baixa e troca os arquivos sozinho. A pasta de músicas e as configurações continuam. Sem internet, abre a versão que já está na pasta.
+- O download é conferido com o SHA-256 publicado pelo GitHub antes de instalar.
+- Aviso de versão nova na tela inicial (para quem abre pelo index.html ou no Mac/Linux).
+- Para não atualizar, crie um arquivo "nao-atualizar.txt" na pasta do jogo.
+
 ## v1.6.2
 
 - README novo, com ícone, imagens do jogo nos temas claro e escuro, botão de download e passo a passo de instalação, rede e fontes de música.

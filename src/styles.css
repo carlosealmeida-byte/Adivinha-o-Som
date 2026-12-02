@@ -371,3 +371,5 @@ details.bracket-box[open] > summary::after { content: "Esconder"; }
   .pulse.on i, .toast, .fate { animation: none; }
   .btn, .bcover, body { transition: none; }
 }
+.update-card { border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); }
+.update-card p { margin: 4px 0 12px; }
