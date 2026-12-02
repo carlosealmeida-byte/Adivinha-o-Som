@@ -276,6 +276,7 @@
     if (before === 'battle' && game.screen === 'battle-end') recordBattleEnd();
     if (ui.sentGuess && (!game.current || game.screen !== 'play')) ui.sentGuess = '';
     if (Net.online && (game.devices || {})[DEVICE_ID] !== (settings.me || undefined)) setTimeout(claimDevice, 0);
+    if (autoLobby()) setTimeout(ensureJoined, 0);
     store.set('ados.game', game);
     saveProfiles();
     if (ui.settingsOpen) return;
@@ -357,7 +358,7 @@
     if (Object.keys(prof).length && pj !== lastSync.prof) { lastSync.prof = pj; act('profile', { profiles: prof }, 'prof'); }
   }
   // Ações que mexem no placar ou na vez: o convidado pede, quem hospeda executa
-  const HOST_CMDS = { answer: 'both', 'skip-turn': 'dj', reveal: 'both', 'end-game': 'dj', 'reroll-guesser': 'dj', 'save-artist': 'guesser' };
+  const HOST_CMDS = { answer: 'both', 'skip-turn': 'dj', reveal: 'guesser', 'end-game': 'dj', 'reroll-guesser': 'dj', 'save-artist': 'guesser' };
   function applyAction(a) {
     const dev = a.device;
     if (!dev || typeof dev !== 'string' || dev === DEVICE_ID) return;
@@ -371,10 +372,19 @@
       if (me) game.devices[dev] = me; else delete game.devices[dev];
       game.players.forEach((p) => { if (p.owner === dev && p.name !== me) delete p.owner; });
       changed = true;
+    } else if (a.kind === 'join') {
+      if (!autoLobby() || !a.account) return;
+      if (!Accounts.has(a.account)) { Accounts.load(); return; } // conta recém-criada: entra na próxima tentativa
+      game.kicked = game.kicked || {};
+      if (game.kicked[a.account]) { if (!a.again) return; delete game.kicked[a.account]; }
+      if (game.screen !== 'setup' && !game.players.some((p) => p.user === a.account)) return;
+      if (!joinRow(dev, a.account)) return;
+      changed = true;
     } else if (a.kind === 'row') {
       const pl = game.players[a.i | 0];
       if (!pl) return;
       if (a.claim) {
+        if (autoLobby()) return; // com login cada um entra pela própria conta
         if (pl.owner && pl.owner !== dev) return;
         game.players.forEach((p) => { if (p.owner === dev) delete p.owner; });
         pl.owner = dev;
@@ -382,6 +392,7 @@
         changed = true;
       } else {
         if (pl.owner !== dev || game.screen !== 'setup') return;
+        if (autoLobby()) { delete a.name; delete a.user; } // nome e conta vêm do login
         if (typeof a.name === 'string') { pl.name = a.name.slice(0, 40); if (pl.name.trim()) game.devices[dev] = pl.name.trim(); }
         if (typeof a.artist === 'string' && game.artistMode !== 'random') pl.artist = a.artist.slice(0, 80);
         if (typeof a.user === 'string') {
@@ -440,7 +451,7 @@
         if (Accounts.on() && !Accounts.has(id)) Accounts.list.push({ id, name: p.name }); // conta criada agora há pouco
         const mine = game.profiles[id];
         const rowOwner = game.players.some((pl) => pl.owner === dev && effUser(pl) === id);
-        if (mine && mine.dev && mine.dev !== dev && !rowOwner) return; // perfil de outro aparelho
+        if (!Accounts.on() && mine && mine.dev && mine.dev !== dev && !rowOwner) return; // sem contas: perfil de outro aparelho
         if (mine && (p.xp || 0) < (mine.xp || 0)) return; // não volta XP para trás
         game.profiles[id] = Object.assign({}, p, { dev: (mine && mine.dev) || dev });
       });
@@ -532,6 +543,9 @@
 
   // ---------- Telas ----------
   function render() {
+    if (Suggest.box) Suggest.close();
+    $app.dataset.view = ui.settingsOpen ? 'settings' : ui.avatarId ? 'avatar' : ui.page ? ui.page : (game.screen || 'setup');
+    if (loginGate()) { $app.dataset.view = 'login'; $app.innerHTML = renderLoginGate(); Theme.paint(); Volume.paint(); return; }
     $app.innerHTML = ui.settingsOpen ? renderSettings() : ui.avatarId ? renderAvatarEditor() : ui.page === 'chars' ? renderChars() : ui.page === 'inf' ? renderInf() : ({ setup: renderSetup, turn: renderTurn, pick: renderPick, play: renderPlay, result: renderResult, end: renderEnd, battle: renderBattle, 'battle-end': renderBattleEnd }[game.screen] || renderSetup)();
     // O iframe do YouTube nunca muda de lugar no DOM (mover recarrega o vídeo); só aparece ou some.
     $ytHolder.classList.toggle('show', !ui.settingsOpen && game.screen === 'play' && !!game.current && game.current.source === 'youtube' && (isDriver() || settings.sound || game.mode === 'video'));
@@ -572,6 +586,9 @@
   }
 
   function meFields() {
+    const sound = `<label class="check"><input type="checkbox" data-field="sound" ${settings.sound ? 'checked' : ''}> Tocar o som neste aparelho</label>
+      <p class="muted small">Todo mundo na mesma sala com uma caixinha? Deixe o som ligado só no aparelho da caixinha. Cada um na sua casa? Deixe ligado em todos.</p>`;
+    if (Accounts.on() && Accounts.me) return `<p class="muted small">Este aparelho é de <b>@${esc(Accounts.me)}</b> (${esc(Accounts.name(Accounts.me))}).</p>${sound}`;
     return `
       <label class="field">Este aparelho é de
         <select data-field="me">
@@ -620,6 +637,41 @@
     if (pl.name) game.devices[DEVICE_ID] = pl.name; else delete game.devices[DEVICE_ID];
   }
 
+  // Sala com login (rede ou celulares): cada aparelho entra sozinho com a própria conta, ninguém escolhe por ninguém
+  function autoLobby() { return Accounts.on() && game.kind !== 'battle' && (room() === 'online' || room() === 'localDevices'); }
+  function vacant(p) { return !p.user && !p.owner; }
+  function joinRow(dev, id) {
+    if (!id) return false;
+    const name = Accounts.name(id) || (getProfile(id) || {}).name || id;
+    let changed = false;
+    for (let k = game.players.length - 1; k >= 0; k--) { // o aparelho trocou de conta: sai a linha antiga
+      const o = game.players[k];
+      if (o.owner === dev && o.user !== id) { if (game.players.length > 1) game.players.splice(k, 1); else Object.assign(o, blankPlayer()); changed = true; }
+    }
+    let pl = game.players.find((o) => o.user === id);
+    if (!pl) {
+      if (game.screen !== 'setup') return changed;
+      pl = game.players.find(vacant);
+      if (!pl) { pl = blankPlayer(); game.players.push(pl); }
+    }
+    if (pl.user !== id || pl.owner !== dev || pl.name !== name) { pl.user = id; pl.owner = dev; pl.name = name; changed = true; }
+    game.devices = game.devices || {};
+    if (game.devices[dev] !== name) { game.devices[dev] = name; changed = true; }
+    if (changed && game.screen === 'setup' && game.artistMode === 'random' && !pl.artist && !genreOnly()) rollArtist(game.players.indexOf(pl));
+    return changed;
+  }
+  function ensureJoined() {
+    if (!autoLobby() || !Accounts.me || game.screen !== 'setup') return;
+    const me = Accounts.me;
+    const pl = game.players.find((o) => o.user === me);
+    if (pl && pl.owner === DEVICE_ID) return;
+    if (!pl && (game.kicked || {})[me]) return;
+    if (isHost()) { if (room() === 'online' && joinRow(DEVICE_ID, me)) { saveGame(); render(); } return; }
+    if (Date.now() - (ui.joinSent || 0) < 2000) return;
+    ui.joinSent = Date.now();
+    act('join', {});
+  }
+
   // Na sala em rede, quem hospeda (o PC do Jogar.bat) escolhe os modos e as regras
   function isHost() {
     if (!Net.online) return true;
@@ -628,7 +680,7 @@
   }
   function hostLock(html) {
     if (isHost()) return html;
-    return `<p class="note host-note">Quem hospeda a sala escolhe o modo e as regras. Aqui você acompanha e escolhe só o seu nome em "Este aparelho é de".</p><fieldset class="locked-set" disabled>${html}</fieldset>`;
+    return `<p class="note host-note">Quem hospeda a sala escolhe o modo e as regras. ${Accounts.on() ? 'Aqui você muda só as suas escolhas.' : 'Aqui você acompanha e escolhe só o seu nome em "Este aparelho é de".'}</p><fieldset class="locked-set" disabled>${html}</fieldset>`;
   }
 
   function kindSwitch() {
@@ -669,11 +721,42 @@
     } catch (e) { /* sem internet: segue a versão atual */ }
   }
 
+  // Linha de quem entrou na sala pela conta: nome e personagem vêm da conta, o artista só o dono muda
+  function lobbyRow(p, i, random) {
+    const host = isHost();
+    const btns = `<div class="row-btns" ${host ? '' : 'hidden'}>
+        <button class="mini" data-action="up" data-i="${i}" aria-label="Subir" ${i === 0 ? 'disabled' : ''}>${icon('up')}</button>
+        <button class="mini" data-action="down" data-i="${i}" aria-label="Descer" ${i === game.players.length - 1 ? 'disabled' : ''}>${icon('down')}</button>
+        <button class="mini danger" data-action="remove" data-i="${i}" aria-label="Tirar da sala" title="Tirar da sala" ${game.players.length <= 1 ? 'disabled' : ''}>${icon('close')}</button>
+      </div>`;
+    if (vacant(p)) return `<div class="player-row vacant"><span class="av-btn ghost-av">${avatar({ name: '?' }, 'md')}<span class="order">${i + 1}</span></span><div class="player-fields"><p class="muted">Vaga livre: esperando alguém entrar com a conta</p></div>${btns}</div>`;
+    const own = p.owner === DEVICE_ID && p.user === Accounts.me;
+    const pr = getProfile(p.user);
+    return `
+      <div class="player-row lobby ${own ? 'is-me' : 'not-mine'}">
+        <button class="av-btn" data-action="edit-avatar" data-i="${i}" ${own ? '' : 'disabled'} aria-label="Personagem de ${esc(p.name)}">${avatar(p, 'md')}<span class="order">${i + 1}</span></button>
+        <div class="player-fields">
+          <div class="name-line"><b class="row-name">${esc(p.name)}</b><small class="muted">@${esc(p.user)}${pr ? ' · Nv ' + levelOf(pr.xp) : ''}${own ? ' · você' : ''}</small></div>
+          ${genreOnly() ? '' : `<div class="artist-line">
+            ${own ? `<input type="text" placeholder="${random ? 'Sorteie ou digite' : 'Seu artista'}" value="${esc(p.artist)}" data-field="artist" data-i="${i}" maxlength="60" autocomplete="off" ${game.source === 'local' ? 'data-sugg="artist"' : ''}>
+            ${random ? `<button class="mini dice" data-action="roll" data-i="${i}" aria-label="Sortear artista">${icon('reroll')}</button>` : ''}` : `<span class="row-artist ${p.artist ? '' : 'muted'}">${p.artist ? esc(p.artist) : 'Escolhendo o artista…'}</span>`}
+          </div>`}
+        </div>
+        ${btns}
+      </div>`;
+  }
+  function joinNote() {
+    if (!Accounts.me || game.players.some((p) => p.user === Accounts.me)) return '';
+    if (isHost() && room() === 'localDevices') return `<p class="muted small">Este computador é a central e não entra na roda. <button class="link" data-action="join-room">Quero jogar também</button></p>`;
+    return `<p class="note">Você não está na roda. <button class="btn small" data-action="join-room">Entrar na sala</button></p>`;
+  }
+
   function renderSetup() {
     if (game.kind === 'battle') return updateCard() + kindSwitch() + netCard() + hostLock(renderBattleSetup());
     const ps = game.players;
     const random = game.artistMode === 'random';
     const localArtists = game.source === 'local' ? Sources.local.artists() : [];
+    const lobby = autoLobby();
     return `
       ${updateCard()}
       ${kindSwitch()}
@@ -681,15 +764,16 @@
       ${roomPicker()}
       <section class="card">
         <h1>Quem vai jogar?</h1>
+        ${lobby ? `<p class="muted">${room() === 'localDevices' ? 'O computador do host é a central: ele escolhe e toca as músicas.' : 'Na sua vez você é o DJ e escolhe a música de quem vem depois.'} Cada um abre o jogo no próprio aparelho, entra na conta e aparece aqui sozinho. Cada um escolhe só o próprio artista e o próprio personagem; quem hospeda cuida do modo, das regras e da ordem.</p>${joinNote()}` : `
         ${Net.online && !isHost() ? '<p class="note host-note">Quem hospeda escolhe quantas pessoas, o modo e as regras. Aqui você preenche só a sua linha: toque em "Sou eu" e coloque seu nome e seu artista.</p>' : ''}
-        <p class="muted">${room() === 'localDevices' ? 'O computador do host é a central: ele escolhe e toca as músicas. Cada um entra pelo celular, toca em "Sou eu" e chuta por lá.' : room() === 'online' ? 'Cada um entra pelo próprio aparelho e toca em "Sou eu". Na sua vez você é o DJ e escolhe a música de quem vem depois.' : ps.length === 1 ? 'Jogando sozinho: o app escolhe e toca as músicas, e você tenta adivinhar.' : 'Coloque na ordem da roda. Na sua vez você é o DJ e toca uma música do artista de quem vem <b>depois</b> de você, que tenta adivinhar.'}</p>
+        <p class="muted">${room() === 'localDevices' ? 'O computador do host é a central: ele escolhe e toca as músicas. Cada um entra pelo celular, toca em "Sou eu" e chuta por lá.' : room() === 'online' ? 'Cada um entra pelo próprio aparelho e toca em "Sou eu". Na sua vez você é o DJ e escolhe a música de quem vem depois.' : ps.length === 1 ? 'Jogando sozinho: o app escolhe e toca as músicas, e você tenta adivinhar.' : 'Coloque na ordem da roda. Na sua vez você é o DJ e toca uma música do artista de quem vem <b>depois</b> de você, que tenta adivinhar.'}</p>`}
         <fieldset class="plain-set" ${isHost() ? '' : 'disabled'}>
         <div class="two">
-          <label class="field">Quantas pessoas
+          ${lobby ? `<p class="field lobby-count"><b>${ps.filter((o) => !vacant(o)).length}</b> na sala</p>` : `<label class="field">Quantas pessoas
             <select data-field="count" ${room() === 'solo' ? 'disabled' : ''}>
               ${Array.from({ length: 12 }, (_, k) => k + 1).filter((n) => room() === 'solo' ? n === 1 : n > 1).map((n) => `<option value="${n}" ${ps.length === n ? 'selected' : ''}>${n === 1 ? '1 (sozinho)' : n}</option>`).join('')}
             </select>
-          </label>
+          </label>`}
           ${genreOnly() ? `<label class="field">Gênero sorteado
             <select data-field="genre">${genreOptions()}</select>
           </label>` : `<label class="field">Artistas
@@ -709,16 +793,16 @@
           </div>` : ''}
         </fieldset>
         <div class="players">
-          ${ps.map((p, i) => { const own = ownsRow(p); return `
+          ${ps.map((p, i) => { if (lobby) return lobbyRow(p, i, random); const own = ownsRow(p); return `
             <div class="player-row ${own ? '' : 'not-mine'}">
               <button class="av-btn" data-action="edit-avatar" data-i="${i}" ${own ? '' : 'disabled'} aria-label="Personagem de ${esc(p.name || 'jogador ' + (i + 1))}">${avatar(p, 'md')}<span class="order">${i + 1}</span></button>
               <div class="player-fields">
                 <div class="name-line">
                   <input type="text" placeholder="Nome" value="${esc(p.name)}" data-field="name" data-i="${i}" maxlength="24" autocomplete="off" ${own ? '' : 'disabled'}>
-                  ${own ? userSelect(p, i) + (Net.online && !p.owner ? `<button class="btn small ghost" data-action="claim-row" data-i="${i}">Sou eu</button>` : '') : Net.online && !p.owner ? `<button class="btn small" data-action="claim-row" data-i="${i}">Sou eu</button>` : `<span class="row-owner">${p.owner && p.owner !== DEVICE_ID ? 'outro aparelho' : ''}</span>`}
+                  ${own ? userSelect(p, i) + (Net.online && !p.owner && !Accounts.on() ? `<button class="btn small ghost" data-action="claim-row" data-i="${i}">Sou eu</button>` : '') : Net.online && !p.owner && !Accounts.on() ? `<button class="btn small" data-action="claim-row" data-i="${i}">Sou eu</button>` : `<span class="row-owner">${p.owner && p.owner !== DEVICE_ID ? 'outro aparelho' : ''}</span>`}
                 </div>
                 ${genreOnly() ? '' : `<div class="artist-line">
-                  <input type="text" placeholder="${random ? 'Sorteie ou digite' : 'Artista escolhido'}" value="${esc(p.artist)}"  data-field="artist" data-i="${i}" maxlength="60" autocomplete="off" ${own ? '' : 'disabled'} ${localArtists.length ? 'list="artists-dl"' : ''}>
+                  <input type="text" placeholder="${random ? 'Sorteie ou digite' : 'Artista escolhido'}" value="${esc(p.artist)}"  data-field="artist" data-i="${i}" maxlength="60" autocomplete="off" ${own ? '' : 'disabled'} ${localArtists.length ? 'data-sugg="artist"' : ''}>
                   ${random && own ? `<button class="mini dice" data-action="roll" data-i="${i}" aria-label="Sortear artista">${icon('reroll')}</button>` : ''}
                 </div>`}
               </div>
@@ -729,8 +813,7 @@
               </div>
             </div>`; }).join('')}
         </div>
-        ${localArtists.length ? `<datalist id="artists-dl">${localArtists.map((a) => `<option value="${esc(a)}">`).join('')}</datalist>` : ''}
-        ${ps.length > 1 ? `<p class="order-preview">${ps.map((p) => esc(p.name || '?')).join(' → ')} → ${esc(ps[0].name || '?')}</p>` : ''}
+        ${ps.filter((p) => !vacant(p)).length > 1 ? `<p class="order-preview">${ps.filter((p) => !vacant(p)).map((p) => esc(p.name || '?')).join(' → ')} → ${esc((ps.find((p) => !vacant(p)) || {}).name || '?')}</p>` : ''}
       </section>
 
       ${hostLock(`
@@ -795,10 +878,18 @@
     const d = dj();
     const g = guesser();
     const driver = isDriver();
-    const hint = isSolo() ? (game.mode === 'cover' ? 'O app sorteia uma capa. Tente adivinhar a música!' : game.mode === 'artist' ? 'O app sorteia um artista. Tente adivinhar quem é!' : 'O app sorteia a música e toca. Tente adivinhar!') : Net.online && settings.me
-      ? (settings.me === d.name ? 'Você é o DJ! Escolha a música.' : settings.me === g.name ? `É a sua vez de adivinhar! Aguarde ${esc(d.name)} escolher.` : `Aguarde ${esc(d.name)} escolher a música.`)
-      : Net.online && !isHost() ? 'Escolha em "Este aparelho é de" quem você é. Só o aparelho do DJ toca, pausa e escolhe a música.'
-      : `Passe o celular para <b>${esc(d.name)}</b>. ${esc(g.name)}, não olhe a tela.`;
+    const r = room();
+    const me = settings.me;
+    const hint = isSolo() ? (game.mode === 'cover' ? 'O app sorteia uma capa. Tente adivinhar a música!' : game.mode === 'artist' ? 'O app sorteia um artista. Tente adivinhar quem é!' : 'O app sorteia a música e toca. Tente adivinhar!')
+      // só no "Juntos num aparelho" o aparelho passa de mão em mão
+      : !Net.online || r === 'local1' ? `Passe o celular para <b>${esc(d.name)}</b>. ${esc(g.name)}, não olhe a tela.`
+      : r === 'localDevices' && isHost() ? `<b>${esc(d.name)}</b> escolhe a música aqui no computador. ${esc(g.name)} chuta pelo próprio celular.`
+      : r === 'localDevices' ? (me === g.name ? `É a sua vez de adivinhar! Quando a música tocar na caixinha, chute aqui.` : me === d.name ? 'Você é o DJ! Escolha a música no computador da sala.' : `${esc(d.name)} está escolhendo a música no computador.`)
+      : me === d.name ? 'Você é o DJ! Escolha a música.'
+      : me === g.name ? `É a sua vez de adivinhar! Aguarde ${esc(d.name)} escolher.`
+      : driver ? `${esc(d.name)} ainda não entrou na sala, então este computador escolhe a música por ele.`
+      : me ? `Aguarde ${esc(d.name)} escolher a música.`
+      : 'Escolha em "Este aparelho é de" quem você é. Só o aparelho do DJ toca, pausa e escolhe a música.';
     return `
       <section class="card turn">
         <p class="eyebrow">${goalLabel()} · ${MODES[game.mode].name}</p>
@@ -917,7 +1008,7 @@
         ${controls}
         ${s.error ? `<p class="error">${esc(s.error)} <button class="link" data-action="back-pick">Escolher outra</button></p>` : ''}
         ${guessBox()}
-        <button class="btn ghost" data-action="reveal">Desistir e ver a resposta</button>
+        ${canGuess() ? '<button class="btn ghost" data-action="reveal">Desistir e ver a resposta</button>' : ''}
       </section>`;
   }
 
@@ -943,10 +1034,9 @@
     return `
       <div class="guess-box">
         <div class="inf-guess">
-          <input type="text" id="guess" data-field="guess" ${sugg.length ? 'list="guess-dl"' : ''} placeholder="${what}" autocomplete="off" value="${esc(ui.guess || '')}">
+          <input type="text" id="guess" data-field="guess" data-sugg="guess" placeholder="${what}" autocomplete="off" value="${esc(ui.guess || '')}">
           <button class="btn primary" data-action="guess">Chutar</button>
         </div>
-        ${sugg.length ? `<datalist id="guess-dl">${[...new Set(sugg)].map((x) => `<option value="${esc(x)}">`).join('')}</datalist>` : ''}
         ${waiting}
         <p class="muted small">${left} chance${left > 1 ? 's' : ''}. O app confere o nome, pode errar acento e letra pequena.</p>
         ${list}
@@ -995,6 +1085,7 @@
         <p class="clock"><span id="clock">0:00</span> <span id="state-label" class="muted"></span></p>
         ${!settings.sound ? '<p class="muted small">O som está desligado neste aparelho (veja em Ajustes).</p>' : ''}
         ${guessBox()}
+        ${canGuess() ? '<button class="btn ghost" data-action="reveal">Desistir e ver a resposta</button>' : ''}
       </section>`;
   }
 
@@ -1845,12 +1936,14 @@
         Accounts.loaded = true;
         if (settings.token && !Accounts.me) { settings.token = ''; settings.myUser = ''; saveSettings(); } // conta apagada ou sessão velha
         if (Accounts.me && settings.myUser !== Accounts.me) { settings.myUser = Accounts.me; saveSettings(); }
+        if (Accounts.me && Accounts.name(Accounts.me) && settings.me !== Accounts.name(Accounts.me)) { settings.me = Accounts.name(Accounts.me); saveSettings(); claimDevice(); }
         if (isHost()) {
           let made = false;
           Accounts.list.forEach((a) => { if (!getProfile(a.id)) { createProfile(a.name, a.id); made = true; } });
           if (made) { saveProfiles(); saveGame(); }
         }
         render();
+        ensureJoined();
       } catch (e) { /* servidor antigo ou fora do ar */ }
     },
     async post(path, body) {
@@ -1877,6 +1970,19 @@
       render();
     },
   };
+  // Primeira vez no jogo pela sala: entra ou cria a conta antes de tudo (dá para pular e jogar sem XP)
+  function loginGate() {
+    return Accounts.on() && Accounts.loaded && !Accounts.me;
+  }
+  function renderLoginGate() {
+    if (!ui.accMode) ui.accMode = Accounts.list.length ? 'login' : 'create';
+    return `
+      <section class="card gate">
+        <h1>Bem-vindo ao Adivinha o Som</h1>
+        <p class="muted">Para jogar, entre na sua conta ou crie uma agora. Ela fica salva no PC de quem hospeda e este aparelho continua conectado nas próximas vezes. É com ela que você entra na sala, ganha XP e aparece no ranking.</p>
+        ${loginPanel()}
+      </section>`;
+  }
   function canEditChar(id) { return !Accounts.on() || id === Accounts.me || (isHost() && !Accounts.has(id)); }
 
   function loginPanel() {
@@ -2092,7 +2198,7 @@
         <ul class="xp-list">
           <li>Tentar adivinhar <b>+${XP.play}</b>, acertar <b>+${XP.hit}</b>, e mais <b>+${XP.streak}</b> por acerto seguido (até +${XP.streakMax})</li>
           <li>Ser DJ <b>+${XP.dj}</b>, terminar a partida <b>+${XP.game}</b>, vencer <b>+${XP.win}</b></li>
-          <li>Modo infinito: acertar com 1s <b>+${XP.inf[0]}</b> até 5s <b>+${XP.inf[4]}</b>, acertar o artista <b>+${XP.infArtist}</b></li>
+          <li>Modo infinito: acertar com 1s <b>+${XP.inf[0]}</b> até 5s <b>+${XP.inf[4]}</b>, acertar o artista <b>+${XP.infArtist}</b>. No médio o acerto vale ×1,5 e no difícil ×2</li>
           <li>Batalha de capas: cada voto <b>+${XP.vote}</b>, batalha até o fim <b>+${XP.battle}</b></li>
           <li>Primeira jogada do dia <b>+${XP.daily}</b>, desafio do dia <b>+${XP.dailyDone}</b></li>
         </ul>
@@ -2192,7 +2298,14 @@
 
   // ---------- Modo infinito: trechos de 1s, 2s, 3s, 4s e 5s (individual, só neste aparelho) ----------
   const STAGES = [1, 2, 3, 4, 5];
-  let infCfg = Object.assign({ genres: [], source: 'deezer' }, store.get('ados.inf', {}));
+  let infCfg = Object.assign({ genres: [], source: 'deezer', level: 'medio' }, store.get('ados.inf', {}));
+  // Dificuldade do infinito: pelo ranking de popularidade do Deezer (o "top" do artista vem do mais ouvido ao menos)
+  const INF_LEVELS = {
+    facil: { name: 'Fácil', desc: 'Só as mais famosas dos artistas mais conhecidos', xp: 1, from: 0, to: 8, famous: 8 },
+    medio: { name: 'Médio', desc: 'Mistura sucessos com músicas menos tocadas', xp: 1.5, from: 0, to: 35 },
+    dificil: { name: 'Difícil', desc: 'Só as que pouca gente ouviu', xp: 2, from: 30, to: 100 },
+  };
+  function infLevel() { return INF_LEVELS[infCfg.level] ? infCfg.level : 'medio'; }
   function saveInfCfg() { store.set('ados.inf', infCfg); }
   const infTracks = {}; // artista -> músicas
   let infTimer = null;
@@ -2208,13 +2321,22 @@
     const src = infSource();
     const gs = infCfg.genres.filter((g) => infGenres().includes(g));
     if (src === 'local') return gs.length ? [].concat(...gs.map((g) => Sources.local.artists(g))) : Sources.local.artists('');
-    return [].concat(...(gs.length ? gs : Object.keys(GENRES)).map((g) => GENRES[g] || []));
+    const lv = INF_LEVELS[infLevel()];
+    return [].concat(...(gs.length ? gs : Object.keys(GENRES)).map((g) => (GENRES[g] || []).slice(0, lv.famous || 99))); // a lista de cada gênero começa pelos mais conhecidos
+  }
+  // Faixa da lista de populares que vale para a dificuldade escolhida
+  function infBand(ts) {
+    if (infSource() === 'local' || infSource() === 'demo') return ts;
+    const lv = INF_LEVELS[infLevel()];
+    let band = ts.slice(lv.from, lv.to);
+    if (!band.length && lv.from) band = ts.slice(Math.floor(ts.length / 2)); // artista com poucas músicas: usa a metade de baixo
+    return band.length ? band : ts;
   }
   async function infArtistTracks(a) {
     if (!infTracks[a]) {
       const src = infSource();
       let ts = (await Sources[src].getTracks({ artist: a }, settings.ytKey)).filter((t) => t.url);
-      if (src === 'deezer') ts = ts.filter((t) => norm(t.artist) === norm(a) || norm(t.artist).includes(norm(a).split(' ')[0])).slice(0, 25); // as mais conhecidas
+      if (src === 'deezer') ts = ts.filter((t) => norm(t.artist) === norm(a) || norm(t.artist).includes(norm(a).split(' ')[0])); // em ordem de popularidade
       infTracks[a] = ts;
     }
     return infTracks[a];
@@ -2237,7 +2359,7 @@
     const pool = shuffle(infArtists().slice());
     for (const a of pool.slice(0, 8)) {
       try {
-        const ts = (await infArtistTracks(a)).filter((t) => !st.played.includes(t.key));
+        const ts = infBand(await infArtistTracks(a)).filter((t) => !st.played.includes(t.key));
         if (ts.length) return shuffle(ts.slice())[0];
       } catch (e) { /* tenta outro artista */ }
     }
@@ -2256,10 +2378,57 @@
     }));
     return out.sort((a, b) => a.localeCompare(b));
   }
-  function updateInfList() {
-    const dl = document.getElementById('inf-dl');
-    if (dl) dl.innerHTML = infSuggestions().map((x) => `<option value="${esc(x)}">`).join('');
-  }
+  function updateInfList() { /* as sugestões agora aparecem só enquanto digita (Suggest) */ }
+
+  // ---------- Sugestões enquanto digita: só aparecem depois de 2 letras, filtradas, no máximo 8 ----------
+  const Suggest = {
+    box: null, input: null, items: [], active: -1,
+    source(kind) {
+      if (kind === 'inf') return infSuggestions();
+      if (kind === 'artist') return game.source === 'local' ? Sources.local.artists() : [];
+      if (kind === 'guess') return ui.tracks && ui.tracksTurn === game.turn && game.mode !== 'artist' ? [...new Set(ui.tracks.map((t) => t.title))] : [];
+      return [];
+    },
+    update(input) {
+      const q = cleanName(input.value || '');
+      Suggest.input = input;
+      if (q.length < 2) return Suggest.close();
+      const words = q.split(' ');
+      const list = Suggest.source(input.dataset.sugg)
+        .map((x) => ({ x, n: cleanName(x.replace(/ — .*$/, '')) + ' ' + cleanName(x) }))
+        .filter((o) => words.every((w) => o.n.includes(w)))
+        .sort((a, b) => (a.n.startsWith(q) ? 0 : 1) - (b.n.startsWith(q) ? 0 : 1) || a.x.localeCompare(b.x))
+        .slice(0, 8).map((o) => o.x);
+      if (!list.length) return Suggest.close();
+      Suggest.items = list; Suggest.active = -1;
+      if (!Suggest.box) { Suggest.box = document.createElement('ul'); Suggest.box.className = 'sugg'; Suggest.box.setAttribute('role', 'listbox'); }
+      const wrap = input.parentElement;
+      if (Suggest.box.parentElement !== wrap) wrap.appendChild(Suggest.box);
+      Suggest.paint();
+    },
+    paint() {
+      Suggest.box.innerHTML = Suggest.items.map((x, i) => {
+        const [t, a] = x.split(' — ');
+        return `<li role="option" data-sugg-i="${i}" class="${i === Suggest.active ? 'on' : ''}"><b>${esc(t)}</b>${a ? `<span>${esc(a)}</span>` : ''}</li>`;
+      }).join('');
+    },
+    pick(i) {
+      const v = Suggest.items[i];
+      if (v == null || !Suggest.input) return;
+      Suggest.input.value = v;
+      Suggest.input.dispatchEvent(new Event('input', { bubbles: true }));
+      Suggest.close();
+      Suggest.input.focus();
+    },
+    move(d) {
+      if (!Suggest.box || !Suggest.box.parentElement) return false;
+      Suggest.active = (Suggest.active + d + Suggest.items.length) % Suggest.items.length;
+      Suggest.paint();
+      return true;
+    },
+    open() { return !!(Suggest.box && Suggest.box.parentElement && Suggest.items.length); },
+    close() { if (Suggest.box) Suggest.box.remove(); Suggest.items = []; Suggest.active = -1; },
+  };
 
   // Compara chute com a resposta, aceitando erro pequeno de digitação
   function cleanName(t) {
@@ -2288,6 +2457,7 @@
     infLog();
     ui.inf = { status: 'loading', song: null, next: null, stage: 0, guesses: [], artistShown: false, score: 0, streak: 0, songs: 0, hits: 0, played: [], bestRun: 0 };
     if (daily) ui.inf.daily = { day: dayKey(), log: [], rng: seeded(dayKey()) };
+    else ui.inf.level = infSource() !== 'local' ? infLevel() : 'medio';
     ui.infGuess = ''; ui.error = '';
     if (!daily) infWarmup(4);
     infNext();
@@ -2477,7 +2647,8 @@
       const pts = STAGES.length - stage;
       st.score += pts;
       const bonus = Math.min(XP.streakMax, XP.streak * (st.streak - 1));
-      st.result = { ok, pts, xp: XP.infPlay + (fresh ? XP.inf[stage] + bonus : 0), repeat: !fresh };
+      const mult = st.daily ? 1 : INF_LEVELS[st.level || 'medio'].xp;
+      st.result = { ok, pts, xp: XP.infPlay + (fresh ? Math.round((XP.inf[stage] + bonus) * mult) : 0), repeat: !fresh };
     } else {
       st.streak = 0;
       st.result = { ok, pts: 0, xp: typed ? XP.infPlay : 0 }; // só pular até o fim não dá XP
@@ -2513,6 +2684,7 @@
         <div><small>Sequência</small><b>${st.streak}</b></div>
         <div><small>${st.daily ? 'Desafio' : 'Músicas'}</small><b>${st.hits}/${st.daily ? DAILY_N : st.songs}</b></div>
         <div><small>Recorde</small><b>${Math.max(st.best || 0, me ? me.stats.infBest : 0)}</b></div>
+        <div><small>Nível</small><b>${st.daily ? 'Desafio' : INF_LEVELS[st.level || 'medio'].name}</b></div>
       </div>`;
     if (st.status === 'loading' || st.status === 'error') {
       return `${kindSwitch()}<section class="card inf">${head}${st.status === 'loading' ? '<p class="muted center">Sorteando a próxima música…</p>' : `<p class="error">${esc(ui.error)}</p><div class="inf-actions"><button class="btn primary" data-action="inf-next">Tentar de novo</button><button class="btn ghost" data-action="inf-quit">Voltar</button></div>`}</section>`;
@@ -2556,10 +2728,9 @@
           <div class="inf-actions"><button class="btn primary big" data-action="inf-quit">Voltar</button></div>` : `
           <div class="inf-actions"><button class="btn primary big" data-action="inf-next">${st.daily ? `Próxima (${st.daily.log.length + 1} de ${DAILY_N})` : 'Próxima música'}</button></div>`) : `
           <div class="inf-guess">
-            <input type="text" id="inf-guess" data-field="inf-guess" list="inf-dl" placeholder="Nome da música (ou do artista)" autocomplete="off" value="${esc(ui.infGuess || '')}">
+            <input type="text" id="inf-guess" data-field="inf-guess" data-sugg="inf" placeholder="Nome da música (ou do artista)" autocomplete="off" value="${esc(ui.infGuess || '')}">
             <button class="btn primary" data-action="inf-guess">Chutar</button>
           </div>
-          <datalist id="inf-dl">${infSuggestions().map((x) => `<option value="${esc(x)}">`).join('')}</datalist>
           <div class="inf-actions">
             <button class="btn ghost" data-action="inf-skip">${st.stage < STAGES.length - 1 ? `Pular (+1s)` : 'Desistir'}</button>
           </div>`}
@@ -2578,6 +2749,8 @@
         <h1>Modo infinito</h1>
         <p class="muted">Só você, no seu aparelho. Toca <b>1 segundo</b> da música. Não sabe? Pule para 2s, 3s, 4s e 5s. Você tem que acertar o <b>nome da música</b>; se acertar o <b>artista</b>, ele aparece como dica. As músicas não acabam: quanto mais rápido acertar, mais pontos e XP.</p>
         ${myUserField('Jogando como')}
+        ${infSource() !== 'local' ? `<h2>Dificuldade</h2>
+        <div class="levels">${Object.entries(INF_LEVELS).map(([k, v]) => `<label class="level-opt ${infLevel() === k ? 'on' : ''}"><input type="radio" name="inf-level" value="${k}" ${infLevel() === k ? 'checked' : ''}><b>${v.name}</b><small>${v.desc}</small><em>XP ×${String(v.xp).replace('.', ',')}</em></label>`).join('')}</div>` : ''}
         <h2>Gêneros</h2>
         <div class="chips">${gs.map((g) => `<label class="chip ${on.has(g) ? 'on' : ''}"><input type="checkbox" data-field="inf-genre" value="${esc(g)}" ${on.has(g) ? 'checked' : ''}>${esc(g)}</label>`).join('')}</div>
         <p class="muted small">${on.size ? `${on.size} gênero${on.size > 1 ? 's' : ''} escolhido${on.size > 1 ? 's' : ''}.` : 'Nenhum marcado: mistura todos.'}</p>
@@ -2653,7 +2826,7 @@
           </div>
           ` : ''}
         ${guessBox()}
-        ${driver || canGuess() ? '<button class="btn ghost" data-action="reveal">Desistir e ver a resposta</button>' : ''}
+        ${canGuess() ? '<button class="btn ghost" data-action="reveal">Desistir e ver a resposta</button>' : ''}
       </section>`;
   }
 
@@ -2702,6 +2875,11 @@
   function go(screen) { if (screen === 'end') recordGameEnd(); game.screen = screen; saveGame(); render(); window.scrollTo(0, 0); }
 
   function validatePlayers() {
+    if (autoLobby()) {
+      const inRoom = game.players.filter((p) => !vacant(p));
+      if (!inRoom.length) return 'Ninguém entrou na sala ainda. Cada um abre o jogo no aparelho e entra na conta.';
+      game.players = inRoom;
+    }
     if (game.artistMode === 'random' && !genreOnly()) game.players.forEach((p, i) => { if (!p.artist.trim()) rollArtist(i); });
     const ps = game.players.map((p) => ({ ...p, name: p.name.trim(), artist: p.artist.trim() }));
     if (ps.length < 1) return 'Precisa de pelo menos 1 jogador.';
@@ -3051,7 +3229,18 @@
     theme() { Theme.toggle(); },
     'close-settings'() { ui.settingsOpen = false; render(); },
     'add-player'() { setCount(game.players.length + 1); saveGame(); render(); },
-    remove(el) { game.players.splice(+el.dataset.i, 1); saveGame(); render(); },
+    remove(el) {
+      const p = game.players[+el.dataset.i];
+      if (autoLobby() && p && p.user) { game.kicked = game.kicked || {}; game.kicked[p.user] = true; }
+      game.players.splice(+el.dataset.i, 1); saveGame(); render();
+    },
+    'join-room'() {
+      if (!Accounts.me) return;
+      if (!isHost()) { ui.joinSent = Date.now(); act('join', { again: true }); return; }
+      if (game.kicked) delete game.kicked[Accounts.me];
+      if (joinRow(DEVICE_ID, Accounts.me)) saveGame();
+      render();
+    },
     up(el) { const i = +el.dataset.i; [game.players[i - 1], game.players[i]] = [game.players[i], game.players[i - 1]]; saveGame(); render(); },
     down(el) { const i = +el.dataset.i; [game.players[i + 1], game.players[i]] = [game.players[i], game.players[i + 1]]; saveGame(); render(); },
     roll(el) { ui.error = ''; rollArtist(+el.dataset.i); saveGame(); render(); },
@@ -3342,13 +3531,14 @@
   document.addEventListener('change', (e) => {
     const el = e.target;
     if (el.name === 'mode') { game.mode = el.value; saveGame(); render(); return; }
+    if (el.name === 'inf-level') { infCfg.level = el.value; saveInfCfg(); render(); return; }
     if (el.name === 'room') {
       if (!isHost()) return render();
       game.room = el.value;
       if (game.room === 'solo') setCount(1);
       else if (game.players.length < 2) setCount(2);
       if (game.room === 'localDevices') { settings.sound = true; saveSettings(); }
-      ui.error = ''; saveGame(); render(); return;
+      ui.error = ''; saveGame(); render(); ensureJoined(); return;
     }
     const f = el.dataset.field;
     if (f === 'rounds' || f === 'target') { game[f] = +el.value; saveGame(); }
@@ -3446,6 +3636,20 @@
     }
   });
 
+  document.addEventListener('input', (e) => { if (e.target.dataset && e.target.dataset.sugg) Suggest.update(e.target); });
+  document.addEventListener('mousedown', (e) => {
+    const li = e.target.closest && e.target.closest('[data-sugg-i]');
+    if (li) { e.preventDefault(); Suggest.pick(+li.dataset.suggI); }
+    else if (!(e.target.dataset && e.target.dataset.sugg)) Suggest.close();
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.target.dataset && e.target.dataset.sugg && Suggest.open()) {
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); Suggest.move(e.key === 'ArrowDown' ? 1 : -1); return; }
+      if (e.key === 'Escape') { Suggest.close(); return; }
+      if (e.key === 'Enter' && Suggest.active >= 0) { e.preventDefault(); e.stopImmediatePropagation(); Suggest.pick(Suggest.active); return; }
+      if (e.key === 'Enter') Suggest.close();
+    }
+  }, true);
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Enter' && e.target.dataset && e.target.dataset.field === 'inf-guess') { e.preventDefault(); actions['inf-guess'](); }
     if (e.key === 'Enter' && e.target.dataset && e.target.dataset.field === 'guess') { e.preventDefault(); actions.guess(); }

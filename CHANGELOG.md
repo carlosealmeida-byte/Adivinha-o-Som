@@ -1,5 +1,17 @@
 # Versões
 
+## v1.17.0
+
+- **Conta obrigatória na primeira vez**: quem abre o jogo pela sala já cai na tela de Entrar ou Criar conta. O aparelho continua conectado nas próximas vezes (até tocar em Sair).
+- **Cada um entra na sala com a própria conta**: em "Mesma sala, com celulares" e "Online", quem entra na conta aparece sozinho na lista, com nome, personagem e nível. Acabou o "Sou eu" e o seletor de conta nessas salas.
+- **Quem hospeda não mexe nas escolhas dos outros**: nome e personagem vêm da conta, e o artista cada um escolhe no próprio aparelho. Quem hospeda cuida do modo, das regras e da ordem, e pode tirar alguém da sala (a pessoa pode pedir para entrar de novo).
+- **Sem "Passe o celular" nas salas em rede**: essa frase aparece só em "Juntos num aparelho". Na rede, o DJ vê "Você é o DJ" e quem adivinha vê que é a vez dele.
+- **"Desistir e ver a resposta" só para quem adivinha**: o DJ que escolheu a música não vê mais esse botão. Quem adivinha agora pode desistir pelo próprio celular.
+- **Sugestões só ao digitar**: no chute e no infinito, a lista de músicas e artistas aparece só depois de 2 letras, com no máximo 8 opções filtradas (setas e Enter funcionam).
+- **Tela larga no PC**: no computador o jogo usa a largura da tela (configuração em duas colunas), em vez de parecer um celular esticado.
+- **Dificuldade no Infinito**: Fácil (só as mais famosas dos artistas mais conhecidos, XP ×1), Médio (mistura sucessos e menos tocadas, XP ×1,5) e Difícil (só as que pouca gente ouviu, XP ×2). Vale para Deezer e YouTube; na pasta de músicas toca tudo.
+- **Corrigido**: a cor de pele (e as outras partes) do personagem não mudava quando o perfil tinha sido criado no PC de quem hospeda.
+
 ## v1.16.0
 
 - **Contas com usuário e senha**, salvas no PC de quem hospeda (`dados\contas.json`). Na aba Personagens: Entrar ou Criar conta. A senha não fica guardada: só um código embaralhado (PBKDF2), que não dá para desfazer.
