@@ -89,6 +89,13 @@ Passo a passo em texto simples: **[LEIA-ME - Como jogar.txt](LEIA-ME%20-%20Como%
 
 **Automática.** Toda vez que você abre o `Jogar.bat`, ele confere a última versão aqui no GitHub. Se tiver uma nova, baixa, confere o arquivo (SHA-256) e troca os arquivos do jogo sozinho, sem mexer na pasta `musicas` nem nas suas configurações, personagens e marcações. Sem internet, ele abre a versão que já está na pasta.
 
+**Com segurança** (desde a v1.14.0):
+- Antes de trocar, ele guarda a versão atual em `backup\v<versão>` (fica as 2 últimas).
+- Se a troca falhar no meio, ele volta sozinho para a versão anterior.
+- Se tiver uma sala do jogo aberta no PC, ele não atualiza; fica para a próxima vez que você abrir.
+- Não gostou da versão nova? Feche o jogo e dê dois cliques em **`Voltar-versao.bat`**. Ele volta para a versão anterior e para de atualizar sozinho até você apagar o `nao-atualizar.txt`.
+- Os personagens ficam salvos também em `dados\personagens.json` no PC de quem hospeda, e em **Personagens** dá para baixar e restaurar um arquivo de backup.
+
 Quem baixou a v1.6.2 ou antes precisa baixar o `.zip` uma última vez; a partir da v1.7.0 é tudo sozinho. Para desligar, crie um arquivo `nao-atualizar.txt` na pasta do jogo. O que mudou em cada versão está no [CHANGELOG](CHANGELOG.md).
 
 ## Estrutura
@@ -100,6 +107,7 @@ Jogar.bat               atualiza o jogo, abre o servidor local e o navegador; cr
 atualizar.ps1           confere a última versão no GitHub e atualiza a pasta do jogo
 Liberar-rede.bat        libera a porta do jogo no firewall (pedido pelo Jogar.bat na primeira vez)
 Entrar.bat, entrar.ps1  procura o jogo na rede e abre no navegador
+Voltar-versao.bat       volta para a versão anterior (usa a pasta backup)
 servidor.ps1            servidor local do Windows (sala na rede, pasta de músicas)
 servidor.py             o mesmo servidor para Mac/Linux
 musicas/                suas músicas para o modo offline

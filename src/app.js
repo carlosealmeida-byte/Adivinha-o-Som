@@ -216,6 +216,7 @@
       if (first && first.data) applyRemote(first.data, true);
       else if (isHost()) Net.push(true);
       if (isHost()) {
+        Backup.restore();
         try { const a = await (await fetch('api/actions?since=0', { cache: 'no-store' })).json(); Net.actSince = a.last || 0; } catch (e) { Net.actSince = 0; }
         setInterval(() => Net.pollActions(), 300);
       }
@@ -1743,7 +1744,50 @@
     const all = savedProfiles();
     Object.entries(game.profiles || {}).forEach(([k, p]) => { if (!all[k] || (all[k].xp || 0) <= p.xp) all[k] = p; });
     store.set('ados.profiles', all);
+    if (Backup) Backup.soon();
   }
+
+  // Backup dos personagens: no PC de quem hospeda vai também para dados/personagens.json, na pasta do jogo.
+  // Assim trocar de navegador ou limpar o histórico não apaga o XP. Fora do servidor, dá para baixar um arquivo.
+  var Backup = { // var: saveProfiles pode rodar antes desta linha na abertura
+    timer: null,
+    soon() {
+      if (!Net.online || !isHost()) return;
+      clearTimeout(Backup.timer);
+      Backup.timer = setTimeout(Backup.save, 1500);
+    },
+    save() {
+      const data = { app: 'adivinha-o-som', ver: VERSION, at: Date.now(), profiles: savedProfiles() };
+      fetch('api/backup', { method: 'POST', body: JSON.stringify(data), headers: { 'Content-Type': 'application/json' } }).catch(() => {});
+    },
+    // junta perfis de um backup: entra quem não existe aqui e quem tem mais XP lá
+    merge(profiles) {
+      if (!profiles || typeof profiles !== 'object') return 0;
+      const all = savedProfiles();
+      let n = 0;
+      Object.entries(profiles).forEach(([id, p]) => {
+        if (!p || typeof p !== 'object' || p.id !== id || typeof p.name !== 'string') return;
+        if (!all[id] || (all[id].xp || 0) < (p.xp || 0)) { all[id] = p; n += 1; }
+      });
+      if (n) store.set('ados.profiles', all);
+      return n;
+    },
+    async restore() {
+      try {
+        const d = await (await fetch('api/backup', { cache: 'no-store' })).json();
+        if (d && d.profiles && Backup.merge(d.profiles)) render();
+      } catch (e) { /* sem backup ainda */ }
+      Backup.soon();
+    },
+    download() {
+      const data = { app: 'adivinha-o-som', ver: VERSION, at: Date.now(), profiles: savedProfiles() };
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 1)], { type: 'application/json' }));
+      a.download = 'adivinha-o-som-personagens.json';
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    },
+  };
 
   function allProfiles() {
     const ids = new Set(Object.keys(savedProfiles()).concat(Object.keys(game.profiles || {})));
@@ -1884,6 +1928,12 @@
           <input type="text" placeholder="@usuário (opcional)" data-field="newuser" maxlength="17" autocomplete="off" autocapitalize="none" value="${esc(ui.newUser || '')}">
           <button class="btn small" data-action="char-new">Criar</button>
         </div>
+        <div class="row-actions">
+          <button class="btn ghost small" data-action="backup-down">${icon('download')} Baixar backup</button>
+          <label class="btn ghost small">Restaurar backup<input type="file" accept=".json,application/json" data-field="backup-file" hidden></label>
+        </div>
+        ${ui.backupNote ? `<p class="muted small">${esc(ui.backupNote)}</p>` : ''}
+        ${Net.online && isHost() ? '<p class="muted small">Neste PC os personagens também ficam salvos na pasta do jogo (dados/personagens.json).</p>' : ''}
         ${ui.error ? `<p class="error">${esc(ui.error)}</p>` : ''}
         ${list.length ? myUserField('Personagem deste aparelho (ganha XP na batalha e no modo infinito)') : ''}
       </section>
@@ -2916,6 +2966,7 @@
       ui.page = null; game.kind = el.dataset.kind; saveGame(); render();
     },
     'battle-start'() { buildBattle(); },
+    'backup-down'() { Backup.download(); },
     volume() { Volume.toggle(); },
     'claim-row'(el) { takeRow(+el.dataset.i); saveGame(); render(); },
     'inf-start'() { infStart(); },
@@ -3081,6 +3132,17 @@
       settings.sound = el.checked; saveSettings();
       if (!settings.sound && !isDriver()) stopAudio();
       if (isDriver() && playState) applyDriverMute();
+    } else if (f === 'backup-file') {
+      const file = el.files && el.files[0];
+      if (!file) return;
+      file.text().then((txt) => {
+        let d = null;
+        try { d = JSON.parse(txt); } catch (e) { /* inválido */ }
+        if (!d || d.app !== 'adivinha-o-som' || !d.profiles) { ui.backupNote = 'Esse arquivo não é um backup do Adivinha o Som.'; return render(); }
+        const n = Backup.merge(d.profiles);
+        ui.backupNote = n ? `${n} personagem(ns) restaurado(s). Quem já tinha mais XP aqui ficou como estava.` : 'Nada novo nesse backup: aqui já está tudo igual ou com mais XP.';
+        Backup.soon(); render();
+      });
     } else if (f === 'folder' || f === 'files') {
       Sources.local.setFiles(el.files);
       Object.keys(trackCache).forEach((k) => { if (k.startsWith('local|')) delete trackCache[k]; });
