@@ -1,5 +1,12 @@
 # Versões
 
+## v1.19.0
+
+- **Duelo 1x1**: com 2 jogadores, "Quem ganha" tem a opção Duelo (melhor de 3, 5, 7 ou 9). Os dois adivinham o mesmo número de vezes, o placar do duelo aparece na tela da vez e, se um abrir vantagem que o outro não alcança mais, o duelo acaba antes.
+- **Morte súbita**: partida por rodadas (ou duelo) que termina empatada no topo ganha mais uma volta para cada um, até alguém passar na frente (no máximo 5 voltas extras).
+- **Confrontos e rival**: cada partida entre contas conta vitória, derrota ou empate contra cada adversário. No perfil aparece o seu maior rival e a tabela de confrontos.
+- **Estatísticas por gênero**: no perfil, a porcentagem de acerto em cada gênero (partidas, Infinito e Sobrevive) e o seu ponto forte, a partir de 5 músicas no gênero.
+
 ## v1.18.0
 
 - **Sobrevive ao Som** (na aba Infinito): músicas sem fim e 3 vidas. Uma chance por música: errou, pulou ou o tempo acabou, perde uma vida. O tempo começa em 20s e encurta a cada 3 acertos (até 8s). A cada 10 acertos ganha uma vida (até 5). Quanto mais rápido, mais pontos. Usa os gêneros e a dificuldade do Infinito (XP ×1, ×1,5 ou ×2) e tem recorde próprio.
