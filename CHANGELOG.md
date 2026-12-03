@@ -1,5 +1,16 @@
 # Versões
 
+## v1.24.0
+
+- **Você joga como você**: no modo Sozinho, quem está logado já aparece direto com a própria conta (personagem, nome e nível). Sumiram o campo de nome, o seletor de conta e a opção de convidado. Só em **Juntos num aparelho** dá para colocar outras pessoas, com conta ou de convidado.
+- **Visual revisado** (com a skill de UI ui-ux-pro-max):
+  - As seções voltaram a ser cartões, com cantos arredondados e separação clara.
+  - Montar a partida ficou sem buracos entre os blocos.
+  - No Infinito, os outros modos (Sobrevive, desafios, Nostalgia, Feat, gênero contra gênero) aparecem em cartões ao lado do jogo principal.
+  - O placar mostra etiquetas **DJ** e **Adivinha**, sem pintar as duas linhas de verde.
+  - Foco visível no teclado, resposta ao toque nos botões, números do placar e do relógio sem "pular", botões pequenos maiores para o dedo e animações desligadas para quem pede menos movimento no sistema.
+- O Spotify continua fora: as regras dele proíbem jogos e quizzes com as músicas de lá, mesmo só no computador.
+
 ## v1.23.0
 
 - **Agora é um aplicativo: `Adivinha o Som.exe`**, com logo novo (disco verde-limão com um "?"). Na primeira vez que abre, ele cria o atalho **Adivinha o Som** na área de trabalho e no menu Iniciar. Ele faz o mesmo que o Jogar.bat: confere a atualização, libera a rede na primeira vez e abre a sala. Na atualização, o .exe em uso vira `Adivinha o Som.exe.antigo` e o novo entra no lugar. O `Jogar.bat` continua funcionando e só abre o .exe.
