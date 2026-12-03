@@ -101,12 +101,21 @@ try {
   $bk = Join-Path $bkRoot ("v$local")
   if (Test-Path $bk) { Remove-Item -LiteralPath $bk -Recurse -Force }
   New-Item -ItemType Directory -Path $bk -Force | Out-Null
-  & robocopy $Root $bk /E /R:2 /W:1 /NFL /NDL /NJH /NJS /NP /XD (Join-Path $Root 'musicas') $bkRoot (Join-Path $Root 'dados') (Join-Path $Root '.git') | Out-Null
+  & robocopy $Root $bk /E /R:2 /W:1 /NFL /NDL /NJH /NJS /NP /XD (Join-Path $Root 'musicas') $bkRoot (Join-Path $Root 'dados') (Join-Path $Root '.git') /XF *.antigo | Out-Null
   if ($LASTEXITCODE -ge 8 -or -not (Test-Path (Join-Path $bk 'index.html'))) { throw "nao consegui fazer o backup (robocopy $LASTEXITCODE). Nada foi trocado." }
   Get-ChildItem -LiteralPath $bkRoot -Directory | Sort-Object LastWriteTime -Descending | Select-Object -Skip 2 | ForEach-Object { Remove-Item -LiteralPath $_.FullName -Recurse -Force -ErrorAction SilentlyContinue }
   Write-Host "Backup da v$local guardado em backup\v$local"
 
   # Copia tudo por cima, menos as musicas do jogador. Se falhar, volta o backup.
+  # O "Adivinha o Som.exe" pode estar aberto (foi ele que chamou esta atualizacao). O Windows nao deixa
+  # sobrescrever um .exe em uso, mas deixa renomear: o atual vira ".exe.antigo" e o novo entra no lugar.
+  Get-ChildItem -LiteralPath $src -Filter '*.exe' -File | ForEach-Object {
+    $alvo = Join-Path $Root $_.Name
+    if (Test-Path -LiteralPath $alvo) {
+      Remove-Item -LiteralPath ($alvo + '.antigo') -Force -ErrorAction SilentlyContinue
+      Rename-Item -LiteralPath $alvo -NewName ($_.Name + '.antigo') -Force
+    }
+  }
   & robocopy $src $Root /E /R:2 /W:1 /NFL /NDL /NJH /NJS /NP /XD (Join-Path $src 'musicas') | Out-Null
   $copyCode = $LASTEXITCODE
   $novaVer = $null

@@ -1,6 +1,9 @@
 @echo off
 title Adivinha o Som
 cd /d "%~dp0"
+REM Desde a v1.23 o jogo abre pelo "Adivinha o Som.exe" (com icone e atalho na area de trabalho).
+REM Se ele ja estiver aqui, o Jogar.bat so passa a vez para ele.
+if exist "%~dp0Adivinha o Som.exe" ( start "" "%~dp0Adivinha o Som.exe" %* & exit /b )
 REM Confere se tem versao nova no GitHub e atualiza sozinho (o bloco inteiro e lido antes de rodar,
 REM entao trocar o proprio Jogar.bat durante a atualizacao nao atrapalha)
 if not defined ADOS_ATUALIZADO (

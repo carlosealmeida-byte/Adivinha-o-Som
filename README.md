@@ -38,10 +38,9 @@ Um celular na caixinha de som, ou cada um no seu PC pela mesma rede (Wi-Fi ou Ra
 
 | Modo | Como funciona |
 |---|---|
-| Só o instrumental | Toca do começo e o DJ aperta "Começou a cantar" quando a voz entra. O ponto fica salvo e na próxima vez para sozinho. Melhor com YouTube ou pasta de músicas |
 | Primeiros 30 segundos | Toca 30 segundos e para sozinho |
 | Música toda, com censura | Toca a música inteira. O DJ **segura para abafar** quando cantam o nome da música e pode pular partes |
-| Capa do álbum | Sem som. Uma capa sorteada do gênero aparece pixelada e vai ficando nítida |
+| Capa do álbum | A música toca e a capa dela, sorteada do gênero, aparece pixelada e vai ficando nítida |
 | Foto do artista | Sem som. A foto de um artista do gênero aparece pixelada. Adivinhe quem é |
 | Videoclipe sem som | O clipe toca mudo e sem o título (precisa da chave do YouTube) |
 | **Infinito** (individual) | Escolha os gêneros: toca 1 segundo da música, e você pode pular para 2s, 3s, 4s e 5s. Digite o nome; acertar o artista mostra ele como dica. Não acaba nunca |
@@ -52,7 +51,7 @@ Dá para **jogar sozinho** (o app sorteia e você adivinha) ou em grupo. Tem a a
 ## Instalação
 
 1. Baixe o **`Adivinha-o-Som-vX.Y.Z.zip`** da [última Release](https://github.com/carlosealmeida-byte/Adivinha-o-Som/releases/latest) e extraia numa pasta.
-2. Dê dois cliques em **`Jogar.bat`**. Na primeira vez o Windows pede permissão de administrador, só para liberar o jogo na rede. O jogo abre no navegador.
+2. Dê dois cliques em **`Adivinha o Som.exe`**. Na primeira vez ele cria o atalho na área de trabalho e o Windows pede permissão de administrador, só para liberar o jogo na rede. O jogo abre no navegador. (O `Jogar.bat` continua funcionando: ele só abre o .exe.)
 3. Pronto. Para jogar sozinho num celular, também dá para abrir o `index.html` direto.
 
 Se o Windows mostrar "O Windows protegeu o computador", clique em **Mais informações → Executar assim mesmo** (o `.bat` não tem assinatura digital).
@@ -63,11 +62,10 @@ Passo a passo em texto simples: **[LEIA-ME - Como jogar.txt](LEIA-ME%20-%20Como%
 
 ## Jogar com os amigos na rede (sem digitar IP)
 
-1. Quem hospeda abre o **`Jogar.bat`**.
-2. Na pasta do jogo aparece **`Entrar no jogo (mande para os amigos).bat`**. Mande pelo WhatsApp ou Discord.
-3. Os amigos dão dois cliques e o jogo abre no navegador deles. Precisa estar na mesma rede: mesmo Wi-Fi ou mesma rede no **Radmin VPN**.
+1. Quem hospeda abre o **`Adivinha o Som.exe`**.
+2. Em **Sala na rede > Endereços da sala** aparece o endereço do jogo. Os amigos abrem no navegador deles. Precisa estar na mesma rede: mesmo Wi-Fi ou mesma rede no **Radmin VPN**.
+3. Cada um entra na própria conta e aparece sozinho na sala.
 4. Quem hospeda escolhe **como vocês vão jogar**:
-   - **Mesma sala, com celulares**: o PC na caixinha escolhe, toca e controla. Os celulares são só controles: cada um chuta pelo seu, sem ver nem ouvir a música no celular.
    - **Online**: cada um na sua casa, ouvindo no próprio aparelho, sincronizado. O DJ da vez escolhe e toca; quem hospeda administra.
    - **Juntos num aparelho** e **Sozinho** também existem, sem precisar de rede.
 5. Cada um entra (ou cria) a sua conta no próprio aparelho e aparece sozinho na lista. Quem hospeda escolhe o modo, as regras e a ordem; cada um escolhe o próprio artista e o próprio personagem.
@@ -88,7 +86,7 @@ Passo a passo em texto simples: **[LEIA-ME - Como jogar.txt](LEIA-ME%20-%20Como%
 
 ## Atualização
 
-**Automática.** Toda vez que você abre o `Jogar.bat`, ele confere a última versão aqui no GitHub. Se tiver uma nova, baixa, confere o arquivo (SHA-256) e troca os arquivos do jogo sozinho, sem mexer na pasta `musicas` nem nas suas configurações, personagens e marcações. Sem internet, ele abre a versão que já está na pasta.
+**Automática.** Toda vez que você abre o jogo (`Adivinha o Som.exe`), ele confere a última versão aqui no GitHub. Se tiver uma nova, baixa, confere o arquivo (SHA-256) e troca os arquivos do jogo sozinho, sem mexer na pasta `musicas` nem nas suas configurações, personagens e marcações. Sem internet, ele abre a versão que já está na pasta.
 
 **Com segurança** (desde a v1.14.0):
 - Antes de trocar, ele guarda a versão atual em `backup\v<versão>` (fica as 2 últimas).
@@ -104,7 +102,9 @@ Quem baixou a v1.6.2 ou antes precisa baixar o `.zip` uma última vez; a partir 
 ```
 index.html              o jogo (abre direto no navegador)
 src/                    código: app.js (telas e regras), sources.js (Deezer, YouTube, pasta), spotify.js, players.js, styles.css
-Jogar.bat               atualiza o jogo, abre o servidor local e o navegador; cria o convite para os amigos
+Adivinha o Som.exe      abre o jogo: atualiza, cria o atalho na área de trabalho, abre o servidor local e o navegador
+Jogar.bat               jeito antigo de abrir: só chama o Adivinha o Som.exe
+launcher/               código do .exe (Go, compilado no GitHub Actions a cada versão)
 atualizar.ps1           confere a última versão no GitHub e atualiza a pasta do jogo
 Liberar-rede.bat        libera a porta do jogo no firewall (pedido pelo Jogar.bat na primeira vez)
 Entrar.bat, entrar.ps1  procura o jogo na rede e abre no navegador
