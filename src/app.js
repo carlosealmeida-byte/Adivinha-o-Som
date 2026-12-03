@@ -492,7 +492,18 @@
   function genreLabel() { return GENRES[game.genre] ? game.genre : 'todos os gêneros'; }
   function dj() { return game.players[djIndex()]; }
   function guesser() { return game.players[guesserIndex()]; }
-  function totalTurns() { return game.goal === 'rounds' && game.rounds > 0 ? game.rounds * game.players.length : Infinity; }
+  function isDuel() { return game.goal === 'duel' && game.players.length === 2; }
+  // Por rodadas (ou duelo): cada um adivinha X vezes. Empate no topo no fim = morte súbita (mais uma volta, até 5)
+  function totalTurns() { return (game.goal === 'rounds' || game.goal === 'duel') && game.rounds > 0 ? (game.rounds + (game.extra || 0)) * game.players.length : Infinity; }
+  const SUDDEN_MAX = 5;
+  function topTied() { const sc = game.players.map((p) => p.score); const top = Math.max(...sc); return sc.filter((x) => x === top).length > 1; }
+  // Duelo decidido antes do fim: depois de uma volta completa, quem está atrás não alcança mais
+  function duelDecided() {
+    if (!isDuel() || game.extra || game.turn % 2) return false;
+    const left = (totalTurns() - game.turn) / 2;
+    const [a, b] = game.players.map((p) => p.score);
+    return Math.abs(a - b) > left;
+  }
   function markFor(key) { return marks[key] || (marks[key] = { vocal: null, mutes: [] }); }
   // Neste aparelho quem manda é o DJ da vez (ou todo mundo, se o aparelho não escolheu quem é)
   // Quem toca, pausa e escolhe a música: o aparelho do DJ. Aparelho sem nome escolhido só controla se for o de quem
@@ -836,9 +847,16 @@
           <select data-field="goal">
             <option value="rounds" ${game.goal === 'rounds' ? 'selected' : ''}>Mais pontos depois de X rodadas</option>
             <option value="points" ${game.goal === 'points' ? 'selected' : ''}>Primeiro a chegar em X pontos</option>
+            ${duelOk() ? `<option value="duel" ${game.goal === 'duel' ? 'selected' : ''}>Duelo 1x1: melhor de X</option>` : ''}
           </select>
         </label>
-        ${game.goal === 'rounds' ? `
+        ${game.goal === 'duel' ? `
+          <label class="field">Cada um adivinha
+            <select data-field="rounds">
+              ${[3, 5, 7, 9].map((n) => `<option value="${n}" ${game.rounds === n ? 'selected' : ''}>${n} vezes (melhor de ${n})</option>`).join('')}
+            </select>
+          </label>
+          <p class="muted small">Os dois adivinham o mesmo número de vezes. Se um abrir vantagem que o outro não alcança mais, o duelo acaba antes. Empatou no fim: morte súbita.</p>` : game.goal === 'rounds' ? `
           <label class="field">Cada um adivinha
             <select data-field="rounds">
               ${[1, 2, 3, 5, 8, 10, 15, 20, 30].map((n) => `<option value="${n}" ${game.rounds === n ? 'selected' : ''}>${n + (n === 1 ? ' vez' : ' vezes')}</option>`).join('')}
@@ -861,6 +879,8 @@
       </section>`)}`;
   }
 
+  function duelOk() { return (autoLobby() ? game.players.filter((p) => !vacant(p)).length : game.players.length) === 2; }
+
   function sourceNote() {
     if (game.source !== 'deezer') return '';
     if (game.mode === 'intro') return `<p class="note">No Deezer só existe uma prévia de 30s, e ela nem sempre é o começo da música. Para o instrumental de verdade, use o YouTube ou a pasta de músicas.</p>`;
@@ -870,6 +890,8 @@
 
   function goalLabel() {
     const n = totalTurns();
+    if (game.sudden) return `Morte súbita · volta extra ${game.extra}`;
+    if (isDuel()) return `Duelo · rodada ${Math.floor(game.turn / 2) + 1} de ${game.rounds}`;
     return game.goal === 'points'
       ? `Rodada ${game.turn + 1} · primeiro a ${game.target} pontos`
       : `Rodada ${game.turn + 1}${n !== Infinity ? ' de ' + n : ''}`;
@@ -899,6 +921,8 @@
           <span class="arrow">→</span>
           <div>${avatar(g, 'md')}<small>Adivinha</small><b>${esc(g.name)}</b></div>
         </div>`}
+        ${isDuel() || game.sudden ? `<p class="duel-score">${game.players.map((p) => `<span>${esc(p.name)} <b>${p.score}</b></span>`).join('<i>×</i>')}</p>` : ''}
+        ${game.sudden ? '<p class="note sudden">Empate no fim! Morte súbita: mais uma volta para cada um até alguém passar na frente.</p>' : ''}
         <p class="big-artist">${game.mode === 'artist' ? `Artista sorteado de <b>${esc(genreLabel())}</b>` : game.mode === 'cover' ? `Capa sorteada de <b>${esc(genreLabel())}</b>` : `Artista: <b>${esc(g.artist)}</b>`}</p>
         <p class="muted">${hint}</p>
         ${Net.online && !settings.me && !isHost() ? `<div class="me-inline">${meFields()}</div>` : ''}
@@ -1109,7 +1133,7 @@
             ? `<b>${who} acertou! +1</b><small>Chutou "${esc(v.text)}"${v.tries > 1 ? ` na ${v.tries}ª tentativa` : ' de primeira'}</small>`
             : `<b>${v.text ? `${who} errou` : `${who} desistiu`}</b>${(c.guesses || []).length ? `<small>Chutes: ${(c.guesses || []).map(esc).join(', ')}</small>` : ''}`}</div>`;
         })()}
-        ${isDriver() || canGuess() ? `<button class="btn primary big" data-action="answer" data-ok="${c.verdict && c.verdict.ok ? 1 : 0}">${game.goal === 'rounds' && game.turn + 1 >= totalTurns() ? 'Ver o resultado' : 'Próxima vez'}</button>` : `<p class="muted">Aguardando a próxima vez…</p>`}
+        ${isDriver() || canGuess() ? `<button class="btn primary big" data-action="answer" data-ok="${c.verdict && c.verdict.ok ? 1 : 0}">${game.goal !== 'points' && game.turn + 1 >= totalTurns() ? 'Ver o resultado' : 'Próxima vez'}</button>` : `<p class="muted">Aguardando a próxima vez…</p>`}
       </section>`;
   }
 
@@ -2128,6 +2152,7 @@
       } else {
         s.streak = 0; s.miss += 1; s.worstMiss = Math.max(s.worstMiss, s.miss);
       }
+      countGenre(s, (game.current && game.current.artist) || gPl.artist, ok, game.genre);
     });
     if (djPl !== gPl) award(linkPlayer(djPl), (s, xp) => { s.djs += 1; xp(XP.dj); });
     saveProfiles();
@@ -2142,9 +2167,68 @@
       s.games += 1; xp(XP.game);
       if (!solo && pl.score === top && top > 0) { s.wins += 1; xp(XP.win); }
     })));
+    recordH2H();
     saveProfiles();
     const winners = game.players.filter((p) => p.score === top && top > 0).map((p) => p.name);
     addHistory({ kind: 'game', mode: game.mode, room: room(), players: game.players.map((p) => ({ name: p.name, score: p.score })), winner: solo ? '' : winners.join(' e '), rounds: (game.history || []).slice(-60) });
+  }
+
+  // Confrontos: para cada par de contas na mesma partida, quem fez mais pontos (vitória, derrota ou empate)
+  function recordH2H() {
+    const ps = game.players.map((pl) => ({ pl, pr: effUser(pl) && getProfile(effUser(pl)) })).filter((x) => x.pr);
+    ps.forEach((a) => ps.forEach((b) => {
+      if (a === b) return;
+      const h = a.pr.h2h = a.pr.h2h || {};
+      const r = h[b.pr.id] = h[b.pr.id] || { w: 0, l: 0, d: 0, last: 0 };
+      if (a.pl.score > b.pl.score) r.w += 1; else if (a.pl.score < b.pl.score) r.l += 1; else r.d += 1;
+      r.last = Date.now();
+    }));
+    if (ps.length > 1) saveProfiles();
+  }
+  // Maior rival: com quem mais jogou; empate de jogos fica com o mais equilibrado
+  function rivals(p) {
+    return Object.entries(p.h2h || {}).map(([id, r]) => ({ id, ...r, n: r.w + r.l + r.d, pr: getProfile(id) })).filter((x) => x.pr && x.n)
+      .sort((a, b) => b.n - a.n || Math.abs(a.w - a.l) - Math.abs(b.w - b.l) || b.last - a.last);
+  }
+  function h2hCard(p) {
+    const rs = rivals(p);
+    if (!rs.length) return '';
+    const top = rs[0];
+    return `<section class="card">
+      <h2>Confrontos</h2>
+      <p class="rival">Maior rival: ${avatar(top.pr, 'sm')} <b>${esc(top.pr.name)}</b> <span class="muted">@${esc(top.id)}</span> · ${top.w}V ${top.l}D${top.d ? ` ${top.d}E` : ''}</p>
+      <table class="h2h"><thead><tr><th>Contra</th><th>Vitórias</th><th>Derrotas</th><th>Empates</th></tr></thead><tbody>
+      ${rs.slice(0, 10).map((r) => `<tr><td>${esc(r.pr.name)} <small class="muted">@${esc(r.id)}</small></td><td>${r.w}</td><td>${r.l}</td><td>${r.d}</td></tr>`).join('')}
+      </tbody></table>
+    </section>`;
+  }
+
+  // ---------- Estatísticas por gênero ----------
+  let genreIndex = null;
+  function genreOf(artist) {
+    if (!genreIndex) { genreIndex = {}; Object.entries(GENRES).forEach(([g, list]) => list.forEach((a) => { const k = norm(a); if (!genreIndex[k]) genreIndex[k] = g; })); }
+    if (!artist) return '';
+    const k = norm(String(artist).replace(/\s*\(demo\)$/i, ''));
+    if (genreIndex[k]) return genreIndex[k];
+    const main = norm(String(artist).split(/\s*(?:&|,| e | x | feat\.? )\s*/i)[0]);
+    return genreIndex[main] || '';
+  }
+  function countGenre(s, artist, ok, fallback) {
+    const g = genreOf(artist) || (GENRES[fallback] ? fallback : '');
+    if (!g) return;
+    s.genres = s.genres || {};
+    const r = s.genres[g] = s.genres[g] || [0, 0]; // [acertos, tentativas]
+    r[1] += 1; if (ok) r[0] += 1;
+  }
+  function genreCard(p) {
+    const gs = Object.entries((p.stats && p.stats.genres) || {}).filter(([, r]) => r[1]).sort((a, b) => b[1][1] - a[1][1]);
+    if (!gs.length) return '';
+    const best = gs.filter(([, r]) => r[1] >= 5).sort((a, b) => b[1][0] / b[1][1] - a[1][0] / a[1][1])[0];
+    return `<section class="card">
+      <h2>Por gênero</h2>
+      ${best ? `<p class="small">Mais forte em <b>${esc(best[0])}</b>: ${Math.round((best[1][0] / best[1][1]) * 100)}% de acerto.</p>` : '<p class="muted small">Com 5 músicas de um gênero aparece o seu ponto forte.</p>'}
+      <ul class="gstats">${gs.slice(0, 10).map(([g, r]) => { const pct = Math.round((r[0] / r[1]) * 100); return `<li><span>${esc(g)}</span><span class="gbar"><i style="width:${pct}%"></i></span><b>${pct}%</b><small class="muted">${r[0]}/${r[1]}</small></li>`; }).join('')}</ul>
+    </section>`;
   }
 
   // Batalha: o XP vai para o personagem deste aparelho
@@ -2329,6 +2413,8 @@
         </div>
         <p class="muted small">Acertos por modo: instrumental ${s.introHits} · 30s ${s.s30Hits} · música toda ${s.fullHits} · capa ${s.coverHits} · foto ${s.artistHits} · clipe ${s.videoHits} · com 1 segundo ${s.oneSec}</p>
       </section>
+      ${genreCard(p)}
+      ${h2hCard(p)}
 
       <section class="card">
         <div class="av-tabs" role="tablist">${AV_TABS.map(([id, label]) => `<button class="${tab[0] === id && ui.avTab !== 'titulos' ? 'on' : ''}" data-action="av-tab" data-tab="${id}" role="tab">${label}</button>`).join('')}<button class="${ui.avTab === 'titulos' ? 'on' : ''}" data-action="av-tab" data-tab="titulos" role="tab">Títulos</button></div>
@@ -2758,6 +2844,7 @@
     }
     if (st.daily) st.daily.log.push({ ok, stage, title: st.song.title });
     award(p, (s, xp) => {
+      countGenre(s, st.song && st.song.artist, ok, st.song && st.song.genre);
       s.infPlays += 1; s.plays += 1;
       if (ok || typed) xp(XP.infPlay);
       if (ok) {
@@ -3069,6 +3156,8 @@
     if (new Set(users).size !== users.length) return 'Dois jogadores estão com o mesmo @usuário. Troque em um deles.';
     const noArtist = ps.find((p) => !p.artist);
     if (noArtist && !genreOnly()) return `${noArtist.name} ainda não tem artista.`;
+    if (game.goal === 'duel' && ps.length !== 2) return 'O duelo é só para 2 jogadores. Troque "Quem ganha" ou ajuste a turma.';
+    if (game.goal === 'duel' && ![3, 5, 7, 9].includes(game.rounds)) game.rounds = 3;
     if (game.mode === 'video' && !settings.ytKey) return 'O modo videoclipe usa o YouTube. Coloque a chave do YouTube em Ajustes.';
     if (game.mode === 'cover' && game.source === 'local') return 'A pasta de músicas não tem capas. Para o modo capa, use Deezer, YouTube ou Spotify.';
     if (game.source === 'spotify' && !Sources.spotify.connected()) return 'Conecte o Spotify em Ajustes primeiro.';
@@ -3397,8 +3486,15 @@
     game.current = null;
     game.playback = null;
     ui.error = '';
-    if (game.turn >= totalTurns()) go('end');
-    else go('turn');
+    if (duelDecided()) return go('end');
+    if (game.turn >= totalTurns()) {
+      if (game.players.length > 1 && topTied() && (game.extra || 0) < SUDDEN_MAX) {
+        game.extra = (game.extra || 0) + 1; game.sudden = true;
+        return go('turn');
+      }
+      return go('end');
+    }
+    go('turn');
   }
 
   const actions = {
@@ -3442,6 +3538,7 @@
       game.history = [];
       game.recorded = false;
       game.rewards = {};
+      game.extra = 0; game.sudden = false;
       go('turn');
     },
     'open-pick'() { openPick(); },
@@ -3514,8 +3611,8 @@
       if (game.goal === 'points' && g.score >= game.target) { stopAudio(); game.current = null; return go('end'); }
       nextTurn();
     },
-    rematch() { stopAudio(); game.players.forEach((p) => { p.score = 0; }); game.turn = 0; game.recorded = false; game.history = []; game.played = []; game.rewards = {}; game.current = null; go('turn'); },
-    'to-menu'() { stopAudio(); game.players.forEach((p) => { p.score = 0; }); game.turn = 0; game.recorded = false; game.history = []; game.rewards = {}; game.current = null; ui.page = null; go('setup'); },
+    rematch() { stopAudio(); game.players.forEach((p) => { p.score = 0; }); game.turn = 0; game.recorded = false; game.history = []; game.played = []; game.rewards = {}; game.current = null; game.extra = 0; game.sudden = false; go('turn'); },
+    'to-menu'() { stopAudio(); game.players.forEach((p) => { p.score = 0; }); game.turn = 0; game.recorded = false; game.history = []; game.rewards = {}; game.current = null; game.extra = 0; game.sudden = false; ui.page = null; go('setup'); },
     'new-game'() {
       const old = game;
       game = newGame();

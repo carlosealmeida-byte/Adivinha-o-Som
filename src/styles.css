@@ -693,3 +693,20 @@ main[data-view="login"] { max-width: 560px; }
 .rw-chip.muted { color: var(--muted); }
 @media (prefers-reduced-motion: reduce) { .rw-bar i { animation: none; } }
 .toast { border: 1px solid var(--line-strong); }
+
+/* v1.19: duelo, morte súbita, confrontos e gêneros */
+.duel-score { display: flex; justify-content: center; align-items: baseline; gap: 14px; font-size: 1.05rem; margin: 6px 0; }
+.duel-score b { font-size: 1.6rem; margin-left: 4px; font-variant-numeric: tabular-nums; }
+.duel-score i { color: var(--muted); font-style: normal; }
+.note.sudden { border-color: var(--warn); }
+.rival { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.h2h { width: 100%; border-collapse: collapse; font-size: 14px; margin-top: 8px; }
+.h2h th, .h2h td { text-align: left; padding: 6px 4px; border-bottom: 1px solid var(--line); }
+.h2h th:not(:first-child), .h2h td:not(:first-child) { text-align: right; font-variant-numeric: tabular-nums; width: 70px; }
+.h2h th { color: var(--muted); font-weight: 600; font-size: 12px; }
+.gstats { list-style: none; padding: 0; margin: 8px 0 0; display: grid; gap: 8px; }
+.gstats li { display: grid; grid-template-columns: minmax(90px, 160px) 1fr 44px 52px; gap: 10px; align-items: center; font-size: 14px; }
+.gstats li span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gbar { height: 8px; border-radius: 99px; background: var(--surface); overflow: hidden; }
+.gbar i { display: block; height: 100%; background: var(--accent); border-radius: 99px; }
+.gstats b, .gstats small { text-align: right; font-variant-numeric: tabular-nums; }
