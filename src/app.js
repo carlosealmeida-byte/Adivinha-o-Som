@@ -749,10 +749,12 @@
   async function checkUpdate() {
     if (window.ADOS_PREVIEW || !VERSION) return;
     try {
-      const r = await fetch('https://api.github.com/repos/carlosealmeida-byte/Adivinha-o-Som/releases/latest', { headers: { Accept: 'application/vnd.github+json' } });
+      // Lê o VERSION do GitHub (raw), e não a API: a API aceita só 60 consultas por hora por internet,
+      // e cada aparelho aberto na mesma casa gastava uma, deixando o Jogar.bat sem conseguir atualizar.
+      const r = await fetch('https://raw.githubusercontent.com/carlosealmeida-byte/Adivinha-o-Som/main/VERSION', { cache: 'no-store' });
       if (!r.ok) return;
-      const j = await r.json();
-      if (j && j.tag_name && isNewer(j.tag_name, VERSION)) { ui.update = { tag: j.tag_name, url: j.html_url }; render(); }
+      const v = (await r.text()).trim();
+      if (/^\d+\.\d+\.\d+$/.test(v) && isNewer(v, VERSION)) { ui.update = { tag: 'v' + v, url: 'https://github.com/carlosealmeida-byte/Adivinha-o-Som/releases/latest' }; render(); }
     } catch (e) { /* sem internet: segue a versão atual */ }
   }
 

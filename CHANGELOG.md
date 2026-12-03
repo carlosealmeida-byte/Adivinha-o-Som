@@ -1,5 +1,9 @@
 # Versões
 
+## v1.22.2
+
+- **Correção da atualização que não acontecia** ("Sem internet ou GitHub fora do ar"): o jogo aberto no navegador consultava a API do GitHub para avisar de versão nova, e cada aparelho aberto na mesma internet gastava uma das 60 consultas por hora que o GitHub permite. Com várias partidas e aparelhos, o limite acabava e o Jogar.bat ficava sem conseguir conferir. Agora o aviso de versão nova lê um arquivo simples do GitHub, que não tem esse limite.
+
 ## v1.22.1
 
 - **Atualização automática mais confiável** (Jogar.bat):
