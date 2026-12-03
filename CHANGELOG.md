@@ -1,5 +1,9 @@
 # Versões
 
+## v1.26.1
+
+- **Música mais tocada do álbum de verdade**: na batalha de capas (botão Ouvir), no modo Capa do álbum e no Infinito por década, a música de cada álbum agora é a primeira daquele álbum na lista de mais tocadas do artista no Deezer. Antes o jogo usava a "popularidade" de cada faixa do álbum, que às vezes vinha zerada e acabava tocando a primeira faixa.
+
 ## v1.26.0
 
 - **Saiu a opção "Tocar o som neste aparelho"**: o som sempre toca, em todos os modos e para todo mundo da sala.
