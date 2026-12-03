@@ -1,5 +1,11 @@
 # Versões
 
+## v1.25.0
+
+- **Correção do som**: a opção "Tocar o som neste aparelho" (que ficava salva no aparelho) deixava mudo até quem apertava Tocar. Agora quem toca sempre ouve; a opção só vale para quem acompanha a música do DJ na sala online. A batalha de capas também sempre toca para quem aperta Ouvir.
+- **Aviso de volume**: se o volume do jogo estiver em 0%, a tela de tocar avisa e tem o botão "Subir para 100%". Quando a música toca, aparece uma dica de onde conferir o som (volume do jogo, do Windows e aba silenciada).
+- **Capa do álbum agora é adivinhar o álbum**: a capa aparece pixelada, a música mais tocada daquele álbum toca de fundo e vale acertar o **nome do álbum**. Na resposta aparecem o álbum, o artista, o ano e a música que estava tocando.
+
 ## v1.24.0
 
 - **Você joga como você**: no modo Sozinho, quem está logado já aparece direto com a própria conta (personagem, nome e nível). Sumiram o campo de nome, o seletor de conta e a opção de convidado. Só em **Juntos num aparelho** dá para colocar outras pessoas, com conta ou de convidado.
