@@ -1,5 +1,10 @@
 # Versões
 
+## v1.26.0
+
+- **Saiu a opção "Tocar o som neste aparelho"**: o som sempre toca, em todos os modos e para todo mundo da sala.
+- **Jogando sozinho a música começa sozinha**: depois de escolher ou sortear a música, ela já toca, sem precisar apertar Tocar. O botão continua lá para pausar e tocar de novo.
+
 ## v1.25.0
 
 - **Correção do som**: a opção "Tocar o som neste aparelho" (que ficava salva no aparelho) deixava mudo até quem apertava Tocar. Agora quem toca sempre ouve; a opção só vale para quem acompanha a música do DJ na sala online. A batalha de capas também sempre toca para quem aperta Ouvir.

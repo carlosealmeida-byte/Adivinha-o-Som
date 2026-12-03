@@ -123,6 +123,7 @@
   const defaultSettings = { ytKey: '', introMax: 20, sound: true, me: '', volume: 100, token: '' };
   const savedSettings = store.get('ados.settings', {});
   let settings = Object.assign({}, defaultSettings, savedSettings);
+  settings.sound = true; // "Tocar o som neste aparelho" saiu na v1.26: o som sempre toca
   let marks = store.get('ados.marks', {}); // { trackKey: { vocal: segundos, mutes: [[ini, fim], ...] } }
 
   function blankPlayer(name) { return { name: name || '', artist: '', score: 0 }; }
@@ -600,8 +601,7 @@
   }
 
   function meFields() {
-    const sound = `<label class="check"><input type="checkbox" data-field="sound" ${settings.sound ? 'checked' : ''}> Tocar o som neste aparelho</label>
-      <p class="muted small">Todo mundo na mesma sala com uma caixinha? Deixe o som ligado só no aparelho da caixinha. Cada um na sua casa? Deixe ligado em todos.</p>`;
+    const sound = '';
     if (Accounts.on() && Accounts.me) return `<p class="muted small">Este aparelho é de <b>@${esc(Accounts.me)}</b> (${esc(Accounts.name(Accounts.me))}).</p>${sound}`;
     return `
       <label class="field">Este aparelho é de
@@ -610,8 +610,7 @@
           ${game.players.filter((p) => p.name.trim()).map((p) => `<option value="${esc(p.name)}" ${settings.me === p.name ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}
         </select>
       </label>
-      <label class="check"><input type="checkbox" data-field="sound" ${settings.sound ? 'checked' : ''}> Tocar o som neste aparelho</label>
-      <p class="muted small">Todo mundo na mesma sala com uma caixinha? Deixe o som ligado só no aparelho da caixinha. Cada um na sua casa? Deixe ligado em todos.</p>`;
+`;
   }
 
   function genreOptions() {
@@ -1186,7 +1185,6 @@
         ${game.mode === 'video' ? '<div id="video-slot" class="video-slot"></div>' : ''}
         <div class="meter"><div class="meter-fill" id="meter-fill"></div></div>
         <p class="clock"><span id="clock">0:00</span> <span id="state-label" class="muted"></span></p>
-        ${!settings.sound ? '<p class="muted small">O som está desligado neste aparelho (veja em Ajustes).</p>' : ''}
         ${guessBox()}
         ${canGuess() ? '<button class="btn ghost" data-action="reveal">Desistir e ver a resposta</button>' : ''}
       </section>`;
@@ -3604,6 +3602,7 @@
     go('play');
     try {
       await player.load(track);
+      if (isSolo() && game.current && game.current.key === track.key && !playState.started) startPlayback(true); // sozinho: toca na hora
     } catch (e) {
       playState.error = e.message || String(e);
       render();
@@ -4154,7 +4153,6 @@
       game.room = el.value;
       if (game.room === 'solo') setCount(1);
       else if (game.players.length < 2) setCount(2);
-      if (game.room === 'localDevices') { settings.sound = true; saveSettings(); }
       ui.error = ''; saveGame(); render(); ensureJoined(); return;
     }
     const f = el.dataset.field;
