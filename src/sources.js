@@ -60,6 +60,8 @@
           coverBig: t.album && (t.album.cover_xl || t.album.cover_big),
           url: t.preview,
           rank: t.rank || 0,
+          // quem participa da faixa além do artista principal (modo feat)
+          feats: (t.contributors || []).map((c) => c && c.name).filter((n) => n && norm(n) !== norm((t.artist && t.artist.name) || artistName)),
         }))
         .filter((t) => {
           const k = t.title.toLowerCase();

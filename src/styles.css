@@ -761,3 +761,11 @@ main[data-view="login"] { max-width: 560px; }
 .vs-side small { color: var(--muted); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .vs-side b { font-size: 1.3rem; font-variant-numeric: tabular-nums; }
 .vs-side.now { border-color: var(--accent); }
+
+/* v1.22: discografia contra discografia */
+.disco { list-style: none; padding: 0; margin: 8px 0 0; display: grid; gap: 6px; }
+.disco li { display: grid; grid-template-columns: 1fr auto auto; gap: 12px; align-items: center; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; }
+.disco li.win { border-color: var(--accent); }
+.disco-pts { font-family: var(--display); font-weight: 700; font-size: 1.2rem; font-variant-numeric: tabular-nums; }
+.disco li.win .disco-pts { color: var(--accent); }
+@media (max-width: 420px) { .disco li { grid-template-columns: 1fr auto; } .disco li .muted { grid-column: 1 / -1; grid-row: 2; } }
