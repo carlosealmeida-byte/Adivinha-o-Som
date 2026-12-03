@@ -85,17 +85,13 @@
   document.addEventListener('click', (e) => { if (!e.target.closest('#vol-pop, #vol-btn')) Volume.toggle(false); });
 
   const MODES = {
-    intro: {
-      name: 'Só o instrumental',
-      desc: 'Toca do começo e o DJ aperta "Começou a cantar" quando a voz entra. O ponto fica salvo e na próxima vez para sozinho. Melhor com YouTube ou pasta de músicas.',
-    },
     '30s': {
       name: 'Primeiros 30 segundos',
       desc: 'Toca 30 segundos e para sozinho.',
     },
     cover: {
       name: 'Capa do álbum',
-      desc: 'Sem som. A capa aparece pixelada e vai ficando nítida. Adivinhe a música.',
+      desc: 'Toca a música e a capa aparece pixelada, ficando nítida aos poucos. Adivinhe a música.',
     },
     artist: {
       name: 'Foto do artista',
@@ -114,7 +110,6 @@
   const ROOMS = {
     solo: { name: 'Sozinho', desc: 'Só você. O app escolhe e toca a música, você chuta.' },
     local1: { name: 'Juntos num aparelho', desc: 'Todo mundo na mesma tela. Passe o celular ou o PC para o DJ da vez.' },
-    localDevices: { name: 'Mesma sala, com celulares', desc: 'O PC na caixinha escolhe, toca e controla. Cada um chuta pelo celular, sem ver a música.', net: true },
     online: { name: 'Online', desc: 'Cada um na sua casa, ouvindo no próprio aparelho, tudo sincronizado. O DJ da vez escolhe e toca; quem hospeda administra.', net: true },
   };
 
@@ -163,6 +158,8 @@
   game.bcfg = Object.assign(newGame().bcfg, game.bcfg || {});
   if (game.source === 'spotify') game.source = 'deezer'; // Spotify saiu na v1.13 (regras do Spotify)
   if (game.bcfg.source === 'spotify') game.bcfg.source = 'deezer';
+  if (game.room === 'localDevices') game.room = 'online'; // "Mesma sala, com celulares" saiu na v1.23
+  if (!MODES[game.mode]) game.mode = '30s'; // o modo instrumental saiu na v1.23
   if (!game.room || !ROOMS[game.room]) game.room = game.players.length === 1 ? 'solo' : 'local1';
   game.playback = null;
 
@@ -473,7 +470,7 @@
       const off = v.net && !Net.online;
       return `<label class="room-opt ${r === k ? 'on' : ''} ${off ? 'off' : ''}">
         <input type="radio" name="room" value="${k}" ${r === k ? 'checked' : ''} ${off || !isHost() ? 'disabled' : ''}>
-        <b>${v.name}</b><small>${v.desc}${off ? ' Abra pelo Jogar.bat para usar.' : ''}</small></label>`;
+        <b>${v.name}</b><small>${v.desc}${off ? ' Abra pelo Adivinha o Som.exe para usar.' : ''}</small></label>`;
     }).join('');
     return `<section class="card"><h2>Como vocês vão jogar?</h2><div class="room-grid">${opts}</div></section>`;
   }
@@ -594,8 +591,7 @@
       <section class="card net">
         <h2>Sala na rede</h2>
         ${host ? `
-          <p class="muted small">Para os amigos entrarem sem digitar nada, mande o convite para eles (WhatsApp, Discord…). Eles dão dois cliques e o jogo abre. Precisa estar na mesma rede: mesmo Wi-Fi ou mesma rede no Radmin VPN.</p>
-          <a class="btn" href="api/convite" download="Entrar no jogo.bat">${icon('download')} Baixar convite (Entrar no jogo.bat)</a>` : ''}
+          <p class="muted small">Os amigos entram abrindo um dos endereços abaixo no navegador. Precisa estar na mesma rede: mesmo Wi-Fi ou mesma rede no Radmin VPN.</p>` : ''}
         <details class="help"><summary>Endereços da sala</summary>
           <ul class="addr">${addrs || '<li class="muted">(nenhum endereço de rede encontrado)</li>'}</ul>
         </details>
@@ -632,7 +628,7 @@
     const n = Sources.local.tracks.length;
     if (!n) {
       return `<p class="warn">Nenhuma música encontrada. ${Net.online
-        ? 'Coloque arquivos na pasta <b>musicas</b> ao lado do Jogar.bat (ex.: <code>musicas/Funk/Anitta/Envolver.mp3</code>) e toque em <button class="link" data-action="reload-library">Atualizar</button>.'
+        ? 'Coloque arquivos na pasta <b>musicas</b> do jogo (ex.: <code>musicas/Funk/Anitta/Envolver.mp3</code>) e toque em <button class="link" data-action="reload-library">Atualizar</button>.'
         : 'Escolha a pasta em <button class="link" data-action="settings">Ajustes</button>.'}</p>`;
     }
     return `<p class="muted small">${n} música(s) de ${Sources.local.artists().length} artista(s). <button class="link" data-action="reload-library">Atualizar</button></p>`;
@@ -734,7 +730,7 @@
     return `
       <section class="card update-card">
         <span class="eyebrow">Versão nova: ${esc(u.tag)}</span>
-        <p>${win ? 'Feche o jogo e abra o <b>Jogar.bat</b> de novo: ele se atualiza sozinho e mantém suas músicas e configurações.' : 'Baixe a versão nova e extraia por cima da pasta do jogo. Suas músicas e configurações continuam.'}</p>
+        <p>${win ? 'Feche o jogo e abra o <b>Adivinha o Som</b> de novo: ele se atualiza sozinho e mantém suas músicas e configurações.' : 'Baixe a versão nova e extraia por cima da pasta do jogo. Suas músicas e configurações continuam.'}</p>
         <a class="btn small" href="${esc(u.url)}" target="_blank" rel="noopener">Ver o que mudou</a>
       </section>`;
   }
@@ -1293,7 +1289,7 @@
         </details>
         <h2>Pasta de músicas (offline)</h2>
         ${Net.online
-          ? `<p class="muted small">Usando a pasta <b>musicas</b> do computador que abriu o Jogar.bat. Organize como <code>musicas/Gênero/Artista/música.mp3</code> (o gênero é opcional).</p>${localStatus()}`
+          ? `<p class="muted small">Usando a pasta <b>musicas</b> do computador que abriu o jogo. Organize como <code>musicas/Gênero/Artista/música.mp3</code> (o gênero é opcional).</p>${localStatus()}`
           : `<p class="muted small">Escolha uma pasta com suas músicas (organizada como <code>Gênero/Artista/música.mp3</code> ou <code>Artista/música.mp3</code>). Elas tocam só neste aparelho e não saem dele.</p>
              <label class="btn"><input type="file" data-field="folder" webkitdirectory directory multiple hidden>Escolher pasta</label>
              <label class="btn ghost"><input type="file" data-field="files" accept="audio/*" multiple hidden>Escolher arquivos</label>
@@ -1307,12 +1303,7 @@
           </select>
         </label>
         <h2>Jogo</h2>
-        <label class="field">Modo instrumental: parar sozinho depois de
-          <select data-field="introMax">
-            ${[8, 10, 15, 20, 30, 45].map((n) => `<option value="${n}" ${settings.introMax === n ? 'selected' : ''}>${n} segundos</option>`).join('')}
-          </select>
-        </label>
-        <p class="muted small">Marcações salvas (início da voz e trechos abafados): ${markCount} música(s).
+        <p class="muted small">Trechos abafados salvos: ${markCount} música(s).
           ${markCount ? `<button class="link" data-action="clear-all-marks">${ui.confirmClear ? 'Toque de novo para apagar' : 'Apagar todas'}</button>` : ''}</p>
       </section>`;
   }
@@ -1360,6 +1351,12 @@
             ${Sources.demo ? `<option value="demo" ${c.source === 'demo' ? 'selected' : ''}>Álbuns de demonstração</option>` : ''}
           </select>
         </label>
+        ${c.source !== 'demo' ? `<label class="field">A música de cada capa toca pelo
+          <select data-field="b-audio">
+            <option value="deezer" ${c.audio !== 'youtube' ? 'selected' : ''}>Deezer (prévia de 30s)</option>
+            <option value="youtube" ${c.audio === 'youtube' ? 'selected' : ''} ${settings.ytKey ? '' : 'disabled'}>YouTube (música inteira)${settings.ytKey ? '' : ': coloque a chave em Ajustes'}</option>
+          </select>
+        </label>` : ''}
         ${Net.online ? `
           <label class="field">Quantas pessoas votam em cada confronto
             <select data-field="b-voters">${Array.from({ length: 12 }, (_, k) => k + 1).map((n) => `<option value="${n}" ${c.voters === n ? 'selected' : ''}>${n === 1 ? '1 (quem tocar primeiro decide)' : n + ' pessoas (ganha a maioria)'}</option>`).join('')}</select>
@@ -1735,6 +1732,13 @@
     const t = al.source === 'demo' ? Sources.demo.albumTopTrack(al)
       : al.source === 'spotify' ? await Sources.spotify.albumTopTrack(al.spId)
         : await Sources.deezer.albumTopTrack(al.dzId);
+    // Com a chave do YouTube, a mesma música toca inteira pelo YouTube (a capa e o nome continuam do Deezer)
+    if (t && al.source !== 'demo' && game.bcfg.audio === 'youtube' && settings.ytKey) {
+      try {
+        const yt = (await Sources.youtube.getTracks({ artist: `${al.artist} ${t.title}` }, settings.ytKey))[0];
+        if (yt) { albumTracks[al.id] = Object.assign({}, yt, { title: t.title, artist: al.artist, cover: t.cover || al.cover }); return albumTracks[al.id]; }
+      } catch (e) { /* sem YouTube agora: usa a prévia do Deezer */ }
+    }
     if (t) albumTracks[al.id] = t;
     return t;
   }
@@ -1911,7 +1915,7 @@
     ['afiado', 'Ouvido Afiado', '10 acertos', (s) => s.hits >= 10],
     ['campeao', 'Campeão da Noite', 'Ganhar uma partida', (s) => s.wins >= 1],
     ['pefrio', 'Pé Frio', 'Errar 5 seguidas', (s) => s.worstMiss >= 5],
-    ['intro', 'Mestre do Instrumental', '10 acertos no modo instrumental', (s) => s.introHits >= 10],
+    ['intro', 'Mestre do Instrumental', '10 acertos no antigo modo instrumental', (s) => s.introHits >= 10, true],
     ['digitador', 'Dedo Rápido', 'Acertar 10 digitando de primeira', (s) => s.firstTry >= 10],
     ['relampago', 'Relâmpago', '10 acertos nos 30 segundos', (s) => s.s30Hits >= 10],
     ['censura', 'Detetive da Censura', '10 acertos no modo música toda', (s) => s.fullHits >= 10],
@@ -2501,7 +2505,7 @@
           <div><b>${s.infBest}</b><small>recorde no infinito</small></div>
           <div><b>${s.votes}</b><small>votos na batalha</small></div>
         </div>
-        <p class="muted small">Acertos por modo: instrumental ${s.introHits} · 30s ${s.s30Hits} · música toda ${s.fullHits} · capa ${s.coverHits} · foto ${s.artistHits} · clipe ${s.videoHits} · com 1 segundo ${s.oneSec}</p>
+        <p class="muted small">Acertos por modo: 30s ${s.s30Hits} · música toda ${s.fullHits} · capa ${s.coverHits} · foto ${s.artistHits} · clipe ${s.videoHits} · com 1 segundo ${s.oneSec}</p>
       </section>
       ${genreCard(p)}
       ${h2hCard(p)}
@@ -2512,6 +2516,7 @@
           <div class="titles">
             ${TITLES.map((t) => {
               const has = ctx.titles.includes(t[0]);
+              if (t[4] && !has) return ''; // título de modo que saiu do jogo: só aparece para quem já tinha
               return `<button class="title-opt ${p.title === t[0] ? 'on' : ''}" data-action="${has ? 'av-title' : 'noop'}" data-value="${t[0]}" ${has ? '' : 'aria-disabled="true"'}><b>${has ? '' : icon('lock') + ' '}${esc(t[1])}</b><small>${esc(t[2])}</small></button>`;
             }).join('')}
           </div>
@@ -3299,6 +3304,8 @@
   const PIX = [5, 8, 12, 18, 28, 44, 70, 0]; // tamanho do pixel em blocos (0 = imagem nítida)
   const imgCache = {};
   function isImageMode() { return game.mode === 'cover' || game.mode === 'artist'; }
+  // No modo capa a música toca junto (prévia do Deezer, YouTube etc.); a foto do artista continua sem som
+  function coverAudio(c) { c = c || game.current; return game.mode === 'cover' && !!c && !!(c.url || c.videoId || c.path); }
   function isVisualMode() { return isImageMode() || game.mode === 'video'; }
 
   function drawPixel() {
@@ -3333,6 +3340,7 @@
 
   function renderImagePlay(driver) {
     const c = game.current;
+    if (driver && coverAudio(c)) ensurePlayState();
     const lv = c.level || 0;
     const ask = game.mode === 'artist' ? 'quem é?' : 'que música é essa?';
     return `
@@ -3344,6 +3352,12 @@
         <p id="pix-err" class="error" hidden>Não consegui carregar a imagem.</p>
         <div class="meter"><div class="meter-fill" style="width:${Math.round((lv / (PIX.length - 1)) * 100)}%"></div></div>
         <p class="clock"><span>Nitidez ${lv + 1} de ${PIX.length}</span><span class="muted">${c.auto && lv < PIX.length - 1 ? 'clareando sozinho' : ''}</span></p>
+        ${driver && coverAudio(c) && playState ? `
+          <div class="cover-audio">
+            <button class="btn small" data-action="toggle-play">${playState.playing ? 'Pausar a música' : (playState.started ? 'Continuar a música' : 'Tocar a música')}</button>
+            <span class="muted small"><span id="clock">0:00</span> <span id="state-label">${esc(playState.label || '')}</span></span>
+          </div>
+          ${playState.error ? `<p class="error">${esc(playState.error)}</p>` : ''}` : ''}
         ${driver ? `
           <div class="btn-row">
             <button class="btn primary" data-action="pix-more" ${lv >= PIX.length - 1 ? 'disabled' : ''}>Mais nítido</button>
@@ -3524,7 +3538,14 @@
       try { game.current = await prepareVisual(track); } catch (e) { ui.error = e.message || String(e); return render(); }
       keepSecret(game.current);
       game.playback = null;
-      return go('play');
+      go('play');
+      if (coverAudio()) {
+        playState = newPlayState();
+        player = playerFor(game.current);
+        bindPlayer(player);
+        try { await player.load(game.current); startPlayback(true); } catch (e) { playState.error = e.message || String(e); render(); }
+      }
+      return;
     }
     const m = markFor(track.key);
     game.current = Object.assign({}, track, { mutes: m.mutes.slice(), vocal: m.vocal });
@@ -3681,7 +3702,7 @@
 
   function loop() {
     if (game.screen === 'battle') { battleAudioLoop(); return; }
-    if (game.screen === 'play' && isImageMode()) { if (isDriver()) imageLoop(); return; }
+    if (game.screen === 'play' && isImageMode()) { if (isDriver()) imageLoop(); if (!coverAudio()) return; }
     if (isDriver()) {
       if (game.screen === 'play' && playState && playState.playing) {
         const t = player.time();

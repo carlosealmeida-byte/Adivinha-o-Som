@@ -1,5 +1,13 @@
 # Versões
 
+## v1.23.0
+
+- **Agora é um aplicativo: `Adivinha o Som.exe`**, com logo novo (disco verde-limão com um "?"). Na primeira vez que abre, ele cria o atalho **Adivinha o Som** na área de trabalho e no menu Iniciar. Ele faz o mesmo que o Jogar.bat: confere a atualização, libera a rede na primeira vez e abre a sala. Na atualização, o .exe em uso vira `Adivinha o Som.exe.antigo` e o novo entra no lugar. O `Jogar.bat` continua funcionando e só abre o .exe.
+- **Capa do álbum com música**: a música toca enquanto a capa vai ficando nítida (antes era sem som). Tem botão para pausar e continuar.
+- **Batalha de capas**: com a chave do YouTube em Ajustes, dá para escolher que a música de cada capa toque inteira pelo YouTube em vez da prévia de 30s do Deezer.
+- **Saíram**: o modo Só o instrumental, a sala "Mesma sala, com celulares" (quem estava nela passa para Online) e o botão de baixar o convite.
+- **Visual**: listas de opção no tema escuro do jogo (sem o azul do Windows), com seta e marcação da opção escolhida; logo novo no topo e no ícone.
+
 ## v1.22.2
 
 - **Correção da atualização que não acontecia** ("Sem internet ou GitHub fora do ar"): o jogo aberto no navegador consultava a API do GitHub para avisar de versão nova, e cada aparelho aberto na mesma internet gastava uma das 60 consultas por hora que o GitHub permite. Com várias partidas e aparelhos, o limite acabava e o Jogar.bat ficava sem conseguir conferir. Agora o aviso de versão nova lê um arquivo simples do GitHub, que não tem esse limite.
