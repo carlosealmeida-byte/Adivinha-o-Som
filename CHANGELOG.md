@@ -1,5 +1,12 @@
 # Versões
 
+## v1.22.1
+
+- **Atualização automática mais confiável** (Jogar.bat):
+  - Se a consulta à API do GitHub falhar (por exemplo, pelo limite de 60 consultas por hora da mesma internet), o jogo confere a versão direto na página de versões do GitHub e atualiza do mesmo jeito.
+  - Se o jogo já estiver aberto em outra janela preta, agora a janela avisa claramente que tem versão nova e pede para fechar todas as janelas do jogo e abrir de novo. Antes ela só pulava a atualização.
+  - A janela mostra qual versão você tem e o motivo quando não dá para conferir.
+
 ## v1.22.0
 
 - **Nostalgia** (aba Infinito, com Deezer): escolha a década (anos 70 a 2020) e só tocam músicas lançadas nela, dos gêneros marcados. Na revelação aparece o ano.

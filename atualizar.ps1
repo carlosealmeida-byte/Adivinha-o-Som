@@ -2,7 +2,7 @@
 # Confere a ultima versao no GitHub. Se tiver uma nova, baixa o .zip e troca os arquivos do jogo.
 # A pasta "musicas" e as configuracoes (salvas no navegador) nao sao mexidas.
 # Antes de trocar, guarda a versao atual em "backup\v<versao>". Se a troca falhar, volta sozinho.
-# Com uma sala aberta (servidor rodando), nao atualiza: deixa para a proxima vez.
+# Com uma sala aberta (outra janela do jogo rodando), nao atualiza e avisa para fechar e abrir de novo.
 # Codigos de saida: 0 = nada mudou, 10 = atualizou (o Jogar.bat reabre com a versao nova).
 param([switch]$SoConferir)
 
@@ -17,33 +17,63 @@ function Parse-Ver([string]$s) {
   try { return [version]$s } catch { return $null }
 }
 
-# Sala aberta? Entao tem partida rolando: nao mexe em nada agora
-try {
-  $null = Invoke-RestMethod -Uri 'http://127.0.0.1:8080/api/info' -TimeoutSec 2
-  Write-Host 'Tem uma sala do jogo aberta neste PC. A atualizacao fica para quando ela fechar.'
-  exit 0
-} catch {}
-
 $local = $null
 try { $local = Parse-Ver (Get-Content (Join-Path $Root 'VERSION') -Raw) } catch {}
-if (-not $local) { exit 0 }
+if (-not $local) { Write-Host 'Nao achei o arquivo VERSION: pulando a atualizacao.'; exit 0 }
+Write-Host "Conferindo se tem versao nova (voce tem a v$local)..."
 
+[Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
+$UA = @{ 'User-Agent' = 'Adivinha-o-Som-atualizador' }
+
+# Ultima versao publicada. Primeiro pela API do GitHub (traz o SHA-256 do .zip).
+# Se a API recusar (limite de 60 consultas por hora por internet) ou falhar, pergunta direto
+# para a pagina de versoes do GitHub, que nao tem esse limite.
+$tag = $null; $zipUrl = $null; $digest = $null; $motivo = ''
 try {
-  [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
-  $headers = @{ 'User-Agent' = 'Adivinha-o-Som-atualizador'; 'Accept' = 'application/vnd.github+json' }
-  $rel = Invoke-RestMethod -Uri "https://api.github.com/repos/$Repo/releases/latest" -Headers $headers -TimeoutSec 6
+  $rel = Invoke-RestMethod -Uri "https://api.github.com/repos/$Repo/releases/latest" -Headers ($UA + @{ 'Accept' = 'application/vnd.github+json' }) -TimeoutSec 8
+  $asset = $rel.assets | Where-Object { $_.name -like 'Adivinha-o-Som-*.zip' } | Select-Object -First 1
+  if ($rel.tag_name -and $asset) { $tag = $rel.tag_name; $zipUrl = $asset.browser_download_url; $digest = $asset.digest }
 } catch {
-  Write-Host 'Sem internet ou GitHub fora do ar: abrindo a versao que ja esta aqui.'
+  $code = 0; try { $code = [int]$_.Exception.Response.StatusCode } catch {}
+  $motivo = if ($code -eq 403 -or $code -eq 429) { 'limite de consultas do GitHub' } else { $_.Exception.Message }
+}
+if (-not $tag) {
+  try {
+    $r = Invoke-WebRequest -Uri "https://github.com/$Repo/releases/latest" -Headers $UA -UseBasicParsing -TimeoutSec 10
+    $final = $null
+    try { $final = $r.BaseResponse.ResponseUri.AbsoluteUri } catch {}
+    if (-not $final) { try { $final = $r.BaseResponse.RequestMessage.RequestUri.AbsoluteUri } catch {} }
+    if ($final -match '/releases/tag/(v[0-9][0-9.]*)$') {
+      $tag = $Matches[1]
+      $zipUrl = "https://github.com/$Repo/releases/download/$tag/Adivinha-o-Som-$tag.zip"
+    }
+  } catch { if (-not $motivo) { $motivo = $_.Exception.Message } }
+}
+if (-not $tag) {
+  Write-Host "Nao consegui conferir a versao no GitHub ($motivo). Abrindo a v$local que ja esta aqui."
   exit 0
 }
 
-$remote = Parse-Ver $rel.tag_name
+$remote = Parse-Ver $tag
 if (-not $remote -or $remote -le $local) { Write-Host "Voce esta na versao mais nova (v$local)."; exit 0 }
-
-$asset = $rel.assets | Where-Object { $_.name -like 'Adivinha-o-Som-*.zip' } | Select-Object -First 1
-if (-not $asset) { exit 0 }
 Write-Host ''
 Write-Host "Versao nova encontrada: v$local -> v$remote"
+
+# Sala aberta neste PC (outra janela do Jogar.bat)? Pode ter partida rolando: nao troca nada agora
+$aberta = $null
+foreach ($porta in 8080..8089) {
+  try {
+    $info = Invoke-RestMethod -Uri "http://127.0.0.1:$porta/api/info" -TimeoutSec 1
+    if ($info.server -and $info.version) { $aberta = $porta; break }
+  } catch {}
+}
+if ($aberta) {
+  Write-Host "Mas o jogo ja esta aberto em outra janela preta (sala na porta $aberta)." -ForegroundColor Yellow
+  Write-Host 'Para nao atrapalhar uma partida, a atualizacao nao foi feita.' -ForegroundColor Yellow
+  Write-Host 'Feche TODAS as janelas pretas do jogo e abra o Jogar.bat de novo para atualizar.' -ForegroundColor Yellow
+  Write-Host ''
+  exit 0
+}
 if ($SoConferir) { exit 10 }
 Write-Host 'Baixando a atualizacao...'
 
@@ -52,11 +82,11 @@ New-Item -ItemType Directory -Path $tmp | Out-Null
 try {
   $zip = Join-Path $tmp 'jogo.zip'
   $ProgressPreference = 'SilentlyContinue'
-  Invoke-WebRequest -Uri $asset.browser_download_url -OutFile $zip -Headers @{ 'User-Agent' = 'Adivinha-o-Som-atualizador' } -UseBasicParsing -TimeoutSec 120
+  Invoke-WebRequest -Uri $zipUrl -OutFile $zip -Headers $UA -UseBasicParsing -TimeoutSec 120
 
   # Confere o arquivo baixado com o SHA-256 que o GitHub publica, quando houver
-  if ($asset.digest -and $asset.digest -like 'sha256:*') {
-    $want = $asset.digest.Substring(7).ToLowerInvariant()
+  if ($digest -and $digest -like 'sha256:*') {
+    $want = $digest.Substring(7).ToLowerInvariant()
     $got = (Get-FileHash -Path $zip -Algorithm SHA256).Hash.ToLowerInvariant()
     if ($want -ne $got) { throw 'O arquivo baixado nao confere com o publicado. Atualizacao cancelada.' }
   }
