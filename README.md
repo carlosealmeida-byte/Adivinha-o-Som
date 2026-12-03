@@ -40,7 +40,7 @@ Um celular na caixinha de som, ou cada um no seu PC pela mesma rede (Wi-Fi ou Ra
 |---|---|
 | Primeiros 30 segundos | Toca 30 segundos e para sozinho |
 | Música toda, com censura | Toca a música inteira. O DJ **segura para abafar** quando cantam o nome da música e pode pular partes |
-| Capa do álbum | A música toca e a capa dela, sorteada do gênero, aparece pixelada e vai ficando nítida |
+| Capa do álbum | A capa de um álbum sorteado do gênero aparece pixelada e vai ficando nítida, com a música mais tocada dele de fundo. Adivinhe o nome do álbum |
 | Foto do artista | Sem som. A foto de um artista do gênero aparece pixelada. Adivinhe quem é |
 | Videoclipe sem som | O clipe toca mudo e sem o título (precisa da chave do YouTube) |
 | **Infinito** (individual) | Escolha os gêneros: toca 1 segundo da música, e você pode pular para 2s, 3s, 4s e 5s. Digite o nome; acertar o artista mostra ele como dica. Não acaba nunca |

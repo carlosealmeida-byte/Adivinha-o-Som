@@ -91,7 +91,7 @@
     },
     cover: {
       name: 'Capa do álbum',
-      desc: 'Toca a música e a capa aparece pixelada, ficando nítida aos poucos. Adivinhe a música.',
+      desc: 'A capa aparece pixelada e vai ficando nítida, com a música mais tocada do álbum de fundo. Adivinhe o nome do álbum.',
     },
     artist: {
       name: 'Foto do artista',
@@ -287,10 +287,10 @@
 
   // ---------- Resposta escondida ----------
   // Enquanto a música toca, o nome dela não vai para a sala. Só o aparelho que escolheu guarda.
-  const SECRET = ['title', 'album', 'cover', 'coverBig', 'artist', 'url', 'videoId', 'uri', 'src', 'path', 'image'];
+  const SECRET = ['title', 'album', 'cover', 'coverBig', 'artist', 'url', 'videoId', 'uri', 'src', 'path', 'image', 'song', 'dzId', 'demoAlbum'];
   function hideKey(k) { let h = 5381; String(k).split('').forEach((ch) => { h = ((h * 33) ^ ch.charCodeAt(0)) >>> 0; }); return 'h:' + h.toString(36); }
   function hiddenFields() {
-    if (game.mode === 'cover') return ['title', 'album', 'artist'];
+    if (game.mode === 'cover') return ['title', 'album', 'artist', 'song', 'dzId', 'demoAlbum'];
     if (game.mode === 'artist') return ['title', 'artist', 'cover', 'coverBig', 'album'];
     const f = ['title', 'album', 'cover', 'coverBig'];
     if (room() === 'localDevices') f.push('url', 'videoId', 'uri', 'src', 'path'); // celular não toca, então nem recebe o áudio
@@ -848,7 +848,7 @@
             </select>
           </label>`}
         </div>
-        ${genreOnly() ? `<p class="note">${game.mode === 'cover' ? 'No modo capa as capas são sorteadas do gênero escolhido, não precisa escolher artista.' : 'No modo foto os artistas são sorteados do gênero escolhido.'}</p>` : ''}
+        ${genreOnly() ? `<p class="note">${game.mode === 'cover' ? 'No modo capa os álbuns são sorteados do gênero escolhido, não precisa escolher artista. Vale acertar o nome do álbum.' : 'No modo foto os artistas são sorteados do gênero escolhido.'}</p>` : ''}
         ${random && !genreOnly() ? `
           <div class="random-box">
             <label class="field">Gênero
@@ -957,7 +957,7 @@
     const driver = isDriver();
     const r = room();
     const me = settings.me;
-    const hint = isSolo() ? (game.mode === 'cover' ? 'O app sorteia uma capa. Tente adivinhar a música!' : game.mode === 'artist' ? 'O app sorteia um artista. Tente adivinhar quem é!' : 'O app sorteia a música e toca. Tente adivinhar!')
+    const hint = isSolo() ? (game.mode === 'cover' ? 'O app sorteia um álbum. Tente adivinhar o nome dele!' : game.mode === 'artist' ? 'O app sorteia um artista. Tente adivinhar quem é!' : 'O app sorteia a música e toca. Tente adivinhar!')
       // só no "Juntos num aparelho" o aparelho passa de mão em mão
       : !Net.online || r === 'local1' ? `Passe o celular para <b>${esc(d.name)}</b>. ${esc(g.name)}, não olhe a tela.`
       : r === 'localDevices' && isHost() ? `<b>${esc(d.name)}</b> escolhe a música aqui no computador. ${esc(g.name)} chuta pelo próprio celular.`
@@ -977,12 +977,12 @@
         </div>`}
         ${isDuel() || game.sudden ? `<p class="duel-score">${game.players.map((p) => `<span>${esc(p.name)} <b>${p.score}</b></span>`).join('<i>×</i>')}</p>` : ''}
         ${game.sudden ? '<p class="note sudden">Empate no fim! Morte súbita: mais uma volta para cada um até alguém passar na frente.</p>' : ''}
-        <p class="big-artist">${game.mode === 'artist' ? `Artista sorteado de <b>${esc(genreLabel())}</b>` : game.mode === 'cover' ? `Capa sorteada de <b>${esc(genreLabel())}</b>` : `Artista: <b>${esc(g.artist)}</b>`}</p>
+        <p class="big-artist">${game.mode === 'artist' ? `Artista sorteado de <b>${esc(genreLabel())}</b>` : game.mode === 'cover' ? `Álbum sorteado de <b>${esc(genreLabel())}</b>` : `Artista: <b>${esc(g.artist)}</b>`}</p>
         <p class="muted">${hint}</p>
         ${Net.online && !settings.me && !isHost() ? `<div class="me-inline">${meFields()}</div>` : ''}
         ${ui.error ? `<p class="error">${esc(ui.error)}</p>` : ''}
         ${driver ? `
-          <button class="btn primary big" data-action="open-pick" ${ui.loading ? 'disabled' : ''}>${ui.loading ? (game.mode === 'cover' ? 'Sorteando a capa…' : 'Buscando músicas…') : autoPick() ? (game.mode === 'cover' ? 'Sortear a capa' : game.mode === 'artist' ? 'Sortear o artista' : 'Tocar uma música') : 'Escolher a música'}</button>
+          <button class="btn primary big" data-action="open-pick" ${ui.loading ? 'disabled' : ''}>${ui.loading ? (game.mode === 'cover' ? 'Sorteando um álbum…' : 'Buscando músicas…') : autoPick() ? (game.mode === 'cover' ? 'Sortear um álbum' : game.mode === 'artist' ? 'Sortear o artista' : 'Tocar uma música') : 'Escolher a música'}</button>
           <div class="btn-row">
             ${game.artistMode === 'random' && !genreOnly() ? `<button class="btn ghost" data-action="reroll-guesser">Outro artista</button>` : ''}
             ${genreOnly() ? '' : '<button class="btn ghost" data-action="change-artist">Trocar artista</button>'}
@@ -1104,6 +1104,7 @@
         </div>
         ${controls}
         ${s.error ? `<p class="error">${esc(s.error)} <button class="link" data-action="back-pick">Escolher outra</button></p>` : ''}
+        ${s.started ? soundHint() : ''}
         ${guessBox()}
         ${canGuess() ? '<button class="btn ghost" data-action="reveal">Desistir e ver a resposta</button>' : ''}
       </section>`;
@@ -1118,6 +1119,11 @@
     if (settings.me && settings.me === guesser().name) return true;
     return isHost() && !claimed(guesser().name) && (r === 'localDevices' || !isDriver() || !claimed(dj().name));
   }
+  // Sem som? Volume do jogo em 0% é a causa mais comum (fica salvo neste aparelho)
+  function soundHint() {
+    if (Volume.get() === 0) return `<p class="note warn-note">O volume do jogo está em 0%. <button class="link" data-action="vol-max">Subir para 100%</button></p>`;
+    return '<p class="muted small sound-help">Sem som? Confira o volume do jogo (alto-falante no topo), o do Windows e se a aba do navegador não está silenciada.</p>';
+  }
   function guessBox() {
     const c = game.current;
     if (!c) return '';
@@ -1125,7 +1131,7 @@
     const left = MAX_TRIES - tries.length;
     const waiting = ui.sentGuess && !tries.includes(ui.sentGuess) ? `<p class="muted small">Chute enviado: "${esc(ui.sentGuess)}". Conferindo…</p>` : '';
     const sugg = ui.tracks && ui.tracksTurn === game.turn && game.mode !== 'artist' ? ui.tracks.map((t) => t.title) : [];
-    const what = game.mode === 'artist' ? 'Nome do artista' : 'Nome da música';
+    const what = game.mode === 'artist' ? 'Nome do artista' : game.mode === 'cover' ? 'Nome do álbum' : 'Nome da música';
     const list = tries.length ? `<ul class="tries">${tries.map((t) => `<li>${icon('close')} ${esc(t)}</li>`).join('')}</ul>` : '';
     if (!canGuess()) return list ? `<p class="muted small">${esc(guesser().name)} já chutou:</p>${list}` : '';
     return `
@@ -1191,10 +1197,11 @@
     const g = guesser();
     return `
       <section class="card result">
-        <p class="eyebrow">A música era…</p>
+        <p class="eyebrow">${game.mode === 'cover' ? 'O álbum era…' : game.mode === 'artist' ? 'O artista era…' : 'A música era…'}</p>
         ${c.cover ? framed(c.coverBig || c.cover, 'cover-frame') + '</span>' : ''}
         <h1>${esc(c.title)}</h1>
-        <p class="muted">${esc(c.artist || g.artist)}</p>
+        <p class="muted">${esc(c.artist || g.artist)}${game.mode === 'cover' && c.year ? ' · ' + esc(c.year) : ''}</p>
+        ${game.mode === 'cover' && c.song ? `<p class="muted small">Tocando: ${esc(c.song)}</p>` : ''}
         ${(() => {
           const v = c.verdict || { ok: false, text: '' };
           const who = isSolo() ? 'Você' : esc(g.name);
@@ -1808,7 +1815,7 @@
     game.current = Object.assign({}, t, { album: idx });
     try {
       await ap.load(game.current);
-      ap.setMuted(!settings.sound);
+      ap.setMuted(false); // quem apertou Ouvir sempre ouve
       await ap.play();
     } catch (e) { ui.error = e && e.message && t.source === 'spotify' ? e.message : 'O navegador bloqueou o som. Toque em Ouvir de novo.'; }
     game.playback = { key: t.key, status: 'playing', pos: 0, at: Net.serverNow(), muted: false, by: DEVICE_ID };
@@ -3376,7 +3383,7 @@
     const c = game.current;
     if (driver && coverAudio(c)) ensurePlayState();
     const lv = c.level || 0;
-    const ask = game.mode === 'artist' ? 'quem é?' : 'que música é essa?';
+    const ask = game.mode === 'artist' ? 'quem é?' : 'que álbum é esse?';
     return `
       <section class="card play">
         <p class="eyebrow">${MODES[game.mode].name}${driver ? '' : ' · DJ: ' + esc(dj().name)}</p>
@@ -3391,7 +3398,8 @@
             <button class="btn small" data-action="toggle-play">${playState.playing ? 'Pausar a música' : (playState.started ? 'Continuar a música' : 'Tocar a música')}</button>
             <span class="muted small"><span id="clock">0:00</span> <span id="state-label">${esc(playState.label || '')}</span></span>
           </div>
-          ${playState.error ? `<p class="error">${esc(playState.error)}</p>` : ''}` : ''}
+          ${playState.error ? `<p class="error">${esc(playState.error)}</p>` : ''}
+          ${playState.started ? soundHint() : ''}` : ''}
         ${driver ? `
           <div class="btn-row">
             <button class="btn primary" data-action="pix-more" ${lv >= PIX.length - 1 ? 'disabled' : ''}>Mais nítido</button>
@@ -3440,8 +3448,11 @@
       return Object.assign({}, track, { title: a.name, artist: a.name, image: a.pictureXl, cover: a.picture, level: 0, auto: true });
     }
     const image = track.coverBig || track.cover;
-    if (!image) throw new Error('Essa música não tem capa. Escolha outra.');
-    return Object.assign({}, track, { image, level: 0, auto: true });
+    if (!image) throw new Error('Esse álbum não tem capa. Escolha outro.');
+    // Música de fundo: a faixa mais tocada do álbum (se não achar, a capa aparece sem som)
+    let song = null;
+    try { song = track.demoAlbum ? Sources.demo.albumTopTrack(track.demoAlbum) : track.dzId ? await Sources.deezer.albumTopTrack(track.dzId) : null; } catch (e) { song = null; }
+    return Object.assign({}, track, { image, level: 0, auto: true, demoAlbum: null }, song && song.url ? { url: song.url, song: song.title } : {});
   }
 
   // ---------- Ações ----------
@@ -3503,14 +3514,16 @@
   async function loadTracks() {
     const g = guesser();
     if (game.mode === 'cover') {
-      const src = game.source;
-      for (const a of shuffle(artistPool()).slice(0, 5)) {
+      // Os álbuns (capa e nome) vêm do Deezer; a música de fundo é a mais tocada do álbum
+      const asTrack = (al) => ({ key: 'alb:' + al.id, source: al.source, title: al.title, artist: al.artist, cover: al.cover, coverBig: al.cover, year: al.year, dzId: al.dzId, demoAlbum: al.source === 'demo' ? al : null });
+      if (game.source === 'demo') return Sources.demo.albums(40, 'album').map(asTrack);
+      for (const a of shuffle(artistPool()).slice(0, 6)) {
         try {
-          const ts = (await Sources[src].getTracks({ artist: a }, settings.ytKey)).filter((t) => t.coverBig || t.cover);
-          if (ts.length) return ts;
+          const als = (await Sources.deezer.artistAlbums(a)).filter((al) => al.cover && al.recordType !== 'single');
+          if (als.length) return als.map(asTrack);
         } catch (e) { /* tenta outro artista */ }
       }
-      throw new Error(window.ADOS_PREVIEW && src !== 'demo' ? 'A prévia não acessa a internet. Use "Músicas de demonstração".' : 'Não achei capas nesse gênero. Confira a internet ou escolha outro gênero.');
+      throw new Error(window.ADOS_PREVIEW ? 'A prévia não acessa a internet. Use "Músicas de demonstração".' : 'Não achei álbuns nesse gênero. Confira a internet ou escolha outro gênero.');
     }
     if (game.mode === 'artist') {
       const pool = GENRES[game.genre] || [].concat(...Object.values(GENRES));
@@ -3652,7 +3665,7 @@
     const s = playState;
     if (!s || !game.current) return false;
     const muted = s.holding || (game.mode === 'full' && inRanges(player.time(), game.current.mutes));
-    player.setMuted(muted || !settings.sound || game.mode === 'video');
+    player.setMuted(muted || game.mode === 'video');
     if (muted !== s.muted) {
       s.muted = muted;
       if (s.playing) publish('playing');
@@ -3891,6 +3904,7 @@
       startPlayback(!s.started || atLimit);
     },
     restart() { startPlayback(true); },
+    'vol-max'() { settings.volume = 100; saveSettings(); Volume.apply(); render(); },
     seek(el) {
       player.seek(player.time() + Number(el.dataset.d));
       setTimeout(() => publish(playState.playing ? 'playing' : 'paused'), 250);
