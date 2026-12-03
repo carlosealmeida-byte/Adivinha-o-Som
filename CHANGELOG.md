@@ -1,5 +1,12 @@
 # Versões
 
+## v1.21.0
+
+- **Eventos**: a aba Infinito mostra os eventos ativos (com data de fim, gêneros, dificuldade e XP extra). O primeiro é o **Especial de Fim de Ano** (até 06/01, hits mais tocados, XP em dobro). Os eventos ficam em `src/eventos.js`: evento novo é só uma entrada nova nesse arquivo, e o jogo busca a versão mais nova no GitHub ao abrir (sem internet, usa a cópia que veio no zip).
+- **Desafio da semana**: 10 músicas, as mesmas para todo mundo de segunda a domingo. Terminar dá +80 XP uma vez por semana. Entra nos recordes e no histórico.
+- **Gênero contra gênero**: escolha dois gêneros e jogue 10 músicas alternando entre eles. No fim, o jogo mostra em qual você mandou melhor.
+- Por dentro: o Infinito agora aceita opções (evento, semana, gêneros), então variantes novas entram como configuração, sem código novo para cada uma.
+
 ## v1.20.0
 
 - **Palco da música**: na hora de tocar, aparece um disco com a capa escondida que gira e uma onda que dança enquanto a música toca (no aparelho do DJ e no de quem adivinha). Para quando pausa ou quando o DJ abafa.
