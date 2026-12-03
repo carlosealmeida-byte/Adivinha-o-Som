@@ -1,5 +1,12 @@
 # Versões
 
+## v1.20.0
+
+- **Palco da música**: na hora de tocar, aparece um disco com a capa escondida que gira e uma onda que dança enquanto a música toca (no aparelho do DJ e no de quem adivinha). Para quando pausa ou quando o DJ abafa.
+- **Pódio no fim da partida**: os 3 primeiros no pódio, com coroa para quem venceu, e o **MVP da partida** (quem mais acertou; desempata quem acertou mais de primeira).
+- **Lobby mais vivo**: nas salas com login, os bonecos de quem entrou aparecem em destaque no topo e cada linha mostra se a pessoa está **conectada** ou **fora da sala**.
+- Quem prefere menos movimento (configuração do sistema) vê tudo sem animação.
+
 ## v1.19.0
 
 - **Duelo 1x1**: com 2 jogadores, "Quem ganha" tem a opção Duelo (melhor de 3, 5, 7 ou 9). Os dois adivinham o mesmo número de vezes, o placar do duelo aparece na tela da vez e, se um abrir vantagem que o outro não alcança mais, o duelo acaba antes.

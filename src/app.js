@@ -21,6 +21,7 @@
   // ---------- Tema claro / escuro ----------
   // Ícones desenhados (no lugar de emojis e símbolos de texto)
   const ICONS = {
+    crown: '<path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5L3 8z"/>',
     play: '<path d="M8 5.5v13l10.5-6.5z" fill="currentColor" stroke="none"/>',
     stop: '<rect x="6.5" y="6.5" width="11" height="11" rx="1.5" fill="currentColor" stroke="none"/>',
     back: '<path d="M14.5 6 8.5 12l6 6"/>',
@@ -217,6 +218,7 @@
       else if (isHost()) Net.push(true);
       Accounts.load();
       setInterval(() => { if (Accounts.on()) Accounts.load(); }, 8000); // contas novas de outros aparelhos
+      setInterval(() => Lobby.tick(), 5000); // quem está conectado na sala
       if (isHost()) {
         Backup.restore();
         try { const a = await (await fetch('api/actions?since=0', { cache: 'no-store' })).json(); Net.actSince = a.last || 0; } catch (e) { Net.actSince = 0; }
@@ -372,6 +374,10 @@
       if (me) game.devices[dev] = me; else delete game.devices[dev];
       game.players.forEach((p) => { if (p.owner === dev && p.name !== me) delete p.owner; });
       changed = true;
+    } else if (a.kind === 'ping') {
+      Lobby.seen[dev] = Date.now();
+      Lobby.refresh();
+      return;
     } else if (a.kind === 'join') {
       if (!autoLobby() || !a.account) return;
       if (!Accounts.has(a.account)) { Accounts.load(); return; } // conta recém-criada: entra na próxima tentativa
@@ -649,6 +655,23 @@
     if (pl.name) game.devices[DEVICE_ID] = pl.name; else delete game.devices[DEVICE_ID];
   }
 
+  // Quem está com o jogo aberto agora: cada aparelho avisa a cada 5s enquanto está no menu; o host publica a lista
+  var Lobby = {
+    seen: {},
+    refresh() {
+      if (!isHost() || !Net.online) return;
+      const now = Date.now();
+      Lobby.seen[DEVICE_ID] = now;
+      const on = Object.keys(Lobby.seen).filter((d) => now - Lobby.seen[d] < 12000).sort();
+      if ((game.online || []).join() !== on.join()) { game.online = on; saveGame(); if (game.screen === 'setup') render(); }
+    },
+    tick() {
+      if (!Net.online || !autoLobby() || game.screen !== 'setup') return;
+      if (isHost()) Lobby.refresh(); else act('ping', {});
+    },
+  };
+  function isOnline(p) { return !Net.online || p.owner === DEVICE_ID || (game.online || []).includes(p.owner); }
+
   // Sala com login (rede ou celulares): cada aparelho entra sozinho com a própria conta, ninguém escolhe por ninguém
   function autoLobby() { return Accounts.on() && game.kind !== 'battle' && (room() === 'online' || room() === 'localDevices'); }
   function vacant(p) { return !p.user && !p.owner; }
@@ -748,7 +771,7 @@
       <div class="player-row lobby ${own ? 'is-me' : 'not-mine'}">
         <button class="av-btn" data-action="edit-avatar" data-i="${i}" ${own ? '' : 'disabled'} aria-label="Personagem de ${esc(p.name)}">${avatar(p, 'md')}<span class="order">${i + 1}</span></button>
         <div class="player-fields">
-          <div class="name-line"><b class="row-name">${esc(p.name)}</b><small class="muted">@${esc(p.user)}${pr ? ' · Nv ' + levelOf(pr.xp) : ''}${own ? ' · você' : ''}</small></div>
+          <div class="name-line"><b class="row-name">${esc(p.name)}</b><small class="muted">@${esc(p.user)}${pr ? ' · Nv ' + levelOf(pr.xp) : ''}${own ? ' · você' : ''}</small><span class="conn ${isOnline(p) ? 'on' : ''}">${isOnline(p) ? 'conectado' : 'fora da sala'}</span></div>
           ${genreOnly() ? '' : `<div class="artist-line">
             ${own ? `<input type="text" placeholder="${random ? 'Sorteie ou digite' : 'Seu artista'}" value="${esc(p.artist)}" data-field="artist" data-i="${i}" maxlength="60" autocomplete="off" ${game.source === 'local' ? 'data-sugg="artist"' : ''}>
             ${random ? `<button class="mini dice" data-action="roll" data-i="${i}" aria-label="Sortear artista">${icon('reroll')}</button>` : ''}` : `<span class="row-artist ${p.artist ? '' : 'muted'}">${p.artist ? esc(p.artist) : 'Escolhendo o artista…'}</span>`}
@@ -804,6 +827,7 @@
             <button class="btn" data-action="roll-all">Sortear artistas</button>
           </div>` : ''}
         </fieldset>
+        ${lobby && ps.some((p) => !vacant(p)) ? `<div class="lobby-hero">${ps.filter((p) => !vacant(p)).map((p) => `<div class="lh ${isOnline(p) ? 'on' : ''}">${avatar(p, 'lg')}<b>${esc(p.name)}</b><small>${esc(plTitle(p))}</small></div>`).join('')}</div>` : ''}
         <div class="players">
           ${ps.map((p, i) => { if (lobby) return lobbyRow(p, i, random); const own = ownsRow(p); return `
             <div class="player-row ${own ? '' : 'not-mine'}">
@@ -943,6 +967,21 @@
       </section>`;
   }
 
+  // Palco da música: disco com a capa escondida e uma onda que dança enquanto toca (só CSS, sem ler o áudio)
+  const WAVE_N = 32;
+  function waveHtml(on) {
+    return `<div class="wave ${on ? 'on' : ''}" aria-hidden="true">${Array.from({ length: WAVE_N }, (_, i) => {
+      const h = 18 + Math.round(Math.abs(Math.sin(i * 1.7) * 0.6 + Math.sin(i * 0.45) * 0.4) * 70);
+      return `<i style="--h:${h}%;--d:${(0.55 + ((i * 37) % 9) / 20).toFixed(2)}s;--o:${(-((i * 13) % 10) / 10).toFixed(1)}s"></i>`;
+    }).join('')}</div>`;
+  }
+  function stageHtml(on, who) {
+    return `<div class="stage">
+      <div class="disc ${on ? 'on' : ''}" aria-label="Capa escondida"><span>?</span></div>
+      <div class="stage-side">${who ? `<p class="stage-who">${who}</p>` : ''}${waveHtml(on)}</div>
+    </div>`;
+  }
+
   function waitingCard(text) {
     return `<section class="card center"><p class="eyebrow">${goalLabel()}</p><div class="pulse"><i></i><i></i><i></i><i></i></div><h1>${text}</h1>
       <p class="muted">${genreOnly() ? `Gênero: <b>${esc(genreLabel())}</b>` : `Artista: <b>${esc(guesser().artist)}</b>`}</p></section>`;
@@ -1026,7 +1065,7 @@
         <p class="eyebrow">${MODES[game.mode].name}</p>
         <h1>${isSolo() ? 'Que música é essa?' : esc(guesser().name) + ', que música é essa?'}</h1>
         ${isSolo() ? '' : `<div class="dj-secret"><small>Só o DJ vê:</small> ${esc(c.title)}</div>`}
-        ${game.mode === 'video' ? '<div id="video-slot" class="video-slot"></div>' : ''}
+        ${game.mode === 'video' ? '<div id="video-slot" class="video-slot"></div>' : stageHtml(s.playing, isSolo() ? '' : `DJ <b>${esc(dj().name)}</b> tocando para <b>${esc(guesser().name)}</b>`)}
         <div class="meter"><div class="meter-fill" id="meter-fill"></div></div>
         <p class="clock"><span id="clock">0:00</span> <span id="state-label" class="muted">${esc(s.label || '')}</span></p>
         <div class="btn-row">
@@ -1105,7 +1144,7 @@
     return `
       <section class="card play center">
         <p class="eyebrow">${MODES[game.mode].name} · DJ: ${esc(dj().name)}</p>
-        ${game.mode === 'video' ? '' : `<div class="pulse ${pb && pb.status === 'playing' ? 'on' : ''}"><i></i><i></i><i></i><i></i></div>`}
+        ${game.mode === 'video' ? '' : stageHtml(!!pb && pb.status === 'playing', `DJ <b>${esc(dj().name)}</b>`)}
         <h1>${esc(guesser().name)}, que música é essa?</h1>
         <p class="muted">Artista: <b>${esc(guesser().artist)}</b></p>
         ${game.mode === 'video' ? '<div id="video-slot" class="video-slot"></div>' : ''}
@@ -1135,6 +1174,32 @@
         })()}
         ${isDriver() || canGuess() ? `<button class="btn primary big" data-action="answer" data-ok="${c.verdict && c.verdict.ok ? 1 : 0}">${game.goal !== 'points' && game.turn + 1 >= totalTurns() ? 'Ver o resultado' : 'Próxima vez'}</button>` : `<p class="muted">Aguardando a próxima vez…</p>`}
       </section>`;
+  }
+
+  // MVP: quem mais acertou; desempata quem acertou mais de primeira e depois quem fez mais pontos
+  function mvpOf() {
+    const h = game.history || [];
+    if (game.players.length < 2 || !h.length) return null;
+    const rows = game.players.map((p) => {
+      const mine = h.filter((x) => x.guesser === p.name);
+      return { p, hits: mine.filter((x) => x.ok).length, first: mine.filter((x) => x.ok && x.tries === 1).length, plays: mine.length };
+    }).sort((a, b) => b.hits - a.hits || b.first - a.first || b.p.score - a.p.score);
+    if (!rows[0].hits) return null;
+    if (rows[1] && rows[1].hits === rows[0].hits && rows[1].first === rows[0].first && rows[1].p.score === rows[0].p.score) return null;
+    return rows[0];
+  }
+  function podiumHtml(ranking) {
+    if (ranking.length < 2) return '';
+    const top = ranking.slice(0, 3);
+    const order = top.length === 3 ? [top[1], top[0], top[2]] : [top[1], top[0]];
+    const place = (p) => ranking.filter((x) => x.score > p.score).length + 1;
+    return `<div class="podium" style="--n:${order.length}">${order.map((p) => { const pl = place(p); return `
+      <div class="pod pod-${pl}">
+        ${pl === 1 ? `<span class="crown">${icon('crown')}</span>` : ''}
+        ${avatar(p, pl === 1 ? 'xl' : 'lg')}
+        <b>${esc(p.name)}</b>
+        <div class="pod-step"><span>${pl}º</span><small>${p.score} pt${p.score === 1 ? '' : 's'}</small></div>
+      </div>`; }).join('')}</div>`;
   }
 
   function endButtons() {
@@ -1185,6 +1250,8 @@
         <p class="eyebrow">Fim de jogo</p>
         <h1>${isSolo() ? `${top} acerto${top === 1 ? '' : 's'}` : winners.map((w) => esc(w.name)).join(' e ')}</h1>
         <p class="muted">${isSolo() ? `${esc(ranking[0].name)} acertou ${top} de ${game.history.length || game.turn} música${(game.history.length || game.turn) === 1 ? '' : 's'}.` : `${winners.length > 1 ? 'Empate' : 'Venceu'} com ${top} ponto${top === 1 ? '' : 's'}.`}</p>
+        ${podiumHtml(ranking)}
+        ${(() => { const m = mvpOf(); return m ? `<div class="mvp">${avatar(m.p, 'md')}<div><small>MVP da partida</small><b>${esc(m.p.name)}</b><span class="muted">${m.hits} acerto${m.hits === 1 ? '' : 's'} em ${m.plays} música${m.plays === 1 ? '' : 's'}${m.first ? `, ${m.first} de primeira` : ''}</span></div></div>` : ''; })()}
         <ol class="scoreboard final">${ranking.map((p) => `
           <li>${avatar(p, 'sm')}<span class="sb-name">${esc(p.name)}<small class="sb-title">${esc(plTitle(p))}</small></span><span class="sb-artist">${esc(p.artist)}</span><span class="sb-score">${p.score}</span></li>`).join('')}</ol>
         ${rewardsCard(ranking)}
@@ -3408,9 +3475,10 @@
       t = follow.key === game.current.key && settings.sound ? p.time() : (pb ? pb.pos + (pb.status === 'playing' ? (Net.serverNow() - pb.at) / 1000 : 0) : 0);
       dur = (settings.sound && p.duration()) || 0;
       label = !pb ? 'Aguardando o DJ dar play…' : pb.status === 'playing' ? (pb.muted ? 'Abafado' : 'Tocando') : 'Pausado';
-      const pulse = document.querySelector('.pulse');
-      if (pulse) pulse.classList.toggle('on', !!pb && pb.status === 'playing');
+      const on = !!pb && pb.status === 'playing' && !pb.muted;
+      document.querySelectorAll('.wave, .disc').forEach((el) => el.classList.toggle('on', on));
     }
+    if (isDriver() && playState) { const on = !!playState.playing && !playState.holding; document.querySelectorAll('.wave, .disc').forEach((el) => el.classList.toggle('on', on)); }
     const fill = document.getElementById('meter-fill');
     const clock = document.getElementById('clock');
     if (fill) fill.style.width = dur ? Math.min(100, (t / dur) * 100) + '%' : '0%';
@@ -3607,7 +3675,7 @@
       if (ok) g.score += 1;
       if (!game.played.includes(game.current.key)) game.played.push(game.current.key);
       const cv = game.current.verdict || {};
-      game.history.push({ turn: game.turn, dj: dj().name, guesser: g.name, title: game.current.title, artist: game.current.artist || g.artist, cover: game.current.cover || '', ok, how: ok ? `${cv.tries || 1}º chute` : 'não acertou' });
+      game.history.push({ turn: game.turn, dj: dj().name, guesser: g.name, title: game.current.title, artist: game.current.artist || g.artist, cover: game.current.cover || '', ok, tries: ok ? cv.tries || 1 : 0, how: ok ? `${cv.tries || 1}º chute` : 'não acertou' });
       if (game.goal === 'points' && g.score >= game.target) { stopAudio(); game.current = null; return go('end'); }
       nextTurn();
     },
