@@ -752,3 +752,12 @@ main[data-view="login"] { max-width: 560px; }
 .lh b { max-width: 96px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lh small { color: var(--muted); font-size: 11px; max-width: 96px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (prefers-reduced-motion: reduce) { .disc.on, .wave.on i, .pod-step { animation: none; } }
+
+/* v1.21: eventos, desafio da semana e gênero contra gênero */
+.card.event { border-color: var(--accent); background: linear-gradient(135deg, var(--accent-soft, transparent), transparent 60%), var(--card); }
+.vs-bar { display: grid; grid-template-columns: 1fr auto 1fr; gap: 10px; align-items: center; margin: 10px 0; }
+.vs-bar > span { color: var(--muted); }
+.vs-side { display: grid; justify-items: center; padding: 8px; border: 1px solid var(--line); border-radius: 10px; min-width: 0; }
+.vs-side small { color: var(--muted); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vs-side b { font-size: 1.3rem; font-variant-numeric: tabular-nums; }
+.vs-side.now { border-color: var(--accent); }

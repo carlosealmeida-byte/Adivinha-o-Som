@@ -1867,6 +1867,7 @@
     vote: 2, battle: 15, // batalha: cada voto e batalha até o fim
     inf: [25, 20, 15, 11, 8], infArtist: 3, infPlay: 2, // modo infinito: acerto por trecho (1s a 5s)
     dailyDone: 30, // terminar o desafio do dia (uma vez por dia)
+    weeklyDone: 80, // terminar o desafio da semana (uma vez por semana)
     surv: 15, // Sobrevive ao Som: cada música acertada (vezes a dificuldade)
   };
   // Contra abuso: no máximo isso de XP por dia (fora o bônus do dia), e música repetida em 24h não dá XP de acerto
@@ -2509,8 +2510,56 @@
     medio: { name: 'Médio', desc: 'Mistura sucessos com músicas menos tocadas', xp: 1.5, from: 0, to: 35 },
     dificil: { name: 'Difícil', desc: 'Só as que pouca gente ouviu', xp: 2, from: 30, to: 100 },
   };
-  function infLevel() { return INF_LEVELS[infCfg.level] ? infCfg.level : 'medio'; }
+  function infLevel() { const l = (ui.inf && ui.inf.level) || infCfg.level; return INF_LEVELS[l] ? l : 'medio'; }
+
+  // ---------- Eventos (src/eventos.js): conteúdo novo sem mexer no código ----------
+  const EVENTS_URL = 'https://raw.githubusercontent.com/carlosealmeida-byte/Adivinha-o-Som/main/src/eventos.js';
+  function cleanEvent(e) {
+    if (!e || typeof e !== 'object' || !e.id || !e.nome || !/^\d{4}-\d{2}-\d{2}$/.test(e.inicio || '') || !/^\d{4}-\d{2}-\d{2}$/.test(e.fim || '')) return null;
+    const list = (x) => (Array.isArray(x) ? x : []).filter((v) => typeof v === 'string' && v.trim()).map((v) => v.trim().slice(0, 60)).slice(0, 200);
+    return {
+      id: String(e.id).slice(0, 40), nome: String(e.nome).slice(0, 60), desc: String(e.desc || '').slice(0, 200),
+      inicio: e.inicio, fim: e.fim, modo: e.modo === 'sobrevive' ? 'sobrevive' : 'infinito',
+      generos: list(e.generos).filter((g) => GENRES[g]), artistas: list(e.artistas),
+      nivel: INF_LEVELS[e.nivel] ? e.nivel : 'medio', xp: Math.min(3, Math.max(1, +e.xp || 1)),
+    };
+  }
+  var Events = { // var: a busca pode terminar antes de tudo carregar
+    data: window.ADOS_EVENTS || { versao: 0, eventos: [] },
+    all() { return (Events.data.eventos || []).map(cleanEvent).filter(Boolean); },
+    active() { const d = dayKey(); return Events.all().filter((e) => e.inicio <= d && d <= e.fim); },
+    get(id) { return Events.active().find((e) => e.id === id) || null; },
+    // versão nova no GitHub: entra sem precisar atualizar o jogo (sem internet, fica a cópia do zip)
+    async refresh() {
+      if (window.ADOS_PREVIEW) return;
+      try {
+        const r = await fetch(EVENTS_URL, { cache: 'no-store' });
+        if (!r.ok) return;
+        const t = await r.text();
+        const a = t.indexOf('{', t.indexOf('ADOS_EVENTS'));
+        const j = JSON.parse(t.slice(a, t.lastIndexOf('}') + 1));
+        if (j && Array.isArray(j.eventos) && (+j.versao || 0) >= (+Events.data.versao || 0)) {
+          Events.data = j;
+          if (ui.page === 'inf' && !ui.inf) render();
+        }
+      } catch (e) { /* sem internet ou arquivo com erro: fica a cópia local */ }
+    },
+  };
+  function eventCards() {
+    const evs = Events.active();
+    if (!evs.length) return '';
+    const fmtD = (d) => d.slice(8, 10) + '/' + d.slice(5, 7);
+    return evs.map((e) => `
+      <section class="card event">
+        <p class="eyebrow">Evento · até ${fmtD(e.fim)}</p>
+        <h2>${esc(e.nome)}</h2>
+        ${e.desc ? `<p class="muted">${esc(e.desc)}</p>` : ''}
+        <p class="small">${e.modo === 'sobrevive' ? 'Sobrevive ao Som' : 'Infinito'} · ${INF_LEVELS[e.nivel].name} · <b>XP ×${String(e.xp).replace('.', ',')}</b>${e.generos.length ? ' · ' + e.generos.map(esc).join(', ') : ''}</p>
+        <button class="btn primary big" data-action="event-start" data-id="${esc(e.id)}">Jogar o evento</button>
+      </section>`).join('');
+  }
   function saveInfCfg() { store.set('ados.inf', infCfg); }
+  function vsPair() { const ks = Object.keys(GENRES); const a = GENRES[infCfg['vs-a']] ? infCfg['vs-a'] : ks[1] || ks[0]; const b = GENRES[infCfg['vs-b']] ? infCfg['vs-b'] : ks[5] || ks[0]; return [a, b]; }
   const infTracks = {}; // artista -> músicas
   let infTimer = null;
   let survTimer = null;
@@ -2551,6 +2600,12 @@
   function infGenres() { return infSource() === 'local' ? Sources.local.genres() : Object.keys(GENRES); }
   function infArtists() {
     const src = infSource();
+    const ev = ui.inf && ui.inf.event;
+    if (ev && src !== 'local') {
+      if (ev.artistas.length) return ev.artistas.slice();
+      const lv0 = INF_LEVELS[infLevel()];
+      return [].concat(...(ev.generos.length ? ev.generos : Object.keys(GENRES)).map((g) => (GENRES[g] || []).slice(0, lv0.famous || 99)));
+    }
     const gs = infCfg.genres.filter((g) => infGenres().includes(g));
     if (src === 'local') return gs.length ? [].concat(...gs.map((g) => Sources.local.artists(g))) : Sources.local.artists('');
     const lv = INF_LEVELS[infLevel()];
@@ -2586,13 +2641,15 @@
           if (ts.length) return ts[Math.floor(pick * ts.length)];
         } catch (e) { /* tenta outro */ }
       }
-      throw new Error('Não consegui montar o desafio de hoje. Confira a internet.');
+      throw new Error(`Não consegui montar o desafio ${st.daily.week ? 'da semana' : 'de hoje'}. Confira a internet.`);
     }
-    const pool = shuffle(infArtists().slice());
+    const vg = st.versus ? (st.played.length % 2 ? st.versus.b : st.versus.a) : '';
+    const lvv = INF_LEVELS[infLevel()];
+    const pool = shuffle(vg ? (GENRES[vg] || []).slice(0, lvv.famous || 99) : infArtists().slice());
     for (const a of pool.slice(0, 8)) {
       try {
         const ts = infBand(await infArtistTracks(a)).filter((t) => !st.played.includes(t.key));
-        if (ts.length) return shuffle(ts.slice())[0];
+        if (ts.length) { const pick = shuffle(ts.slice())[0]; return vg ? Object.assign({}, pick, { vg }) : pick; }
       } catch (e) { /* tenta outro artista */ }
     }
     throw new Error(window.ADOS_PREVIEW && infSource() !== 'demo' ? 'A prévia não acessa a internet.' : 'Não consegui pegar músicas desses gêneros. Confira a internet.');
@@ -2685,13 +2742,19 @@
     return artist.split(/\s*(?:&|,| e | x | feat\.? )\s*/i).some((part) => part.trim().length > 2 && sameName(guess, part));
   }
 
-  function infStart(daily, surv) {
+  function infStart(daily, surv, opts) {
+    opts = opts || {};
     infLog();
     survStop();
     ui.inf = { status: 'loading', song: null, next: null, stage: 0, guesses: [], artistShown: false, score: 0, streak: 0, songs: 0, hits: 0, played: [], bestRun: 0 };
     if (surv) ui.inf.surv = { lives: SURV.lives, limit: SURV.start, ends: 0, log: [], over: false };
-    if (daily) ui.inf.daily = { day: dayKey(), log: [], rng: seeded(dayKey()) };
-    else ui.inf.level = infSource() !== 'local' ? infLevel() : 'medio';
+    if (opts.event) { ui.inf.event = opts.event; ui.inf.level = opts.event.nivel; }
+    if (opts.versus) ui.inf.versus = { a: opts.versus[0], b: opts.versus[1], n: VERSUS_N, tally: { [opts.versus[0]]: [0, 0], [opts.versus[1]]: [0, 0] }, done: false };
+    if (daily) {
+      const week = daily === 'week';
+      const key = week ? weekKey() : dayKey();
+      ui.inf.daily = { day: key, log: [], rng: seeded((week ? 'semana:' : '') + key), n: week ? WEEKLY_N : DAILY_N, week };
+    } else if (!opts.event) ui.inf.level = infSource() !== 'local' ? infLevel() : 'medio';
     ui.infGuess = ''; ui.error = '';
     if (!daily) infWarmup(4);
     infNext();
@@ -2711,6 +2774,18 @@
 
   // ---------- Desafio do dia: as mesmas 5 músicas para todo mundo no mesmo dia ----------
   const DAILY_N = 5;
+  const WEEKLY_N = 10;
+  const VERSUS_N = 10;
+  // Semana ISO (segunda a domingo): 2026-S49
+  function weekKey(d) {
+    d = d ? new Date(d) : new Date();
+    const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+    const day = t.getUTCDay() || 7;
+    t.setUTCDate(t.getUTCDate() + 4 - day);
+    const y0 = new Date(Date.UTC(t.getUTCFullYear(), 0, 1));
+    return t.getUTCFullYear() + '-S' + String(Math.ceil(((t - y0) / 864e5 + 1) / 7)).padStart(2, '0');
+  }
+  function weeklyDone() { const d = store.get('ados.weekly', null); return d && d.day === weekKey() ? d : null; }
   function dayKey(d) { d = d || new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
   function seeded(str) {
     let h = 1779033703 ^ str.length;
@@ -2720,15 +2795,16 @@
   }
   function dailyDone() { const d = store.get('ados.daily', null); return d && d.day === dayKey() ? d : null; }
   function finishDaily(st) {
+    const week = !!st.daily.week;
     const hits = st.daily.log.filter((x) => x.ok).length;
     const res = { day: st.daily.day, score: st.score, hits, log: st.daily.log };
-    const before = dailyDone();
-    if (!before || before.score < res.score) store.set('ados.daily', res);
+    const before = week ? weeklyDone() : dailyDone();
+    if (!before || before.score < res.score) store.set(week ? 'ados.weekly' : 'ados.daily', res);
     if (!before) {
       const p = myProfile();
-      award(p, (s, xp) => { s.dailies = (s.dailies || 0) + 1; xp(XP.dailyDone); });
+      award(p, (s, xp) => { if (week) s.weeklies = (s.weeklies || 0) + 1; else s.dailies = (s.dailies || 0) + 1; xp(week ? XP.weeklyDone : XP.dailyDone); });
       if (p) saveProfiles();
-      addHistory({ kind: 'daily', score: st.score, hits, user: settings.myUser || '' });
+      addHistory({ kind: week ? 'weekly' : 'daily', score: st.score, hits, n: st.daily.n, user: settings.myUser || '' });
     }
     st.daily.finished = true;
   }
@@ -2757,6 +2833,8 @@
     if (inf && inf.score) out.push(['Melhor sessão no infinito', `${inf.score} pontos`, `${inf.hits} de ${inf.songs} músicas`]);
     const dl = h.filter((x) => x.kind === 'daily').sort((a, b) => b.score - a.score)[0];
     if (dl) out.push(['Melhor desafio do dia', `${dl.score} pontos`, `${dl.hits} de ${DAILY_N}`]);
+    const wk = h.filter((x) => x.kind === 'weekly').sort((a, b) => b.score - a.score)[0];
+    if (wk) out.push(['Melhor desafio da semana', `${wk.score} pontos`, `${wk.hits} de ${WEEKLY_N}`]);
     return out;
   }
   function historyLine(x) {
@@ -2767,6 +2845,8 @@
     }
     if (x.kind === 'battle') return [when, 'Batalha de capas', `${x.size} capas`, `Campeão: ${esc(x.champ)}`];
     if (x.kind === 'daily') return [when, 'Desafio do dia', `${x.hits} de ${DAILY_N} músicas`, `${x.score} pontos`];
+    if (x.kind === 'weekly') return [when, 'Desafio da semana', `${x.hits} de ${WEEKLY_N} músicas`, `${x.score} pontos`];
+    if (x.kind === 'versus') return [when, `${esc(x.a)} × ${esc(x.b)}`, `${x.ha}/${x.pa} contra ${x.hb}/${x.pb}`, `${x.score} pontos`];
     if (x.kind === 'surv') return [when, 'Sobrevive ao Som', `${x.hits} música${x.hits === 1 ? '' : 's'}`, `${x.score} pontos`];
     return [when, 'Infinito', `${x.hits} de ${x.songs} músicas`, `${x.score} pontos`];
   }
@@ -2786,6 +2866,7 @@
   async function infNext() {
     const st = ui.inf;
     if (st.daily && st.daily.finished) return;
+    if (st.versus && st.versus.done) return;
     infStop();
     survStop();
     if (st.surv && st.surv.over) return;
@@ -2803,7 +2884,7 @@
       st.status = 'play';
       render();
       const f = document.getElementById('inf-guess'); if (f) f.focus();
-      if (!st.daily) infPickSong().then((n) => { if (ui.inf === st && !st.next && !st.played.includes(n.key)) st.next = n; }, () => {});
+      if (!st.daily && !st.versus) infPickSong().then((n) => { if (ui.inf === st && !st.next && !st.played.includes(n.key)) st.next = n; }, () => {});
       infPlay(!!st.surv);
     } catch (e) {
       st.status = 'error'; ui.error = e.message || String(e); render();
@@ -2903,7 +2984,7 @@
       const pts = st.surv ? 1 + Math.floor((left / (st.surv.limit * 1000)) * 4) : STAGES.length - stage; // na sobrevivência: mais rápido, mais pontos (1 a 5)
       st.score += pts;
       const bonus = Math.min(XP.streakMax, XP.streak * (st.streak - 1));
-      const mult = st.daily ? 1 : INF_LEVELS[st.level || 'medio'].xp;
+      const mult = st.daily ? 1 : INF_LEVELS[st.level || 'medio'].xp * (st.event ? st.event.xp : 1);
       st.result = { ok, pts, xp: XP.infPlay + (fresh ? Math.round(((st.surv ? XP.surv : XP.inf[stage]) + bonus) * mult) : 0), repeat: !fresh, secs: st.surv ? Math.round((st.surv.limit * 1000 - left) / 100) / 10 : 0 };
     } else {
       st.streak = 0;
@@ -2924,7 +3005,16 @@
     if (p) { st.best = p.stats.infBest; saveProfiles(); }
     st.best = Math.max(st.best || 0, st.streak);
     st.bestRun = Math.max(st.bestRun || 0, st.streak);
-    if (st.daily && st.daily.log.length >= DAILY_N) finishDaily(st);
+    if (st.daily && st.daily.log.length >= st.daily.n) finishDaily(st);
+    if (st.versus && st.song.vg && st.versus.tally[st.song.vg]) {
+      const t = st.versus.tally[st.song.vg]; t[1] += 1; if (ok) t[0] += 1;
+      if (st.songs >= st.versus.n) {
+        st.versus.done = true;
+        const [a, b] = [st.versus.tally[st.versus.a], st.versus.tally[st.versus.b]];
+        addHistory({ kind: 'versus', a: st.versus.a, b: st.versus.b, ha: a[0], pa: a[1], hb: b[0], pb: b[1], score: st.score, user: settings.myUser || '' });
+        st.logged = true;
+      }
+    }
     if (st.surv) {
       const last = st.guesses[st.guesses.length - 1];
       st.surv.log.push({ title: st.song.title, artist: st.song.artist, cover: st.song.cover || '', ok, how: ok ? `${String(st.result.secs).replace('.', ',')}s` : last ? last.text : '' });
@@ -2952,10 +3042,11 @@
       <div class="inf-top">
         <div><small>Pontos</small><b>${st.score}</b></div>
         <div><small>Sequência</small><b>${st.streak}</b></div>
-        <div><small>${st.daily ? 'Desafio' : 'Músicas'}</small><b>${st.hits}/${st.daily ? DAILY_N : st.songs}</b></div>
+        <div><small>${st.daily ? 'Desafio' : st.versus ? 'Duelo de gêneros' : 'Músicas'}</small><b>${st.hits}/${st.daily ? st.daily.n : st.versus ? st.versus.n : st.songs}</b></div>
         <div><small>Recorde</small><b>${Math.max(st.best || 0, me ? me.stats.infBest : 0)}</b></div>
-        <div><small>Nível</small><b>${st.daily ? 'Desafio' : INF_LEVELS[st.level || 'medio'].name}</b></div>
-      </div>`;
+        <div><small>${st.event ? 'Evento' : 'Nível'}</small><b>${st.daily ? (st.daily.week ? 'Semana' : 'Dia') : st.event ? esc(st.event.nome) : INF_LEVELS[st.level || 'medio'].name}</b></div>
+      </div>
+      ${st.versus ? versusBar(st) : ''}`;
     if (st.status === 'loading' || st.status === 'error') {
       return `${kindSwitch()}<section class="card inf">${head}${st.status === 'loading' ? '<p class="muted center">Sorteando a próxima música…</p>' : `<p class="error">${esc(ui.error)}</p><div class="inf-actions"><button class="btn primary" data-action="inf-next">Tentar de novo</button><button class="btn ghost" data-action="inf-quit">Voltar</button></div>`}</section>`;
     }
@@ -2994,10 +3085,10 @@
         </div>
         <button class="btn big ${reveal ? '' : 'primary'}" id="inf-play" data-action="inf-play">${st.playing ? `${icon('stop')} Parar` : reveal ? `${icon('play')} Ouvir a prévia` : `${icon('play')} Tocar ${STAGES[st.stage]}s`}</button>
         ${reveal ? (st.daily && st.daily.finished ? `
-          <div class="daily-end"><b>Desafio do dia concluído: ${st.daily.log.filter((x) => x.ok).length} de ${DAILY_N}, ${st.score} pontos</b>
-            <p class="muted small">Amanhã tem outro. Você pode jogar de novo hoje para treinar, mas o XP do desafio vale uma vez por dia.</p></div>
+          <div class="daily-end"><b>Desafio ${st.daily.week ? 'da semana' : 'do dia'} concluído: ${st.daily.log.filter((x) => x.ok).length} de ${st.daily.n}, ${st.score} pontos</b>
+            <p class="muted small">${st.daily.week ? 'Segunda-feira tem outro. Dá para jogar de novo para treinar, mas o XP do desafio vale uma vez por semana.' : 'Amanhã tem outro. Você pode jogar de novo hoje para treinar, mas o XP do desafio vale uma vez por dia.'}</p></div>
           <div class="inf-actions"><button class="btn primary big" data-action="inf-quit">Voltar</button></div>` : `
-          <div class="inf-actions"><button class="btn primary big" data-action="inf-next">${st.daily ? `Próxima (${st.daily.log.length + 1} de ${DAILY_N})` : 'Próxima música'}</button></div>`) : `
+          ${st.versus && st.versus.done ? versusEnd(st) : `<div class="inf-actions"><button class="btn primary big" data-action="inf-next">${st.daily ? `Próxima (${st.daily.log.length + 1} de ${st.daily.n})` : st.versus ? `Próxima (${st.songs + 1} de ${st.versus.n})` : 'Próxima música'}</button></div>`}`) : `
           <div class="inf-guess">
             <input type="text" id="inf-guess" data-field="inf-guess" data-sugg="inf" placeholder="Nome da música (ou do artista)" autocomplete="off" value="${esc(ui.infGuess || '')}">
             <button class="btn primary" data-action="inf-guess">Chutar</button>
@@ -3066,11 +3157,26 @@
       </section>`;
   }
 
+  function versusBar(st) {
+    const v = st.versus;
+    const cell = (g) => { const t = v.tally[g]; return `<div class="vs-side ${st.song && st.song.vg === g && st.status !== 'reveal' ? 'now' : ''}"><small>${esc(g)}</small><b>${t[0]}/${t[1]}</b></div>`; };
+    return `<div class="vs-bar">${cell(v.a)}<span>×</span>${cell(v.b)}</div>`;
+  }
+  function versusEnd(st) {
+    const v = st.versus;
+    const pct = (g) => { const t = v.tally[g]; return t[1] ? t[0] / t[1] : 0; };
+    const win = pct(v.a) === pct(v.b) ? '' : pct(v.a) > pct(v.b) ? v.a : v.b;
+    return `<div class="daily-end"><b>${win ? `Você mandou melhor em ${esc(win)}!` : 'Empate entre os gêneros!'}</b>
+      <p class="muted small">${esc(v.a)}: ${v.tally[v.a][0]} de ${v.tally[v.a][1]} · ${esc(v.b)}: ${v.tally[v.b][0]} de ${v.tally[v.b][1]} · ${st.score} pontos</p></div>
+      <div class="inf-actions"><button class="btn primary big" data-action="versus-start">Jogar de novo</button><button class="btn ghost" data-action="inf-quit">Voltar</button></div>`;
+  }
+
   function renderInfSetup() {
     const gs = infGenres();
     const on = new Set(infCfg.genres.filter((g) => gs.includes(g)));
     return `
       ${kindSwitch()}
+      ${eventCards()}
       <section class="card">
         <h1>Modo infinito</h1>
         <p class="muted">Só você, no seu aparelho. Toca <b>1 segundo</b> da música. Não sabe? Pule para 2s, 3s, 4s e 5s. Você tem que acertar o <b>nome da música</b>; se acertar o <b>artista</b>, ele aparece como dica. As músicas não acabam: quanto mais rápido acertar, mais pontos e XP.</p>
@@ -3099,7 +3205,22 @@
         <p class="muted">As mesmas ${DAILY_N} músicas para todo mundo hoje, de todos os gêneros. Uma tentativa por música. Terminar dá <b>+${XP.dailyDone} XP</b> uma vez por dia.</p>
         ${(() => { const d = dailyDone(); return d ? `<p class="small">Você já fez hoje: <b>${d.hits} de ${DAILY_N}</b>, ${d.score} pontos.</p>` : ''; })()}
         <button class="btn big" data-action="inf-daily">${dailyDone() ? 'Jogar de novo (treino)' : 'Jogar o desafio de hoje'}</button>
-      </section>`;
+      </section>
+      <section class="card">
+        <h2>Desafio da semana</h2>
+        <p class="muted">${WEEKLY_N} músicas, as mesmas para todo mundo de segunda a domingo. Uma tentativa por música. Terminar dá <b>+${XP.weeklyDone} XP</b> uma vez por semana.</p>
+        ${(() => { const d = weeklyDone(); return d ? `<p class="small">Você já fez esta semana: <b>${d.hits} de ${WEEKLY_N}</b>, ${d.score} pontos.</p>` : ''; })()}
+        <button class="btn big" data-action="inf-weekly">${weeklyDone() ? 'Jogar de novo (treino)' : 'Jogar o desafio da semana'}</button>
+      </section>
+      ${infSource() !== 'local' ? `<section class="card">
+        <h2>Gênero contra gênero</h2>
+        <p class="muted">${VERSUS_N} músicas, alternando entre dois gêneros. No fim, você descobre em qual manda melhor. Usa a dificuldade de cima.</p>
+        <div class="two">
+          <label class="field">Gênero 1<select data-field="vs-a">${Object.keys(GENRES).map((g) => `<option ${vsPair()[0] === g ? 'selected' : ''}>${esc(g)}</option>`).join('')}</select></label>
+          <label class="field">Gênero 2<select data-field="vs-b">${Object.keys(GENRES).map((g) => `<option ${vsPair()[1] === g ? 'selected' : ''}>${esc(g)}</option>`).join('')}</select></label>
+        </div>
+        <button class="btn big" data-action="versus-start" ${vsPair()[0] === vsPair()[1] ? 'disabled' : ''}>Começar o duelo de gêneros</button>
+      </section>` : ''}`;
   }
 
   // ---------- Modos visuais: capa, foto do artista e videoclipe sem som ----------
@@ -3787,6 +3908,9 @@
     'inf-start'() { infStart(); },
     'inf-daily'() { infStart(true); },
     'surv-start'() { infStart(false, true); },
+    'inf-weekly'() { infStart('week'); },
+    'versus-start'() { const [a, b] = vsPair(); if (a === b) return; infStart(false, false, { versus: [a, b] }); },
+    'event-start'(el) { const ev = Events.get(el.dataset.id); if (!ev) { ui.error = 'Esse evento já acabou.'; return render(); } infStart(false, ev.modo === 'sobrevive', { event: ev }); },
     'inf-next'() { if (!ui.inf) return infStart(); infNext(); },
     'inf-play'() { if (ui.inf && ui.inf.playing) return infStop(); infPlay(ui.inf && ui.inf.status === 'reveal'); },
     'inf-guess'() { const f = document.getElementById('inf-guess'); if (f) ui.infGuess = f.value; infGuess(); },
@@ -3956,7 +4080,8 @@
     } else if (f === 'myUser') {
       if (el.value === '__new') { settings.myUser = ''; saveSettings(); ui.page = 'chars'; ui.avatarId = null; render(); const i = document.querySelector('[data-field="newchar"]'); if (i) i.focus(); return; }
       settings.myUser = el.value; saveSettings(); render();
-    } else if (f === 'inf-source') { infCfg.source = el.value; infCfg.genres = []; saveInfCfg(); render(); }
+    } else if (f === 'vs-a' || f === 'vs-b') { infCfg[f] = el.value; saveInfCfg(); render(); }
+    else if (f === 'inf-source') { infCfg.source = el.value; infCfg.genres = []; saveInfCfg(); render(); }
     else if (f === 'inf-genre') {
       const set = new Set(infCfg.genres);
       if (el.checked) set.add(el.value); else set.delete(el.value);
@@ -4018,7 +4143,8 @@
   document.addEventListener('contextmenu', (e) => { if (e.target.closest('[data-hold]')) e.preventDefault(); });
 
   // Ganchos para testes automatizados
-  window.__adivinha = { get game() { return game; }, get ui() { return ui; }, get marks() { return marks; }, get settings() { return settings; }, Net, actions, render };
+  Events.refresh();
+  window.__adivinha = { get game() { return game; }, get ui() { return ui; }, get marks() { return marks; }, get settings() { return settings; }, Net, actions, render, Events, weekKey };
 
   Volume.apply();
   render();
