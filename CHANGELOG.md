@@ -1,5 +1,11 @@
 # Versões
 
+## v1.22.0
+
+- **Nostalgia** (aba Infinito, com Deezer): escolha a década (anos 70 a 2020) e só tocam músicas lançadas nela, dos gêneros marcados. Na revelação aparece o ano.
+- **Quem faz o feat?** (aba Infinito, com Deezer): toca uma música com participação; você vê o nome dela e o artista principal e tem que dizer quem participa. Mesmos trechos de 1 a 5 segundos.
+- **Discografia contra discografia**: na Batalha de capas por artista, colocando 2 ou mais artistas, o fim mostra o placar de cada discografia (nota média pela colocação de cada lançamento, para quem tem mais álbuns não sair na frente só por isso).
+
 ## v1.21.0
 
 - **Eventos**: a aba Infinito mostra os eventos ativos (com data de fim, gêneros, dificuldade e XP extra). O primeiro é o **Especial de Fim de Ano** (até 06/01, hits mais tocados, XP em dobro). Os eventos ficam em `src/eventos.js`: evento novo é só uma entrada nova nesse arquivo, e o jogo busca a versão mais nova no GitHub ao abrir (sem internet, usa a cópia que veio no zip).

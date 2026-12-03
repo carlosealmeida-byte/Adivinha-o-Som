@@ -1334,7 +1334,8 @@
         </label>
         ${c.by === 'genre'
           ? `<label class="field">Gênero<select data-field="b-genre">${genres}</select></label>`
-          : `<label class="field">Artistas (separe com vírgula)<input type="text" data-field="b-artists" value="${esc(c.artists)}" placeholder="Ex.: Travis Scott, Matuê, Kanye West" autocomplete="off"></label>`}
+          : `<label class="field">Artistas (separe com vírgula)<input type="text" data-field="b-artists" value="${esc(c.artists)}" placeholder="Ex.: Travis Scott, Matuê, Kanye West" autocomplete="off"></label>
+             <p class="muted small">Um artista: qual o melhor lançamento dele. Dois ou mais: <b>discografia contra discografia</b>, com placar por artista no fim.</p>`}
         <label class="field">O que entra na disputa
           <select data-field="b-kinds">
             <option value="album" ${(c.kinds || 'album') === 'album' ? 'selected' : ''}>Só álbuns (e EPs)</option>
@@ -1606,6 +1607,7 @@
       <section class="card">
         <details class="bracket-box" ${ui.showBracket ? 'open' : ''} data-toggle="bracket"><summary>Chaveamento completo</summary>${renderBracket(b)}</details>
       </section>
+      ${discoScore(ranked)}
       <section class="card">
         <h2>Ranking</h2>
         <ol class="ranking">${ranked.map(({ al, out }) => {
@@ -1615,6 +1617,24 @@
           return `${head}<li class="rk">${framed(al.cover, 'sm')}</span><span><b>${esc(al.title)}</b><small>${esc(al.artist)}${al.kind ? ' · ' + KIND_NAME[al.kind] : ''}</small></span></li>`;
         }).join('')}</ol>
       </section>`;
+  }
+
+  // Batalha com 2 ou mais artistas = discografia contra discografia: pontos pela colocação de cada lançamento
+  function discoScore(ranked) {
+    const n = ranked.length;
+    const by = {};
+    ranked.forEach(({ al, out }, i) => {
+      const k = al.artist || '?';
+      const r = by[k] = by[k] || { artist: k, pts: 0, count: 0, best: n };
+      r.pts += n - out[0] + 1; r.count += 1; r.best = Math.min(r.best, out[0]);
+    });
+    const rows = Object.values(by).sort((a, b) => b.pts / b.count - a.pts / a.count || a.best - b.best);
+    if (rows.length < 2) return '';
+    return `<section class="card">
+      <h2>Discografia contra discografia</h2>
+      <p class="muted small">Cada lançamento vale mais quanto mais longe chegou. A nota é a média por lançamento, para quem tem mais álbuns não sair na frente só por isso.</p>
+      <ol class="disco">${rows.map((r, i) => `<li class="${i === 0 ? 'win' : ''}"><b>${esc(r.artist)}</b><span class="muted">${r.count} lançamento${r.count === 1 ? '' : 's'} · melhor: ${r.best}º</span><span class="disco-pts">${(r.pts / r.count).toFixed(1).replace('.', ',')}</span></li>`).join('')}</ol>
+    </section>`;
   }
 
   const KIND_NAME = { album: 'Álbum', ep: 'EP', single: 'Single' };
@@ -2643,6 +2663,8 @@
       }
       throw new Error(`Não consegui montar o desafio ${st.daily.week ? 'da semana' : 'de hoje'}. Confira a internet.`);
     }
+    if (st.decade) return infPickDecade(st);
+    if (st.feat) return infPickFeat(st);
     const vg = st.versus ? (st.played.length % 2 ? st.versus.b : st.versus.a) : '';
     const lvv = INF_LEVELS[infLevel()];
     const pool = shuffle(vg ? (GENRES[vg] || []).slice(0, lvv.famous || 99) : infArtists().slice());
@@ -2654,6 +2676,36 @@
     }
     throw new Error(window.ADOS_PREVIEW && infSource() !== 'demo' ? 'A prévia não acessa a internet.' : 'Não consegui pegar músicas desses gêneros. Confira a internet.');
   }
+  // Nostalgia: um lançamento do artista naquela década, com a faixa mais tocada dele
+  const DECADES = ['1970', '1980', '1990', '2000', '2010', '2020'];
+  const albumsCache = {};
+  async function infPickDecade(st) {
+    const y0 = +st.decade;
+    const pool = shuffle([...new Set(infArtists())]);
+    for (const a of pool.slice(0, 14)) {
+      try {
+        if (!albumsCache[a]) albumsCache[a] = await Sources.deezer.artistAlbums(a);
+        const als = shuffle(albumsCache[a].filter((al) => +al.year >= y0 && +al.year < y0 + 10));
+        for (const al of als.slice(0, 2)) {
+          const t = await Sources.deezer.albumTopTrack(al.dzId);
+          if (t && t.url && !st.played.includes(t.key)) return Object.assign({}, t, { artist: al.artist, cover: al.cover, coverBig: al.cover, year: al.year });
+        }
+      } catch (e) { /* tenta outro artista */ }
+    }
+    throw new Error(`Não achei músicas dos anos ${st.decade.slice(2)} desses gêneros. Tente outros gêneros ou outra década.`);
+  }
+  // Feat: faixa com participação; quem joga tem que dizer quem participa
+  async function infPickFeat(st) {
+    const pool = shuffle([...new Set(infArtists())]);
+    for (const a of pool.slice(0, 12)) {
+      try {
+        const ts = infBand(await infArtistTracks(a)).filter((t) => t.feats && t.feats.length && !st.played.includes(t.key));
+        if (ts.length) return shuffle(ts.slice())[0];
+      } catch (e) { /* tenta outro artista */ }
+    }
+    throw new Error('Não achei músicas com participação desses gêneros. Tente outros gêneros.');
+  }
+
   // Busca mais artistas em segundo plano para a lista de sugestões ficar variada
   function infWarmup(n) {
     shuffle(infArtists().slice()).slice(0, n).forEach((a) => { infArtistTracks(a).then(() => { if (ui.page === 'inf') updateInfList(); }, () => {}); });
@@ -2749,6 +2801,8 @@
     ui.inf = { status: 'loading', song: null, next: null, stage: 0, guesses: [], artistShown: false, score: 0, streak: 0, songs: 0, hits: 0, played: [], bestRun: 0 };
     if (surv) ui.inf.surv = { lives: SURV.lives, limit: SURV.start, ends: 0, log: [], over: false };
     if (opts.event) { ui.inf.event = opts.event; ui.inf.level = opts.event.nivel; }
+    if (opts.decade) ui.inf.decade = opts.decade;
+    if (opts.feat) ui.inf.feat = true;
     if (opts.versus) ui.inf.versus = { a: opts.versus[0], b: opts.versus[1], n: VERSUS_N, tally: { [opts.versus[0]]: [0, 0], [opts.versus[1]]: [0, 0] }, done: false };
     if (daily) {
       const week = daily === 'week';
@@ -2884,7 +2938,7 @@
       st.status = 'play';
       render();
       const f = document.getElementById('inf-guess'); if (f) f.focus();
-      if (!st.daily && !st.versus) infPickSong().then((n) => { if (ui.inf === st && !st.next && !st.played.includes(n.key)) st.next = n; }, () => {});
+      if (!st.daily && !st.versus && !st.decade) infPickSong().then((n) => { if (ui.inf === st && !st.next && !st.played.includes(n.key)) st.next = n; }, () => {});
       infPlay(!!st.surv);
     } catch (e) {
       st.status = 'error'; ui.error = e.message || String(e); render();
@@ -2940,6 +2994,11 @@
     const [tPart, aPart] = text.split(/\s+—\s+/);
     const song = st.song;
     ui.infGuess = '';
+    if (st.feat) {
+      if ((song.feats || []).some((f) => artistMatch(tPart, f) || artistMatch(text, f))) return infFinish(true);
+      st.guesses.push({ text, kind: 'wrong', stage: st.stage });
+      return infAdvance();
+    }
     if (sameName(tPart, song.title) && (!aPart || artistMatch(aPart, song.artist) || sameName(tPart, text))) return infFinish(true);
     if (!aPart && artistMatch(text, song.artist)) {
       if (!st.artistShown) {
@@ -3044,7 +3103,7 @@
         <div><small>Sequência</small><b>${st.streak}</b></div>
         <div><small>${st.daily ? 'Desafio' : st.versus ? 'Duelo de gêneros' : 'Músicas'}</small><b>${st.hits}/${st.daily ? st.daily.n : st.versus ? st.versus.n : st.songs}</b></div>
         <div><small>Recorde</small><b>${Math.max(st.best || 0, me ? me.stats.infBest : 0)}</b></div>
-        <div><small>${st.event ? 'Evento' : 'Nível'}</small><b>${st.daily ? (st.daily.week ? 'Semana' : 'Dia') : st.event ? esc(st.event.nome) : INF_LEVELS[st.level || 'medio'].name}</b></div>
+        <div><small>${st.event ? 'Evento' : st.decade ? 'Nostalgia' : st.feat ? 'Feat' : 'Nível'}</small><b>${st.daily ? (st.daily.week ? 'Semana' : 'Dia') : st.event ? esc(st.event.nome) : st.decade ? 'Anos ' + esc(st.decade.slice(2)) : INF_LEVELS[st.level || 'medio'].name}</b></div>
       </div>
       ${st.versus ? versusBar(st) : ''}`;
     if (st.status === 'loading' || st.status === 'error') {
@@ -3077,11 +3136,11 @@
               <div>
                 <p class="eyebrow">${st.result.ok ? `Acertou com ${STAGES[st.stage]}s! +${st.result.pts} ponto${st.result.pts > 1 ? 's' : ''}` : 'Não foi dessa vez'}</p>
                 <p class="inf-song">${esc(song.title)}</p>
-                <p class="muted">${esc(song.artist)}</p>
+                <p class="muted">${esc(song.artist)}${song.feats && song.feats.length && st.feat ? ' feat. ' + song.feats.map(esc).join(', ') : ''}${song.year ? ' · ' + esc(song.year) : ''}</p>
                 ${me ? `<p class="small">@${esc(me.id)} +${st.result.xp} XP${st.result.repeat ? ' (música repetida hoje: sem XP de acerto)' : ''}</p>` : ''}
               </div>
             </div>` : `
-            <p class="inf-artist ${st.artistShown ? 'on' : ''}">Artista: <b>${st.artistShown ? esc(song.artist) : '???'}</b></p>`}
+            ${st.feat ? `<p class="inf-artist on"><b>${esc(song.title)}</b>, de ${esc(song.artist)}. Quem faz o feat?</p>` : `<p class="inf-artist ${st.artistShown ? 'on' : ''}">Artista: <b>${st.artistShown ? esc(song.artist) : '???'}</b>${st.decade ? ` · anos ${esc(st.decade.slice(2))}` : ''}</p>`}`}
         </div>
         <button class="btn big ${reveal ? '' : 'primary'}" id="inf-play" data-action="inf-play">${st.playing ? `${icon('stop')} Parar` : reveal ? `${icon('play')} Ouvir a prévia` : `${icon('play')} Tocar ${STAGES[st.stage]}s`}</button>
         ${reveal ? (st.daily && st.daily.finished ? `
@@ -3090,7 +3149,7 @@
           <div class="inf-actions"><button class="btn primary big" data-action="inf-quit">Voltar</button></div>` : `
           ${st.versus && st.versus.done ? versusEnd(st) : `<div class="inf-actions"><button class="btn primary big" data-action="inf-next">${st.daily ? `Próxima (${st.daily.log.length + 1} de ${st.daily.n})` : st.versus ? `Próxima (${st.songs + 1} de ${st.versus.n})` : 'Próxima música'}</button></div>`}`) : `
           <div class="inf-guess">
-            <input type="text" id="inf-guess" data-field="inf-guess" data-sugg="inf" placeholder="Nome da música (ou do artista)" autocomplete="off" value="${esc(ui.infGuess || '')}">
+            <input type="text" id="inf-guess" data-field="inf-guess" data-sugg="inf" placeholder="${st.feat ? 'Quem participa da música?' : 'Nome da música (ou do artista)'}" autocomplete="off" value="${esc(ui.infGuess || '')}">
             <button class="btn primary" data-action="inf-guess">Chutar</button>
           </div>
           <div class="inf-actions">
@@ -3142,7 +3201,7 @@
                 ${me ? `<p class="small">@${esc(me.id)} +${st.result.xp} XP${st.result.repeat ? ' (música repetida hoje: sem XP de acerto)' : ''}</p>` : ''}
               </div>
             </div>` : `
-            <p class="inf-artist ${st.artistShown ? 'on' : ''}">Artista: <b>${st.artistShown ? esc(song.artist) : '???'}</b></p>`}
+            ${st.feat ? `<p class="inf-artist on"><b>${esc(song.title)}</b>, de ${esc(song.artist)}. Quem faz o feat?</p>` : `<p class="inf-artist ${st.artistShown ? 'on' : ''}">Artista: <b>${st.artistShown ? esc(song.artist) : '???'}</b>${st.decade ? ` · anos ${esc(st.decade.slice(2))}` : ''}</p>`}`}
         </div>
         <button class="btn big ${reveal ? '' : 'primary'}" id="inf-play" data-action="inf-play">${playLabel(st)}</button>
         ${reveal ? `<div class="inf-actions"><button class="btn primary big" data-action="inf-next">Próxima música</button></div>` : `
@@ -3212,6 +3271,17 @@
         ${(() => { const d = weeklyDone(); return d ? `<p class="small">Você já fez esta semana: <b>${d.hits} de ${WEEKLY_N}</b>, ${d.score} pontos.</p>` : ''; })()}
         <button class="btn big" data-action="inf-weekly">${weeklyDone() ? 'Jogar de novo (treino)' : 'Jogar o desafio da semana'}</button>
       </section>
+      ${infSource() === 'deezer' ? `<section class="card">
+        <h2>Nostalgia</h2>
+        <p class="muted">Só músicas lançadas na década que você escolher, dos gêneros marcados lá em cima. Na revelação aparece o ano.</p>
+        <div class="chips">${DECADES.map((d) => `<button class="chip ${infCfg.decade === d ? 'on' : ''}" data-action="pick-decade" data-d="${d}">Anos ${d.slice(2)}</button>`).join('')}</div>
+        <button class="btn big" data-action="decade-start">Jogar Nostalgia (anos ${esc((infCfg.decade || '1990').slice(2))})</button>
+      </section>
+      <section class="card">
+        <h2>Quem faz o feat?</h2>
+        <p class="muted">Toca uma música com participação. Você vê o nome dela e o artista principal, e tem que dizer quem participa. Mesmos trechos de 1 a 5 segundos do Infinito.</p>
+        <button class="btn big" data-action="feat-start">Jogar Quem faz o feat?</button>
+      </section>` : ''}
       ${infSource() !== 'local' ? `<section class="card">
         <h2>Gênero contra gênero</h2>
         <p class="muted">${VERSUS_N} músicas, alternando entre dois gêneros. No fim, você descobre em qual manda melhor. Usa a dificuldade de cima.</p>
@@ -3909,6 +3979,9 @@
     'inf-daily'() { infStart(true); },
     'surv-start'() { infStart(false, true); },
     'inf-weekly'() { infStart('week'); },
+    'pick-decade'(el) { infCfg.decade = el.dataset.d; saveInfCfg(); render(); },
+    'decade-start'() { infStart(false, false, { decade: DECADES.includes(infCfg.decade) ? infCfg.decade : '1990' }); },
+    'feat-start'() { infStart(false, false, { feat: true }); },
     'versus-start'() { const [a, b] = vsPair(); if (a === b) return; infStart(false, false, { versus: [a, b] }); },
     'event-start'(el) { const ev = Events.get(el.dataset.id); if (!ev) { ui.error = 'Esse evento já acabou.'; return render(); } infStart(false, ev.modo === 'sobrevive', { event: ev }); },
     'inf-next'() { if (!ui.inf) return infStart(); infNext(); },
