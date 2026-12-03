@@ -577,7 +577,7 @@
   function scoreboard(highlight) {
     return `<ol class="scoreboard">${game.players.map((p, i) => `
       <li class="${highlight && highlight.includes(i) ? 'hl' : ''}">
-        ${avatar(p, 'sm')}<span class="sb-name">${esc(p.name)}<small class="sb-title">${esc(plTitle(p))}</small></span>
+        ${avatar(p, 'sm')}<span class="sb-name">${esc(p.name)}${highlight && highlight[0] === i ? ' <em class="sb-tag">DJ</em>' : highlight && highlight[1] === i ? ' <em class="sb-tag go">Adivinha</em>' : ''}<small class="sb-title">${esc(plTitle(p))}</small></span>
         <span class="sb-artist">${esc(p.artist)}</span>
         <span class="sb-score">${p.score}</span>
       </li>`).join('')}</ol>`;
@@ -784,8 +784,40 @@
     return `<p class="note">Você não está na roda. <button class="btn small" data-action="join-room">Entrar na sala</button></p>`;
   }
 
+  // Quem está logado joga como ele mesmo: no modo Sozinho a linha é a da conta, sem nome nem seletor.
+  // Só em "Juntos num aparelho" dá para colocar outras pessoas (com conta ou de convidado) no mesmo aparelho.
+  function selfId() {
+    if (Accounts.on()) return Accounts.me || '';
+    return settings.myUser && getProfile(settings.myUser) ? settings.myUser : '';
+  }
+  function syncSelf() {
+    const id = selfId();
+    if (!id || room() !== 'solo' || !isHost()) return false;
+    const p = game.players[0] || (game.players[0] = blankPlayer());
+    const name = Accounts.name(id) || (getProfile(id) || {}).name || id;
+    if (game.players.length !== 1 || p.user !== id || p.name !== name) {
+      game.players.length = 1; p.user = id; p.name = name; saveGame();
+    }
+    return true;
+  }
+  function selfRow(p, i, random, localArtists) {
+    const pr = getProfile(p.user);
+    return `
+      <div class="player-row self">
+        <button class="av-btn" data-action="edit-avatar" data-i="${i}" aria-label="Editar o seu personagem">${avatar(p, 'md')}</button>
+        <div class="player-fields">
+          <div class="name-line"><b class="row-name">${esc(p.name)}</b><small class="muted">@${esc(p.user)}${pr ? ' · Nv ' + levelOf(pr.xp) : ''}</small></div>
+          ${genreOnly() ? '' : `<div class="artist-line">
+            <input type="text" placeholder="${random ? 'Sorteie ou digite o artista' : 'Qual artista você quer?'}" value="${esc(p.artist)}" data-field="artist" data-i="${i}" maxlength="60" autocomplete="off" aria-label="Artista" ${localArtists.length ? 'data-sugg="artist"' : ''}>
+            ${random ? `<button class="mini dice" data-action="roll" data-i="${i}" aria-label="Sortear artista">${icon('reroll')}</button>` : ''}
+          </div>`}
+        </div>
+      </div>`;
+  }
+
   function renderSetup() {
     if (game.kind === 'battle') return updateCard() + kindSwitch() + netCard() + hostLock(renderBattleSetup());
+    const self = syncSelf();
     const ps = game.players;
     const random = game.artistMode === 'random';
     const localArtists = game.source === 'local' ? Sources.local.artists() : [];
@@ -802,7 +834,7 @@
         <p class="muted">${room() === 'localDevices' ? 'O computador do host é a central: ele escolhe e toca as músicas. Cada um entra pelo celular, toca em "Sou eu" e chuta por lá.' : room() === 'online' ? 'Cada um entra pelo próprio aparelho e toca em "Sou eu". Na sua vez você é o DJ e escolhe a música de quem vem depois.' : ps.length === 1 ? 'Jogando sozinho: o app escolhe e toca as músicas, e você tenta adivinhar.' : 'Coloque na ordem da roda. Na sua vez você é o DJ e toca uma música do artista de quem vem <b>depois</b> de você, que tenta adivinhar.'}</p>`}
         <fieldset class="plain-set" ${isHost() ? '' : 'disabled'}>
         <div class="two">
-          ${lobby ? `<p class="field lobby-count"><b>${ps.filter((o) => !vacant(o)).length}</b> na sala</p>` : `<label class="field">Quantas pessoas
+          ${lobby ? `<p class="field lobby-count"><b>${ps.filter((o) => !vacant(o)).length}</b> na sala</p>` : self ? '' : `<label class="field">Quantas pessoas
             <select data-field="count" ${room() === 'solo' ? 'disabled' : ''}>
               ${Array.from({ length: 12 }, (_, k) => k + 1).filter((n) => room() === 'solo' ? n === 1 : n > 1).map((n) => `<option value="${n}" ${ps.length === n ? 'selected' : ''}>${n === 1 ? '1 (sozinho)' : n}</option>`).join('')}
             </select>
@@ -827,7 +859,7 @@
         </fieldset>
         ${lobby && ps.some((p) => !vacant(p)) ? `<div class="lobby-hero">${ps.filter((p) => !vacant(p)).map((p) => `<div class="lh ${isOnline(p) ? 'on' : ''}">${avatar(p, 'lg')}<b>${esc(p.name)}</b><small>${esc(plTitle(p))}</small></div>`).join('')}</div>` : ''}
         <div class="players">
-          ${ps.map((p, i) => { if (lobby) return lobbyRow(p, i, random); const own = ownsRow(p); return `
+          ${ps.map((p, i) => { if (lobby) return lobbyRow(p, i, random); if (self) return selfRow(p, i, random, localArtists); const own = ownsRow(p); return `
             <div class="player-row ${own ? '' : 'not-mine'}">
               <button class="av-btn" data-action="edit-avatar" data-i="${i}" ${own ? '' : 'disabled'} aria-label="Personagem de ${esc(p.name || 'jogador ' + (i + 1))}">${avatar(p, 'md')}<span class="order">${i + 1}</span></button>
               <div class="player-fields">
@@ -3260,36 +3292,37 @@
         ${ui.error ? `<p class="error">${esc(ui.error)}</p>` : ''}
         <button class="btn primary big" data-action="inf-start">Começar</button>
       </section>
-      <section class="card">
+      <div class="mode-grid">
+      <section class="card inf-mode">
         <h2>Sobrevive ao Som</h2>
         <p class="muted">Músicas sem fim e <b>3 vidas</b>. Uma chance por música: errou, pulou ou demorou demais, perde uma vida. O tempo começa em ${SURV.start}s e encurta a cada 3 acertos (até ${SURV.min}s). A cada ${SURV.lifeEvery} acertos você ganha uma vida. Usa os gêneros e a dificuldade de cima.</p>
         ${(() => { const p = myProfile(); return p && p.stats.survBest ? `<p class="small">Seu recorde: <b>${p.stats.survBest} músicas</b>.</p>` : ''; })()}
         <button class="btn big" data-action="surv-start">Jogar Sobrevive ao Som</button>
       </section>
-      <section class="card">
+      <section class="card inf-mode">
         <h2>Desafio do dia</h2>
         <p class="muted">As mesmas ${DAILY_N} músicas para todo mundo hoje, de todos os gêneros. Uma tentativa por música. Terminar dá <b>+${XP.dailyDone} XP</b> uma vez por dia.</p>
         ${(() => { const d = dailyDone(); return d ? `<p class="small">Você já fez hoje: <b>${d.hits} de ${DAILY_N}</b>, ${d.score} pontos.</p>` : ''; })()}
         <button class="btn big" data-action="inf-daily">${dailyDone() ? 'Jogar de novo (treino)' : 'Jogar o desafio de hoje'}</button>
       </section>
-      <section class="card">
+      <section class="card inf-mode">
         <h2>Desafio da semana</h2>
         <p class="muted">${WEEKLY_N} músicas, as mesmas para todo mundo de segunda a domingo. Uma tentativa por música. Terminar dá <b>+${XP.weeklyDone} XP</b> uma vez por semana.</p>
         ${(() => { const d = weeklyDone(); return d ? `<p class="small">Você já fez esta semana: <b>${d.hits} de ${WEEKLY_N}</b>, ${d.score} pontos.</p>` : ''; })()}
         <button class="btn big" data-action="inf-weekly">${weeklyDone() ? 'Jogar de novo (treino)' : 'Jogar o desafio da semana'}</button>
       </section>
-      ${infSource() === 'deezer' ? `<section class="card">
+      ${infSource() === 'deezer' ? `<section class="card inf-mode">
         <h2>Nostalgia</h2>
         <p class="muted">Só músicas lançadas na década que você escolher, dos gêneros marcados lá em cima. Na revelação aparece o ano.</p>
         <div class="chips">${DECADES.map((d) => `<button class="chip ${infCfg.decade === d ? 'on' : ''}" data-action="pick-decade" data-d="${d}">Anos ${d.slice(2)}</button>`).join('')}</div>
         <button class="btn big" data-action="decade-start">Jogar Nostalgia (anos ${esc((infCfg.decade || '1990').slice(2))})</button>
       </section>
-      <section class="card">
+      <section class="card inf-mode">
         <h2>Quem faz o feat?</h2>
         <p class="muted">Toca uma música com participação. Você vê o nome dela e o artista principal, e tem que dizer quem participa. Mesmos trechos de 1 a 5 segundos do Infinito.</p>
         <button class="btn big" data-action="feat-start">Jogar Quem faz o feat?</button>
       </section>` : ''}
-      ${infSource() !== 'local' ? `<section class="card">
+      ${infSource() !== 'local' ? `<section class="card inf-mode">
         <h2>Gênero contra gênero</h2>
         <p class="muted">${VERSUS_N} músicas, alternando entre dois gêneros. No fim, você descobre em qual manda melhor. Usa a dificuldade de cima.</p>
         <div class="two">
@@ -3297,7 +3330,8 @@
           <label class="field">Gênero 2<select data-field="vs-b">${Object.keys(GENRES).map((g) => `<option ${vsPair()[1] === g ? 'selected' : ''}>${esc(g)}</option>`).join('')}</select></label>
         </div>
         <button class="btn big" data-action="versus-start" ${vsPair()[0] === vsPair()[1] ? 'disabled' : ''}>Começar o duelo de gêneros</button>
-      </section>` : ''}`;
+      </section>` : ''}
+      </div>`;
   }
 
   // ---------- Modos visuais: capa, foto do artista e videoclipe sem som ----------

@@ -801,3 +801,69 @@ select {
 }
 .logo-svg { flex: 0 0 28px; display: block; }
 select { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* ---------- Visual v1.24: revisão com a skill ui-ux-pro-max ----------
+   Seções voltam a ser cartões (hierarquia clara), foco visível, estados de toque/hover,
+   números tabulares, alvos de toque maiores e modos extras do Infinito em grade. */
+:root { --ease: cubic-bezier(.2, .8, .2, 1); }
+main > .card, main > section.card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 24px; margin: 0 0 16px; }
+main > .card:first-child, .kind-switch + .card,
+main[data-view="setup"] > .card, main[data-view="setup"] > .kind-switch + .card, main[data-view="setup"] > .kind-switch + .card + .card,
+main[data-view="setup"] > .kind-switch + .card:has(.room-grid) + .card { border-top: 1px solid var(--line); }
+@media (max-width: 420px) { main > .card, main > section.card { padding: 18px 16px; border-radius: 14px; } }
+@media (min-width: 980px) { main[data-view="setup"]:not(:has(.battle-setup)) { column-gap: 16px; } }
+.kind-switch { margin-bottom: 16px; }
+.card.event { border-color: color-mix(in srgb, var(--accent) 60%, var(--line)); }
+.card.event h2, .inf-mode h2 { font: 600 19px/1.25 var(--display); text-transform: none; letter-spacing: -.01em; color: var(--text); margin: 4px 0 6px; }
+
+/* Infinito: os modos extras em cartões lado a lado */
+.mode-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 16px; margin: 0 0 16px; }
+main[data-view="inf"] > .mode-grid { max-width: 820px; }
+.mode-grid > .card { margin: 0; display: flex; flex-direction: column; }
+.mode-grid > .card > .btn:last-child { margin-top: auto; }
+.mode-grid > .card > :nth-last-child(2) { margin-bottom: 16px; }
+.mode-grid .two { grid-template-columns: 1fr 1fr; }
+
+/* Foco visível no teclado e estados de toque */
+:where(button, a, summary, [tabindex], .chip, .room-opt, .mode, .level-opt):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+:where(.room-opt, .mode, .level-opt, .chip):has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+.btn, .chip, .mini, .track, .room-opt, .mode, .level-opt, .icon-btn, .kind-switch button { transition: background-color .15s var(--ease), border-color .15s var(--ease), color .15s var(--ease), transform .12s var(--ease), opacity .15s var(--ease); }
+.btn:not(:disabled):active, .chip:active, .mini:not(:disabled):active, .track:active { transform: scale(.97); }
+.btn:disabled { opacity: .45; cursor: not-allowed; }
+.btn:not(.primary):not(:disabled):hover { border-color: color-mix(in srgb, var(--accent) 45%, var(--line-strong)); }
+.room-opt:not(.off):not(.on):hover, .mode:not(.on):hover, .level-opt:not(.on):hover, .chip:not(.on):hover { border-color: var(--line-strong); background: var(--surface); }
+.room-opt, .mode, .level-opt, .chip, .track, .av-btn { cursor: pointer; }
+.mini { min-width: 32px; min-height: 32px; }
+.sb-score, #clock, .clock, .inf-top b, .disco-pts, .pod-step span, .duel-score { font-variant-numeric: tabular-nums; }
+
+/* Lista de músicas do DJ */
+.track { border: 1px solid transparent; padding: 8px 10px; }
+.track:hover { border-color: var(--line); }
+
+/* Placar: DJ e quem adivinha marcados com etiqueta, sem pintar a linha toda de verde */
+.scoreboard li.hl { background: var(--surface); box-shadow: inset 3px 0 0 var(--accent); }
+.scoreboard li.hl .sb-name { color: var(--text); }
+.sb-tag { font-style: normal; font-size: 10.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; padding: 2px 7px; border-radius: 999px; background: var(--line); color: var(--muted); margin-left: 6px; vertical-align: 2px; }
+.sb-tag.go { background: var(--accent-soft); color: var(--accent); }
+
+/* Linha da conta (modo Sozinho): só o seu personagem e o artista */
+.player-row.self { border-color: color-mix(in srgb, var(--accent) 35%, var(--line)); align-items: center; }
+.player-row.self .name-line { display: flex; align-items: baseline; gap: 8px; margin-bottom: 8px; min-height: 0; }
+.player-row.self .row-name { font-size: 17px; }
+
+/* Pódio com base */
+.podium { border-bottom: 2px solid var(--line-strong); }
+
+@media (prefers-reduced-motion: reduce) {
+  .btn, .chip, .mini, .track, .room-opt, .mode, .level-opt { transition: none; }
+  .btn:active, .chip:active, .mini:active, .track:active { transform: none; }
+}
+@media (min-width: 980px) {
+  /* montar a partida: "Modo de jogo" ocupa duas linhas, então "Partida" sobe para baixo de "Quem vai jogar" */
+  main[data-view="setup"]:not(:has(.battle-setup)) > .card:has(.modes) { grid-row: span 2; }
+  /* Infinito: o jogo principal de um lado, os outros modos em coluna do outro */
+  main[data-view="inf"]:has(> .mode-grid) { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); column-gap: 16px; align-items: start; }
+  main[data-view="inf"]:has(> .mode-grid) > * { grid-column: 1; max-width: none; }
+  main[data-view="inf"]:has(> .mode-grid) > .kind-switch { grid-column: 1 / -1; max-width: 560px; }
+  main[data-view="inf"]:has(> .mode-grid) > .mode-grid { grid-column: 2; grid-row: 2 / span 6; grid-template-columns: 1fr; max-width: none; }
+}
