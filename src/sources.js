@@ -115,10 +115,23 @@
     al.checked = true;
     return al;
   };
-  Deezer.albumTopTrack = async function (dzId) {
+  // A música mais tocada do álbum: a que aparece primeiro na lista de mais tocadas do artista no Deezer.
+  // Se nenhuma música do álbum estiver nessa lista, usa a de maior popularidade entre as faixas do álbum.
+  const topCache = {};
+  function artistTop(artistId) {
+    if (!topCache[artistId]) topCache[artistId] = jsonp(`https://api.deezer.com/artist/${artistId}/top?limit=100`).then((d) => (d && d.data) || []).catch(() => { delete topCache[artistId]; return []; });
+    return topCache[artistId];
+  }
+  const asTop = (t) => ({ key: 'dz:' + t.id, source: 'deezer', title: t.title_short || t.title, url: t.preview });
+  Deezer.albumTopTrack = async function (dzId, artistId, albumTitle) {
+    if (artistId) {
+      const key = albumTitle ? albumKey(albumTitle) : null;
+      const hit = (await artistTop(artistId)).find((t) => t.preview && t.album && (String(t.album.id) === String(dzId) || (key && albumKey(t.album.title || '') === key)));
+      if (hit) return asTop(hit);
+    }
     const d = await jsonp(`https://api.deezer.com/album/${dzId}/tracks?limit=100`);
     const ts = (d.data || []).filter((t) => t.preview).sort((a, b) => (b.rank || 0) - (a.rank || 0));
-    return ts[0] ? { key: 'dz:' + ts[0].id, source: 'deezer', title: ts[0].title_short || ts[0].title, url: ts[0].preview } : null;
+    return ts[0] ? asTop(ts[0]) : null;
   };
 
   const YouTube = {

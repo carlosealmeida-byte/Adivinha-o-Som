@@ -288,10 +288,10 @@
 
   // ---------- Resposta escondida ----------
   // Enquanto a música toca, o nome dela não vai para a sala. Só o aparelho que escolheu guarda.
-  const SECRET = ['title', 'album', 'cover', 'coverBig', 'artist', 'url', 'videoId', 'uri', 'src', 'path', 'image', 'song', 'dzId', 'demoAlbum'];
+  const SECRET = ['title', 'album', 'cover', 'coverBig', 'artist', 'url', 'videoId', 'uri', 'src', 'path', 'image', 'song', 'dzId', 'dzArtist', 'demoAlbum'];
   function hideKey(k) { let h = 5381; String(k).split('').forEach((ch) => { h = ((h * 33) ^ ch.charCodeAt(0)) >>> 0; }); return 'h:' + h.toString(36); }
   function hiddenFields() {
-    if (game.mode === 'cover') return ['title', 'album', 'artist', 'song', 'dzId', 'demoAlbum'];
+    if (game.mode === 'cover') return ['title', 'album', 'artist', 'song', 'dzId', 'dzArtist', 'demoAlbum'];
     if (game.mode === 'artist') return ['title', 'artist', 'cover', 'coverBig', 'album'];
     const f = ['title', 'album', 'cover', 'coverBig'];
     if (room() === 'localDevices') f.push('url', 'videoId', 'uri', 'src', 'path'); // celular não toca, então nem recebe o áudio
@@ -1768,7 +1768,7 @@
     if (albumTracks[al.id]) return albumTracks[al.id];
     const t = al.source === 'demo' ? Sources.demo.albumTopTrack(al)
       : al.source === 'spotify' ? await Sources.spotify.albumTopTrack(al.spId)
-        : await Sources.deezer.albumTopTrack(al.dzId);
+        : await Sources.deezer.albumTopTrack(al.dzId, al.dzArtist, al.title);
     // Com a chave do YouTube, a mesma música toca inteira pelo YouTube (a capa e o nome continuam do Deezer)
     if (t && al.source !== 'demo' && game.bcfg.audio === 'youtube' && settings.ytKey) {
       try {
@@ -2731,7 +2731,7 @@
         if (!albumsCache[a]) albumsCache[a] = await Sources.deezer.artistAlbums(a);
         const als = shuffle(albumsCache[a].filter((al) => +al.year >= y0 && +al.year < y0 + 10));
         for (const al of als.slice(0, 2)) {
-          const t = await Sources.deezer.albumTopTrack(al.dzId);
+          const t = await Sources.deezer.albumTopTrack(al.dzId, al.dzArtist, al.title);
           if (t && t.url && !st.played.includes(t.key)) return Object.assign({}, t, { artist: al.artist, cover: al.cover, coverBig: al.cover, year: al.year });
         }
       } catch (e) { /* tenta outro artista */ }
@@ -3449,7 +3449,7 @@
     if (!image) throw new Error('Esse álbum não tem capa. Escolha outro.');
     // Música de fundo: a faixa mais tocada do álbum (se não achar, a capa aparece sem som)
     let song = null;
-    try { song = track.demoAlbum ? Sources.demo.albumTopTrack(track.demoAlbum) : track.dzId ? await Sources.deezer.albumTopTrack(track.dzId) : null; } catch (e) { song = null; }
+    try { song = track.demoAlbum ? Sources.demo.albumTopTrack(track.demoAlbum) : track.dzId ? await Sources.deezer.albumTopTrack(track.dzId, track.dzArtist, track.title) : null; } catch (e) { song = null; }
     return Object.assign({}, track, { image, level: 0, auto: true, demoAlbum: null }, song && song.url ? { url: song.url, song: song.title } : {});
   }
 
@@ -3513,7 +3513,7 @@
     const g = guesser();
     if (game.mode === 'cover') {
       // Os álbuns (capa e nome) vêm do Deezer; a música de fundo é a mais tocada do álbum
-      const asTrack = (al) => ({ key: 'alb:' + al.id, source: al.source, title: al.title, artist: al.artist, cover: al.cover, coverBig: al.cover, year: al.year, dzId: al.dzId, demoAlbum: al.source === 'demo' ? al : null });
+      const asTrack = (al) => ({ key: 'alb:' + al.id, source: al.source, title: al.title, artist: al.artist, cover: al.cover, coverBig: al.cover, year: al.year, dzId: al.dzId, dzArtist: al.dzArtist, demoAlbum: al.source === 'demo' ? al : null });
       if (game.source === 'demo') return Sources.demo.albums(40, 'album').map(asTrack);
       for (const a of shuffle(artistPool()).slice(0, 6)) {
         try {
