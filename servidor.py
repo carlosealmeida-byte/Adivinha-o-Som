@@ -362,7 +362,7 @@ def main():
     threading.Thread(target=discovery_responder, args=(port,), daemon=True).start()
     print('\n  ADIVINHA O SOM  v' + version())
     print('  Neste computador:  http://127.0.0.1:%d/' % port)
-    print('  Amigos no Windows: abrem o Adivinha o Som deles como convidado e ele acha esta sala.')
+    print('  Amigos no Windows: mande o "Entrar no Adivinha o Som.cmd" (nesta pasta). Ele acha esta sala.')
     print('  Ou eles abrem um destes endereços (mesma rede ou VPN):')
     for a in lan_addresses():
         print('     http://%s:%d/' % (a['ip'], port))
