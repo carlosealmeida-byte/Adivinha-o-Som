@@ -8,18 +8,25 @@ INSTALAR
 2. Extraia numa pasta (botao direito > Extrair tudo).
 3. De dois cliques em "Adivinha o Som.exe" (o icone do disco verde).
    Na primeira vez ele cria o atalho "Adivinha o Som" na area de trabalho
-   e o Windows pede permissao de administrador. E so para liberar o jogo
-   na rede. Depois o jogo abre no navegador.
+   e pergunta quem e voce: 1) host (dono da sala) ou 2) convidado.
+   No host o Windows pede permissao de administrador uma vez, so para
+   liberar o jogo na rede. Depois o jogo abre no navegador.
    (O "Jogar.bat" continua funcionando: ele so abre o .exe.)
    (Se aparecer "O Windows protegeu o computador": Mais informacoes >
    Executar assim mesmo.)
 
 
-JOGAR COM OS AMIGOS (MESMO WI-FI OU RADMIN VPN)
------------------------------------------------
-1. Quem hospeda abre o "Adivinha o Som".
-2. Em "Sala na rede > Enderecos da sala" aparece o endereco do jogo.
-   Os amigos abrem esse endereco no navegador e entram na conta deles.
+JOGAR COM OS AMIGOS (RADMIN VPN)
+--------------------------------
+O dono do jogo e sempre o host: a sala so existe com o jogo aberto nele.
+1. O host abre o "Adivinha o Som" primeiro e deixa a janela aberta.
+2. Os amigos (convidados) abrem o "Adivinha o Som" deles. O jogo confere
+   se tem versao nova, acha a sala do host sozinho pelo Radmin VPN e abre
+   no navegador. Se o host ainda nao abriu, a janela espera: aperte Enter
+   para tentar de novo ou digite o IP do host no Radmin (ex.: 26.12.34.56).
+3. Cada um entra na propria conta.
+Escolheu errado (host ou convidado)? Apague o arquivo dados\papel.txt e
+abra o jogo de novo.
 
 
 JOGAR OFFLINE

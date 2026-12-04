@@ -592,7 +592,7 @@
       <section class="card net">
         <h2>Sala na rede</h2>
         ${host ? `
-          <p class="muted small">Os amigos entram abrindo um dos endereços abaixo no navegador. Precisa estar na mesma rede: mesmo Wi-Fi ou mesma rede no Radmin VPN.</p>` : ''}
+          <p class="muted small">Os amigos abrem o Adivinha o Som deles como convidado e o jogo acha esta sala sozinho pelo Radmin VPN. Deixe o jogo aberto enquanto jogam. Se não achar, eles abrem um dos endereços abaixo no navegador.</p>` : ''}
         <details class="help"><summary>Endereços da sala</summary>
           <ul class="addr">${addrs || '<li class="muted">(nenhum endereço de rede encontrado)</li>'}</ul>
         </details>

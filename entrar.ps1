@@ -1,11 +1,12 @@
 param([string[]]$Hosts = @())
-# Adivinha o Som - entrar no jogo de um amigo sem digitar IP.
-# Tenta os enderecos conhecidos e, se nao achar, procura o jogo na rede (Wi-Fi, cabo ou Radmin VPN).
+# Adivinha o Som - convidado: acha a sala do host na rede (Radmin VPN, Wi-Fi ou cabo) e abre no navegador.
+# O convidado nunca abre uma sala propria. Se o host ainda nao abriu o jogo, espera e tenta de novo.
+# Saida 20: o jogador disse que este computador e o host (o Adivinha o Som.exe abre a sala aqui).
 $ErrorActionPreference = 'SilentlyContinue'
-$Host.UI.RawUI.WindowTitle = 'Adivinha o Som - procurando o jogo'
-Write-Host ''
-Write-Host '  ADIVINHA O SOM - procurando o jogo na rede...' -ForegroundColor Magenta
-$found = $null
+$Root = $PSScriptRoot
+$Host.UI.RawUI.WindowTitle = 'Adivinha o Som - procurando a sala do host'
+$dados = Join-Path $Root 'dados'
+$hostFile = Join-Path $dados 'host.txt'
 
 function Test-Game([string]$url) {
   try {
@@ -14,11 +15,16 @@ function Test-Game([string]$url) {
   } catch { return $false }
 }
 
-foreach ($u in $Hosts) {
-  if (Test-Game $u) { $found = $u; break }
+function To-Url([string]$t) {
+  $t = $t.Trim()
+  if (-not $t) { return $null }
+  if ($t -notmatch '^https?://') { $t = 'http://' + $t }
+  if ($t -notmatch '^https?://[^/]+:\d+') { $t = ($t.TrimEnd('/')) + ':8080' }
+  return ($t.TrimEnd('/') + '/')
 }
 
-if (-not $found) {
+# Pergunta na rede quem esta com a sala aberta (o servidor do host responde na porta 47811)
+function Find-Broadcast {
   $targets = New-Object System.Collections.ArrayList
   [void]$targets.Add('255.255.255.255')
   foreach ($nic in [System.Net.NetworkInformation.NetworkInterface]::GetAllNetworkInterfaces()) {
@@ -31,6 +37,7 @@ if (-not $found) {
       [void]$targets.Add(([System.Net.IPAddress]$b).ToString())
     }
   }
+  $found = $null
   $udp = New-Object System.Net.Sockets.UdpClient
   $udp.EnableBroadcast = $true
   $udp.Client.ReceiveTimeout = 700
@@ -50,17 +57,49 @@ if (-not $found) {
     } catch {}
   }
   $udp.Close()
+  return $found
 }
 
-if ($found) {
-  Write-Host "  Achei! Abrindo $found" -ForegroundColor Green
-  Start-Process $found
-  Start-Sleep -Seconds 2
-} else {
+function Find-Game {
+  $list = @($Hosts)
+  if (Test-Path $hostFile) { $list = @((Get-Content $hostFile -TotalCount 1).Trim()) + $list }
+  foreach ($u in $list) { $u = To-Url $u; if ($u -and (Test-Game $u)) { return $u } }
+  return (Find-Broadcast)
+}
+
+while ($true) {
   Write-Host ''
-  Write-Host '  Nao achei o jogo.' -ForegroundColor Yellow
-  Write-Host '  Confira se quem esta hospedando abriu o Jogar.bat e se voces'
-  Write-Host '  estao na mesma rede (mesmo Wi-Fi ou mesma rede no Radmin VPN).'
+  Write-Host '  ADIVINHA O SOM - procurando a sala do host...' -ForegroundColor Magenta
+  $found = Find-Game
+  if ($found) {
+    if (-not (Test-Path $dados)) { New-Item -ItemType Directory -Path $dados | Out-Null }
+    Set-Content -Path $hostFile -Value $found -Encoding ASCII
+    Write-Host "  Achei! Abrindo $found" -ForegroundColor Green
+    Start-Process $found
+    Start-Sleep -Seconds 2
+    exit 0
+  }
   Write-Host ''
-  Read-Host '  Aperte Enter para fechar'
+  Write-Host '  A sala do host ainda nao esta aberta.' -ForegroundColor Yellow
+  Write-Host '  So da para jogar com o host com o Adivinha o Som aberto. Confira tambem'
+  Write-Host '  se voces estao na mesma rede no Radmin VPN (o host aparece ligado la).'
+  Write-Host ''
+  Write-Host '  Enter ............ tentar de novo'
+  Write-Host '  IP do host ....... digite o IP dele no Radmin (ex.: 26.12.34.56) e Enter'
+  Write-Host '  H ................ este computador e o do host (abre a sala aqui)'
+  $r = (Read-Host '  ').Trim()
+  if ($r -match '^[hH]$') {
+    if (-not (Test-Path $dados)) { New-Item -ItemType Directory -Path $dados | Out-Null }
+    Set-Content -Path (Join-Path $dados 'papel.txt') -Value @('host', 'Este computador abre o jogo como host. Apague este arquivo para escolher de novo.') -Encoding ASCII
+    exit 20
+  }
+  if ($r) {
+    $u = To-Url $r
+    if ($u -and (Test-Game $u)) {
+      if (-not (Test-Path $dados)) { New-Item -ItemType Directory -Path $dados | Out-Null }
+      Set-Content -Path $hostFile -Value $u -Encoding ASCII
+    } else {
+      Write-Host "  Nao achei o jogo em $r." -ForegroundColor Yellow
+    }
+  }
 }
