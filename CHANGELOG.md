@@ -1,5 +1,12 @@
 # Versões
 
+## v1.27.0
+
+- **O dono é sempre o host**: na primeira vez, o Adivinha o Som pergunta se o computador é do **host** (dono da sala) ou de um **convidado**, e guarda a resposta em `dados\papel.txt`.
+  - O host abre a sala como antes.
+  - O convidado nunca abre sala própria: o app confere se tem versão nova, acha a sala do host sozinho pelo Radmin VPN e abre no navegador. Se o host ainda não abriu o jogo, a janela espera e tenta de novo (ou aceita o IP do host no Radmin). O convidado também não precisa mais aceitar o pedido de administrador.
+- **Saíram o `Entrar.bat` e o convite "Entrar no jogo (mande para os amigos).bat"**: o próprio app faz isso agora. Os arquivos antigos são apagados sozinhos, e a pasta do jogo não abre mais no Explorer toda vez que a sala começa.
+
 ## v1.26.1
 
 - **Música mais tocada do álbum de verdade**: na batalha de capas (botão Ouvir), no modo Capa do álbum e no Infinito por década, a música de cada álbum agora é a primeira daquele álbum na lista de mais tocadas do artista no Deezer. Antes o jogo usava a "popularidade" de cada faixa do álbum, que às vezes vinha zerada e acabava tocando a primeira faixa.
