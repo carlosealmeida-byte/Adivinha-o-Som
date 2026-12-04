@@ -3,10 +3,11 @@
 // Adivinha o Som.exe: abre o jogo com dois cliques, fazendo o mesmo que o Jogar.bat.
 //  1. Confere se tem versão nova (atualizar.ps1). Se atualizou, abre o .exe novo.
 //  2. Na primeira vez, cria o atalho na área de trabalho e no menu Iniciar.
-//  3. Na primeira vez, pergunta se este computador é o do host (dono da sala) ou de um convidado.
-//  4. Host: libera o jogo para a rede (pede administrador uma única vez) e abre a sala (servidor.ps1).
-//     Convidado: procura a sala do host na rede (Radmin VPN) com o entrar.ps1 e abre no navegador.
-//     O convidado nunca abre uma sala própria: sem o host aberto, não tem jogo.
+//  3. Libera o jogo para a rede (pede administrador uma única vez) e abre a sala (servidor.ps1).
+//
+// Quem tem a pasta do jogo é o host (o dono). Os amigos não têm a pasta: eles usam só o
+// "Entrar no Adivinha o Som.cmd", que confere a versão e acha a sala do host pelo Radmin.
+// Exceção: se dados\papel.txt disser "convidado", esta pasta só entra na sala do host (entrar.ps1).
 //
 // O .exe não tem o jogo dentro: ele fica na pasta do jogo, ao lado do index.html.
 // Na atualização, o atualizar.ps1 renomeia o .exe em uso para ".exe.antigo" e põe o novo no lugar.
@@ -87,41 +88,14 @@ func criarAtalho(dir, exe string) {
 	}
 }
 
-// Host ou convidado: perguntado uma vez e guardado em dados\papel.txt (apague o arquivo para trocar)
+// Esta pasta é do host, a não ser que dados\papel.txt diga "convidado" (escolha da v1.27; apague para voltar a ser host)
 func papel(dir string) string {
-	arq := filepath.Join(dir, "dados", "papel.txt")
-	if b, err := os.ReadFile(arq); err == nil {
-		p := strings.ToLower(strings.TrimSpace(strings.SplitN(string(b), "\n", 2)[0]))
-		if p == "host" || p == "convidado" {
-			return p
-		}
-	}
-	in := bufio.NewReader(os.Stdin)
-	for {
-		fmt.Println()
-		fmt.Println("  ADIVINHA O SOM - quem vai jogar neste computador?")
-		fmt.Println()
-		fmt.Println("  1) Sou o host (dono da sala): a sala roda aqui e os amigos entram em mim.")
-		fmt.Println("  2) Sou convidado: entro na sala do host pelo Radmin VPN.")
-		fmt.Println()
-		fmt.Print("  Digite 1 ou 2 e aperte Enter: ")
-		r, err := in.ReadString('\n')
-		r = strings.TrimSpace(r)
-		p := ""
-		if r == "1" {
-			p = "host"
-		} else if r == "2" {
-			p = "convidado"
-		} else if err != nil {
+	if b, err := os.ReadFile(filepath.Join(dir, "dados", "papel.txt")); err == nil {
+		if strings.ToLower(strings.TrimSpace(strings.SplitN(string(b), "\n", 2)[0])) == "convidado" {
 			return "convidado"
-		} else {
-			continue
 		}
-		os.MkdirAll(filepath.Dir(arq), 0o755)
-		os.WriteFile(arq, []byte(p+"\r\nEste computador abre o jogo como "+p+". Apague este arquivo para escolher de novo.\r\n"), 0o644)
-		fmt.Println()
-		return p
 	}
+	return "host"
 }
 
 func liberarRede(dir string) {

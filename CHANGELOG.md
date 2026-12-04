@@ -1,5 +1,11 @@
 # Versões
 
+## v1.27.1
+
+- **Sem pergunta de host ou convidado**: a pasta do jogo é sempre do host (o dono). O `Adivinha o Som.exe` abre a sala direto, sem perguntar nada.
+- **Os amigos têm só o `Entrar no Adivinha o Som.cmd`**: ele vem na pasta do jogo e em cada release. Dois cliques e ele baixa a última versão do jogo de entrar, acha a sala do host pelo Radmin VPN e abre no navegador. Sem o host aberto, a janela espera e tenta de novo.
+- Quem escolheu "convidado" na v1.27.0 continua convidado. Se foi sem querer, aperte **H** na janela de procurar a sala, ou apague `dados\papel.txt`.
+
 ## v1.27.0
 
 - **O dono é sempre o host**: na primeira vez, o Adivinha o Som pergunta se o computador é do **host** (dono da sala) ou de um **convidado**, e guarda a resposta em `dados\papel.txt`.

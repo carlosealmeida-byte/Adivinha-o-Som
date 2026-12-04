@@ -1,11 +1,15 @@
 param([string[]]$Hosts = @())
 # Adivinha o Som - convidado: acha a sala do host na rede (Radmin VPN, Wi-Fi ou cabo) e abre no navegador.
 # O convidado nunca abre uma sala propria. Se o host ainda nao abriu o jogo, espera e tenta de novo.
-# Saida 20: o jogador disse que este computador e o host (o Adivinha o Som.exe abre a sala aqui).
+# Roda de dois jeitos:
+#  - pelo "Entrar no Adivinha o Som.cmd" dos amigos, que baixa a ultima versao deste arquivo (ADOS_DIR definido)
+#  - pelo Adivinha o Som.exe da pasta do jogo, quando dados\papel.txt diz "convidado"
+#    (saida 20: a pessoa disse que este computador e o host, e o .exe abre a sala aqui)
 $ErrorActionPreference = 'SilentlyContinue'
 $Root = $PSScriptRoot
 $Host.UI.RawUI.WindowTitle = 'Adivinha o Som - procurando a sala do host'
-$dados = Join-Path $Root 'dados'
+$dados = if ($env:ADOS_DIR) { $env:ADOS_DIR } else { Join-Path $Root 'dados' }
+$podeHost = (-not $env:ADOS_DIR) -and (Test-Path (Join-Path $Root 'servidor.ps1'))
 $hostFile = Join-Path $dados 'host.txt'
 
 function Test-Game([string]$url) {
@@ -86,9 +90,9 @@ while ($true) {
   Write-Host ''
   Write-Host '  Enter ............ tentar de novo'
   Write-Host '  IP do host ....... digite o IP dele no Radmin (ex.: 26.12.34.56) e Enter'
-  Write-Host '  H ................ este computador e o do host (abre a sala aqui)'
+  if ($podeHost) { Write-Host '  H ................ este computador e o do host (abre a sala aqui)' }
   $r = (Read-Host '  ').Trim()
-  if ($r -match '^[hH]$') {
+  if ($podeHost -and $r -match '^[hH]$') {
     if (-not (Test-Path $dados)) { New-Item -ItemType Directory -Path $dados | Out-Null }
     Set-Content -Path (Join-Path $dados 'papel.txt') -Value @('host', 'Este computador abre o jogo como host. Apague este arquivo para escolher de novo.') -Encoding ASCII
     exit 20

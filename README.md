@@ -51,7 +51,7 @@ Dá para **jogar sozinho** (o app sorteia e você adivinha) ou em grupo. Tem a a
 ## Instalação
 
 1. Baixe o **`Adivinha-o-Som-vX.Y.Z.zip`** da [última Release](https://github.com/carlosealmeida-byte/Adivinha-o-Som/releases/latest) e extraia numa pasta.
-2. Dê dois cliques em **`Adivinha o Som.exe`**. Na primeira vez ele cria o atalho na área de trabalho e pergunta se você é o host ou convidado. No host, o Windows pede permissão de administrador uma vez, só para liberar o jogo na rede. O jogo abre no navegador. (O `Jogar.bat` continua funcionando: ele só abre o .exe.)
+2. Dê dois cliques em **`Adivinha o Som.exe`**. Na primeira vez ele cria o atalho na área de trabalho e o Windows pede permissão de administrador uma vez, só para liberar o jogo na rede. O jogo abre no navegador. (O `Jogar.bat` continua funcionando: ele só abre o .exe.)
 3. Pronto. Para jogar sozinho num celular, também dá para abrir o `index.html` direto.
 
 Se o Windows mostrar "O Windows protegeu o computador", clique em **Mais informações → Executar assim mesmo** (o `.bat` não tem assinatura digital).
@@ -62,10 +62,10 @@ Passo a passo em texto simples: **[LEIA-ME - Como jogar.txt](LEIA-ME%20-%20Como%
 
 ## Jogar com os amigos na rede (sem digitar IP)
 
-O dono do jogo é sempre o **host**: a sala roda no computador dele e só existe enquanto ele está com o jogo aberto.
+O dono do jogo é sempre o **host**: só ele tem a pasta do jogo, a sala roda no computador dele e só existe enquanto ele está com o jogo aberto.
 
-1. Na primeira vez, o **`Adivinha o Som.exe`** pergunta quem é você: **1) host** ou **2) convidado**. A resposta fica guardada em `dados\papel.txt` (apague o arquivo para escolher de novo).
-2. O host abre o jogo primeiro. Os convidados abrem o deles: o jogo confere se tem versão nova, acha a sala do host sozinho na rede do **Radmin VPN** e abre no navegador. Se o host ainda não abriu, a janela espera e tenta de novo (ou dá para digitar o IP do host no Radmin). Os convidados nunca abrem uma sala própria nem pedem administrador.
+1. O host abre o **`Adivinha o Som.exe`** e deixa a janela aberta.
+2. Os amigos têm só o **`Entrar no Adivinha o Som.cmd`** (está na pasta do jogo e em cada [release](https://github.com/carlosealmeida-byte/Adivinha-o-Som/releases/latest)). Dois cliques: ele baixa a última versão do jogo de entrar, acha a sala do host sozinho na rede do **Radmin VPN** e abre no navegador. Se o host ainda não abriu, a janela espera e tenta de novo (ou dá para digitar o IP do host no Radmin). Os amigos nunca abrem uma sala própria nem pedem administrador.
 3. Cada um entra na própria conta e aparece sozinho na sala.
 4. Quem hospeda escolhe **como vocês vão jogar**:
    - **Online**: cada um na sua casa, ouvindo no próprio aparelho, sincronizado. O DJ da vez escolhe e toca; quem hospeda administra.
@@ -109,7 +109,8 @@ Jogar.bat               jeito antigo de abrir: só chama o Adivinha o Som.exe
 launcher/               código do .exe (Go, compilado no GitHub Actions a cada versão)
 atualizar.ps1           confere a última versão no GitHub e atualiza a pasta do jogo
 Liberar-rede.bat        libera a porta do jogo no firewall (pedido pelo Jogar.bat na primeira vez)
-entrar.ps1              convidado: acha a sala do host na rede (Radmin VPN) e abre no navegador
+Entrar no Adivinha o Som.cmd  para os amigos: baixa o entrar.ps1 mais novo e roda
+entrar.ps1              acha a sala do host na rede (Radmin VPN) e abre no navegador
 Voltar-versao.bat       volta para a versão anterior (usa a pasta backup)
 servidor.ps1            servidor local do Windows (sala na rede, pasta de músicas)
 servidor.py             o mesmo servidor para Mac/Linux

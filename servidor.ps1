@@ -343,8 +343,9 @@ if ($lanOk) {
     Write-Host ("     http://{0}:{1}/   ({2})" -f $a.ip, $Port, $a.name) -ForegroundColor $color
   }
   Write-Host ''
-  Write-Host '  AMIGOS: eles abrem o Adivinha o Som deles (como convidado) e o jogo' -ForegroundColor Cyan
-  Write-Host '  acha esta sala sozinho. Deixe esta janela aberta enquanto jogam.' -ForegroundColor Cyan
+  Write-Host '  AMIGOS: mande para eles so o arquivo "Entrar no Adivinha o Som.cmd"' -ForegroundColor Cyan
+  Write-Host '  (esta nesta pasta). Ele confere a versao, acha esta sala pelo Radmin e abre.' -ForegroundColor Cyan
+  Write-Host '  Deixe esta janela aberta enquanto jogam.' -ForegroundColor Cyan
   Write-Host '  Se o Windows perguntar sobre o firewall, clique em Permitir.'
 } else {
   Write-Host '  So este computador consegue abrir. Para liberar para os amigos,' -ForegroundColor Yellow
