@@ -62,10 +62,12 @@ Passo a passo em texto simples: **[LEIA-ME - Como jogar.txt](LEIA-ME%20-%20Como%
 
 ## Jogar com os amigos na rede (sem digitar IP)
 
-O dono do jogo é sempre o **host**: só ele tem a pasta do jogo, a sala roda no computador dele e só existe enquanto ele está com o jogo aberto.
+O dono do jogo é o **anfitrião**: a sala roda no computador dele e só existe enquanto ele está com o jogo aberto.
 
-1. O host abre o **`Adivinha o Som.exe`** e deixa a janela aberta.
-2. Os amigos têm só o **`Entrar no Adivinha o Som.cmd`** (está na pasta do jogo e em cada [release](https://github.com/carlosealmeida-byte/Adivinha-o-Som/releases/latest)). Dois cliques: ele baixa a última versão do jogo de entrar, acha a sala do host sozinho na rede do **Radmin VPN** e abre no navegador. Se o host ainda não abriu, a janela espera e tenta de novo (ou dá para digitar o IP do host no Radmin). Os amigos nunca abrem uma sala própria nem pedem administrador.
+1. O anfitrião abre o **`Adivinha o Som.exe`**. Ele confere em uns segundos se alguém já abriu a sala na rede; como ninguém abriu, a sala abre ali, sem perguntar nada.
+2. Os amigos têm só o **`Entrar no Adivinha o Som.cmd`** (está na pasta do jogo e em cada [release](https://github.com/carlosealmeida-byte/Adivinha-o-Som/releases/latest)). Dois cliques: ele confere a versão nova e fica procurando a sala do anfitrião na rede do **Radmin VPN**. O navegador abre sozinho assim que o anfitrião abrir o jogo.
+   - **A**: ser você o anfitrião desta vez (na primeira vez ele baixa o jogo).
+   - **I**: digitar o IP do anfitrião no Radmin, se a busca não achar.
 3. Cada um entra na própria conta e aparece sozinho na sala.
 4. Quem hospeda escolhe **como vocês vão jogar**:
    - **Online**: cada um na sua casa, ouvindo no próprio aparelho, sincronizado. O DJ da vez escolhe e toca; quem hospeda administra.
