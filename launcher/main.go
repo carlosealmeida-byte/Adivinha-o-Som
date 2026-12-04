@@ -3,11 +3,14 @@
 // Adivinha o Som.exe: abre o jogo com dois cliques, fazendo o mesmo que o Jogar.bat.
 //  1. Confere se tem versão nova (atualizar.ps1). Se atualizou, abre o .exe novo.
 //  2. Na primeira vez, cria o atalho na área de trabalho e no menu Iniciar.
-//  3. Libera o jogo para a rede (pede administrador uma única vez) e abre a sala (servidor.ps1).
+//  3. Confere em uns segundos se alguém já abriu a sala na rede (entrar.ps1 -Rapido). Se sim, entra nela.
+//  4. Se não, este computador é o anfitrião: libera o jogo para a rede (administrador uma vez só)
+//     e abre a sala (servidor.ps1).
 //
-// Quem tem a pasta do jogo é o host (o dono). Os amigos não têm a pasta: eles usam só o
-// "Entrar no Adivinha o Som.cmd", que confere a versão e acha a sala do host pelo Radmin.
-// Exceção: se dados\papel.txt disser "convidado", esta pasta só entra na sala do host (entrar.ps1).
+// O dono tem a pasta do jogo e vira o anfitrião sem perguntar nada. Os amigos usam só o
+// "Entrar no Adivinha o Som.cmd", que fica procurando a sala do anfitrião (A = ser o anfitrião desta vez;
+// aí ele baixa o jogo e roda este .exe com ADOS_HOSPEDAR=1).
+// Se dados\papel.txt disser "convidado" (v1.27.0), esta pasta fica procurando como o .cmd.
 //
 // O .exe não tem o jogo dentro: ele fica na pasta do jogo, ao lado do index.html.
 // Na atualização, o atualizar.ps1 renomeia o .exe em uso para ".exe.antigo" e põe o novo no lugar.
@@ -133,12 +136,18 @@ func main() {
 			os.Exit(run([]string{"ADOS_ATUALIZADO=1"}, exe, os.Args[1:]...))
 		}
 	}
-	criarAtalho(dir, exe)
-	if papel(dir) == "convidado" {
-		// Procura a sala do host e abre no navegador; a janela some quando acha.
-		// Saída 20: a pessoa disse que este computador é o host, então abre a sala aqui.
-		if c := ps(nil, "-File", filepath.Join(dir, "entrar.ps1")); c != 20 {
-			os.Exit(c)
+	if os.Getenv("ADOS_HOSPEDAR") == "" {
+		criarAtalho(dir, exe)
+		entrar := filepath.Join(dir, "entrar.ps1")
+		if papel(dir) == "convidado" {
+			// Fica procurando a sala do anfitrião; a janela some quando acha.
+			// Saída 20: apertou A para ser o anfitrião desta vez.
+			if c := ps(nil, "-File", entrar); c != 20 {
+				os.Exit(c)
+			}
+		} else if exists(entrar) && ps(nil, "-File", entrar, "-Rapido") == 0 {
+			// Alguém já está com a sala aberta: o navegador abriu nela
+			os.Exit(0)
 		}
 	}
 	liberarRede(dir)

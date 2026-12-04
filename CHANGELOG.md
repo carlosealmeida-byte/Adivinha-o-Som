@@ -1,5 +1,12 @@
 # Versões
 
+## v1.27.2
+
+- **Entrar fica igual ao Draft 100**: a janela dos amigos fica procurando a sala sozinha, sem apertar Enter, e o navegador abre assim que o anfitrião abrir o jogo. Ela lembra de conferir o Radmin VPN.
+  - **A**: ser você o anfitrião desta vez. Pelo `.cmd`, na primeira vez ele baixa o jogo e depois abre a sala.
+  - **I**: digitar o IP do anfitrião no Radmin, se a busca não achar.
+- **O dono vira anfitrião sozinho**: o `Adivinha o Som.exe` confere em uns segundos se alguém já abriu a sala. Se ninguém abriu, a sala abre ali. Se já tem sala aberta, ele só abre o navegador nela.
+
 ## v1.27.1
 
 - **Sem pergunta de host ou convidado**: a pasta do jogo é sempre do host (o dono). O `Adivinha o Som.exe` abre a sala direto, sem perguntar nada.
