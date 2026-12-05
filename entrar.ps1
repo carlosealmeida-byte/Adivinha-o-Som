@@ -107,7 +107,10 @@ function Find-HostInstall {
     if (-not $exe -or -not (Test-Path -LiteralPath $exe)) { continue }
     $dir = Split-Path -Parent $exe
     if (-not (Test-Path (Join-Path $dir 'index.html'))) { continue }
-    if ($dir.StartsWith($copia, [StringComparison]::OrdinalIgnoreCase)) { continue } # a cópia baixada pelo A não conta
+    $pap = ''
+    try { $pap = ([string](Get-Content (Join-Path $dir 'dados\papel.txt') -TotalCount 1)).Trim().ToLower() } catch {}
+    if ($pap -eq 'convidado') { continue } # instalado como amigo
+    if ($pap -ne 'host' -and $dir.StartsWith($copia, [StringComparison]::OrdinalIgnoreCase)) { continue } # a cópia baixada pelo A não conta
     return $exe
   }
   return $null

@@ -1,5 +1,19 @@
 # Versões
 
+## v1.30.0
+
+Instalar e jogar agora funciona como no Draft 100.
+
+- **Um .exe só**: na página de versões, o download agora é o **Adivinha-o-Som.exe**, com o jogo inteiro dentro. Dê dois cliques e não precisa extrair nada.
+  - Ele se instala em `%LOCALAPPDATA%\Adivinha o Som`, cria o atalho "Adivinha o Som" na Área de Trabalho e no Menu Iniciar e pergunta: **1** = anfitrião ou **2** = amigo.
+  - No anfitrião, ele libera o jogo no Firewall em todas as redes, inclusive a do Radmin. Também pergunta se a sala abre sozinha quando o Windows ligar (minimizada, sem abrir o navegador). Para mudar depois: Menu Iniciar > "Adivinha o Som - iniciar com o Windows".
+  - Rodar um Adivinha-o-Som.exe mais novo atualiza a instalação e mantém o atalho, a escolha de anfitrião ou amigo e as contas.
+- **Amigos**: o atalho fica procurando a sala do anfitrião e abre o navegador sozinho quando acha. Se o amigo abrir antes do anfitrião, a janela espera.
+- **Atualização sem derrubar partida**: o anfitrião confere se tem versão nova ao abrir e, enquanto a sala está aberta, a cada 30 minutos. Ele só troca quando ninguém está jogando: sala parada há 10 minutos, ou no menu/fim de jogo há 2 minutos. Depois a sala se reabre sozinha, minimizada.
+- **Página recarrega sozinha**: quem está com o jogo aberto no navegador vê "O jogo foi atualizado. Recarregando…" quando o anfitrião atualiza.
+- **Fechar Adivinha o Som.bat**: fecha o jogo que ficou aberto, mesmo minimizado. Serve para quando a instalação reclamar que o jogo está aberto.
+- Quem já tem a pasta do jogo (o jeito antigo) continua igual. Na primeira vez que abrir, o anfitrião só ganha a pergunta de abrir com o Windows. O "Entrar no Adivinha o Som.cmd" continua funcionando para quem já tem.
+
 ## v1.29.0
 
 - **Agora é NA MOSCA**: nome, logo e ícone novos. O símbolo junta disco de vinil, alvo e uma onda sonora que acerta o centro. Os arquivos e a atualização automática continuam com o nome antigo, então nada muda para quem já instalou e ninguém perde o progresso.

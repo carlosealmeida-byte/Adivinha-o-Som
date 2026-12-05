@@ -224,7 +224,22 @@
         setInterval(() => Net.pollActions(), 300);
       }
       setInterval(() => Net.poll(), 450);
+      setInterval(() => Net.checkVersion(), 15000); // o anfitrião atualizou o jogo: recarrega sozinho
       render();
+    },
+    // O jogo roda no PC do anfitrião: se ele atualizou (e a sala reabriu com a versão nova), esta página recarrega
+    async checkVersion() {
+      if (Net.reloading) return;
+      try {
+        const info = await (await fetch('api/info', { cache: 'no-store' })).json();
+        if (!info || !info.version || !VERSION || info.version === VERSION) return;
+        try { if (sessionStorage.getItem('ados.recarregou') === info.version) return; sessionStorage.setItem('ados.recarregou', info.version); } catch (e) { /* sem sessionStorage */ }
+        Net.reloading = true;
+        let box = document.getElementById('reload-note');
+        if (!box) { box = document.createElement('div'); box.id = 'reload-note'; box.className = 'reload-note'; document.body.appendChild(box); }
+        box.textContent = `O jogo foi atualizado para a v${info.version}. Recarregando…`;
+        setTimeout(() => location.reload(), 1800);
+      } catch (e) { /* a sala pode estar reabrindo depois de atualizar: tenta de novo */ }
     },
     serverNow() { return Date.now() + Net.offset; },
     async fetchState(full) {

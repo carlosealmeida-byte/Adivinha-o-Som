@@ -1,31 +1,56 @@
 ADIVINHA O SOM - COMO INSTALAR E JOGAR
 ======================================
 
-INSTALAR
---------
-1. Baixe o .zip da ultima versao:
+INSTALAR (UMA VEZ EM CADA PC)
+-----------------------------
+1. Baixe o "Adivinha-o-Som.exe" da ultima versao:
    https://github.com/carlosealmeida-byte/Adivinha-o-Som/releases/latest
-2. Extraia numa pasta (botao direito > Extrair tudo).
-3. De dois cliques em "Adivinha o Som.exe" (o icone do disco verde).
-   Na primeira vez ele cria o atalho "Adivinha o Som" na area de trabalho
-   e o Windows pede permissao de administrador uma vez, so para
-   liberar o jogo na rede. Depois o jogo abre no navegador.
-   (O "Jogar.bat" continua funcionando: ele so abre o .exe.)
+2. De dois cliques nele. Nao precisa extrair nada.
    (Se aparecer "O Windows protegeu o computador": Mais informacoes >
-   Executar assim mesmo.)
+   Executar assim mesmo. O .exe nao tem assinatura paga da Microsoft.)
+3. Ele se instala em %LOCALAPPDATA%\Adivinha o Som, cria o atalho
+   "Adivinha o Som" na Area de Trabalho e no Menu Iniciar e pergunta:
+   1 = anfitriao (a sala roda neste PC) ou 2 = amigo.
+4. No anfitriao ele pede o administrador uma vez para liberar o jogo no
+   Firewall (todas as redes, inclusive a do Radmin) e pergunta se a sala
+   deve abrir sozinha quando o Windows ligar (minimizada, sem navegador).
+   Para ligar/desligar depois: Menu Iniciar > "Adivinha o Som - iniciar
+   com o Windows".
 
 
-JOGAR COM OS AMIGOS (RADMIN VPN)
---------------------------------
-O dono do jogo e o anfitriao: a sala so existe com o jogo aberto nele.
-1. O anfitriao abre o "Adivinha o Som" e deixa a janela aberta.
-2. Mande para os amigos so o arquivo "Entrar no Adivinha o Som.cmd"
-   (esta nesta pasta). Eles dao dois cliques: ele confere a versao nova
-   e fica procurando a sala pelo Radmin VPN. O navegador abre sozinho
-   assim que o anfitriao abrir o jogo.
+TODA VEZ QUE FOREM JOGAR
+------------------------
+1. Todos ligam o Radmin VPN na mesma rede.
+2. O anfitriao abre o atalho "Adivinha o Som" e deixa a janela preta aberta.
+3. Os amigos abrem o atalho "Adivinha o Som". A janela acha a sala do
+   anfitriao e abre o navegador. Se o amigo abrir antes, a janela fica
+   esperando e o navegador abre sozinho quando o anfitriao abrir o jogo.
    A = ser voce o anfitriao desta vez.
    I = digitar o IP do anfitriao no Radmin (ex.: 26.12.34.56).
-3. Cada um entra na propria conta.
+4. Cada um entra na propria conta. No PC dos amigos, a janela pode ser
+   fechada depois que o navegador abriu.
+Quem nao tem o .exe (celular, outro PC) entra pelo endereco que aparece
+em "Sala na rede". O "Entrar no Adivinha o Som.cmd" antigo continua
+funcionando.
+
+
+ATUALIZAR
+---------
+O jogo roda no PC do anfitriao: atualizou o dele, todo mundo ja joga a
+versao nova. Quem esta com a pagina aberta ve "O jogo foi atualizado.
+Recarregando..." e a pagina recarrega sozinha.
+O anfitriao procura versao nova ao abrir e, se ficar ligado, a cada
+30 minutos. So troca quando ninguem esta jogando, para nunca derrubar
+uma partida, e depois se reabre sozinho, minimizado.
+Os amigos tambem se atualizam sozinhos toda vez que abrem o jogo.
+Para atualizar na mao: baixe o Adivinha-o-Som.exe novo e de dois
+cliques. Ele troca a versao instalada e mantem atalho, papel e contas.
+"Esta aberto"/"nao deu para atualizar": de dois cliques no
+"Fechar Adivinha o Som.bat" (na pasta do jogo) e tente de novo.
+Nao gostou da versao nova? Feche o jogo e abra o Voltar-versao.bat.
+Para desligar a atualizacao, crie "nao-atualizar.txt" na pasta do jogo.
+A pasta do jogo fica em %LOCALAPPDATA%\Adivinha o Som\jogo\Adivinha-o-Som
+(ou onde voce extraiu o .zip, se instalou do jeito antigo).
 
 
 JOGAR OFFLINE
@@ -42,11 +67,3 @@ O passo a passo de cada um fica em Ajustes, dentro do jogo.
 O Spotify nao e usado: as regras dele proibem jogos com as musicas de la.
 
 
-ATUALIZAR
----------
-Automatico: toda vez que voce abre o jogo ele procura a versao nova
-e atualiza sozinho. Suas musicas, personagens e marcacoes continuam salvos.
-Antes de trocar ele guarda a versao atual na pasta "backup" e, se der erro,
-volta sozinho. Com a sala aberta ele nao atualiza.
-Nao gostou da versao nova? Feche o jogo e abra o Voltar-versao.bat.
-Para desligar, crie um arquivo "nao-atualizar.txt" na pasta do jogo.

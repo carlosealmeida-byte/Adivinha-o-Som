@@ -21,11 +21,21 @@ $AudioExt = @('.mp3', '.m4a', '.aac', '.ogg', '.opus', '.wav', '.flac', '.webm')
 
 $script:StateVer = 0
 $script:StateData = 'null'
+$script:StateAt = 0 # quando a sala mudou pela ultima vez (para saber se da para atualizar sem atrapalhar)
 # Pedidos dos convidados (chute, voto, a propria linha...). So o host le e aplica.
 $script:ActNext = 0
 $script:Actions = New-Object System.Collections.ArrayList
 
 function NowMs { [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds() }
+# Da para atualizar agora sem derrubar uma partida? Sala parada ha 10 minutos, ou no menu/fim de jogo ha 2 minutos.
+function Test-Ocioso {
+  if ($script:StateData -eq 'null' -or $script:StateAt -eq 0) { return $true }
+  $parado = (NowMs) - $script:StateAt
+  if ($parado -gt 600000) { return $true }
+  $tela = ''
+  if ($script:StateData -match '"screen":"([a-z-]*)"') { $tela = $Matches[1] }
+  return ($parado -gt 120000 -and @('', 'setup', 'end', 'battle-end') -contains $tela)
+}
 
 # ---------- Contas (usuario e senha), salvas em dados\contas.json neste PC ----------
 # Mesmo formato do servidor.py: PBKDF2-SHA256 com 100.000 rodadas e sal aleatorio.
@@ -263,7 +273,7 @@ function Handle($ctx) {
   }
 
   if ($path -eq '/api/info') {
-    $info = [pscustomobject]@{ server = 'powershell'; version = $Version; port = $Port; addresses = @(Get-LanAddresses); now = (NowMs); host = $isHost; proto = 3; accounts = $true }
+    $info = [pscustomobject]@{ server = 'powershell'; version = $Version; port = $Port; addresses = @(Get-LanAddresses); now = (NowMs); host = $isHost; proto = 3; accounts = $true; ocioso = (Test-Ocioso) }
     Send-Text $ctx (ConvertTo-Json -InputObject $info -Compress -Depth 4); return
   }
   if ($path -eq '/api/state') {
@@ -275,6 +285,7 @@ function Handle($ctx) {
       if ($t.Length -gt 2MB -or -not ($t.StartsWith('{') -or $t -eq 'null')) { Send-Text $ctx '{"error":"estado invalido"}' -status 400; return }
       $script:StateVer++
       $script:StateData = $t
+      $script:StateAt = NowMs
       Send-Text $ctx ('{"ver":' + $script:StateVer + ',"now":' + (NowMs) + '}'); return
     }
     $since = $req.QueryString['since']
@@ -311,6 +322,12 @@ for ($p = $Port; $p -lt $Port + 10; $p++) {
   if ($listener) { break }
 }
 if (-not $listener) { Write-Host 'Nao consegui abrir o servidor (portas 8080-8089 ocupadas?).' -ForegroundColor Red; exit 1 }
+# Para o Adivinha o Som.exe saber em que porta a sala abriu (atualizacao automatica)
+try {
+  $dadosDir = Join-Path $Root 'dados'
+  if (-not (Test-Path $dadosDir)) { New-Item -ItemType Directory -Path $dadosDir | Out-Null }
+  Set-Content -Path (Join-Path $dadosDir 'porta.txt') -Value $Port -Encoding ASCII
+} catch {}
 
 # Responde aos convidados que procuram a sala na rede (entrar.ps1), para ninguem precisar digitar IP
 $udpJob = $null
