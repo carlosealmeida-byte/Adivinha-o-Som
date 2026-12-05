@@ -1,5 +1,12 @@
 # Versões
 
+## v1.28.2
+
+- **O .zip da versão volta a mostrar todos os arquivos no Windows**: o zip era montado no Linux. Aberto no Explorador do Windows, ele mostrava só as pastas e o `.exe`, e escondia o `index.html`, os `.bat`, o `.cmd` e o resto. Agora o zip sai no formato do Windows. A atualização automática não era afetada.
+- **O `.cmd` no computador do anfitrião abre a sala direto**: antes, aberto no PC de quem tem o jogo, ele ficava procurando a sala. Se você apertasse A, ele baixava outra cópia do jogo, sem as suas contas, e abria outra janela. Agora ele reconhece a pasta do jogo, abre a sua sala na mesma janela e o navegador entra nela.
+  - Ele acha a pasta quando está dentro dela, pelo atalho "Adivinha o Som" da área de trabalho ou pelo aviso que o `Adivinha o Som.exe` deixa a cada abertura.
+  - O A também passou a usar a pasta do jogo deste computador, quando ela existe.
+
 ## v1.28.1
 
 - **O campo do chute não perde mais o foco**: a tela se redesenhava sozinha (relógio, sala na rede, nitidez da capa) e o campo de digitar saía do lugar no meio da palavra. Agora quem está digitando continua no campo, com o cursor onde estava.

@@ -68,6 +68,7 @@ O dono do jogo é o **anfitrião**: a sala roda no computador dele e só existe 
 2. Os amigos têm só o **`Entrar no Adivinha o Som.cmd`** (está na pasta do jogo e em cada [release](https://github.com/carlosealmeida-byte/Adivinha-o-Som/releases/latest)). Dois cliques: ele confere a versão nova e fica procurando a sala do anfitrião na rede do **Radmin VPN**. O navegador abre sozinho assim que o anfitrião abrir o jogo.
    - **A**: ser você o anfitrião desta vez (na primeira vez ele baixa o jogo).
    - **I**: digitar o IP do anfitrião no Radmin, se a busca não achar.
+   - No computador do anfitrião (que tem a pasta do jogo), o `.cmd` não procura nada: ele abre o jogo e a sala direto, na mesma janela.
 3. Cada um entra na própria conta e aparece sozinho na sala.
 4. Quem hospeda escolhe **como vocês vão jogar**:
    - **Online**: cada um na sua casa, ouvindo no próprio aparelho, sincronizado. O DJ da vez escolhe e toca; quem hospeda administra.

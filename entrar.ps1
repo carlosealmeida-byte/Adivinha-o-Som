@@ -89,8 +89,42 @@ function Open-Game([string]$u) {
   exit 0
 }
 
-# Ser o anfitrião desta vez pelo .cmd: baixa o jogo inteiro (só na primeira vez) e abre a sala
+# Este computador tem a pasta do jogo instalada (é o do anfitrião)? Devolve o caminho do .exe.
+# O .exe da pasta grava onde está em pasta-do-jogo.txt; antes disso, vale o atalho que ele cria na área de trabalho.
+function Find-HostInstall {
+  $copia = Join-Path $dados 'jogo'
+  $cands = New-Object System.Collections.ArrayList
+  $f = Join-Path $dados 'pasta-do-jogo.txt'
+  try { $p = [string](Get-Content $f -TotalCount 1); if ($p.Trim()) { [void]$cands.Add((Join-Path $p.Trim() 'Adivinha o Som.exe')) } } catch {}
+  try {
+    $w = New-Object -ComObject WScript.Shell
+    foreach ($pasta in @([Environment]::GetFolderPath('Desktop'), [Environment]::GetFolderPath('Programs'))) {
+      $lnk = Join-Path $pasta 'Adivinha o Som.lnk'
+      if (Test-Path $lnk) { [void]$cands.Add($w.CreateShortcut($lnk).TargetPath) }
+    }
+  } catch {}
+  foreach ($exe in $cands) {
+    if (-not $exe -or -not (Test-Path -LiteralPath $exe)) { continue }
+    $dir = Split-Path -Parent $exe
+    if (-not (Test-Path (Join-Path $dir 'index.html'))) { continue }
+    if ($dir.StartsWith($copia, [StringComparison]::OrdinalIgnoreCase)) { continue } # a cópia baixada pelo A não conta
+    return $exe
+  }
+  return $null
+}
+
+# Abre o jogo instalado nesta mesma janela: ele confere a versão, vê se alguém já abriu a sala e, se não, abre a sala aqui
+function Run-Install([string]$exe, [bool]$hospedar) {
+  Remove-Item Env:\ADOS_DIR -ErrorAction SilentlyContinue
+  if ($hospedar) { $env:ADOS_HOSPEDAR = '1' }
+  & $exe
+  exit 0
+}
+
+# Ser o anfitrião desta vez pelo .cmd: usa a pasta do jogo deste computador; se não tiver, baixa o jogo (só na primeira vez)
 function Host-FromCmd {
+  $inst = Find-HostInstall
+  if ($inst) { Run-Install $inst $true }
   $jogo = Join-Path $dados 'jogo\Adivinha-o-Som'
   $exe = Join-Path $jogo 'Adivinha o Som.exe'
   if (-not (Test-Path $exe)) {
@@ -123,6 +157,16 @@ if ($Rapido) {
   $found = Find-Game 3
   if ($found) { Open-Game $found }
   exit 30
+}
+
+# O .cmd aberto no computador do anfitrião (que tem a pasta do jogo): abre o jogo direto, sem ficar procurando
+if ($env:ADOS_DIR) {
+  $inst = Find-HostInstall
+  if ($inst) {
+    Write-Host ''
+    Write-Host '  Este computador tem o jogo instalado: abrindo a sala aqui...' -ForegroundColor Green
+    Run-Install $inst $false
+  }
 }
 
 Write-Host ''
