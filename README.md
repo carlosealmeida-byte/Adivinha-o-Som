@@ -24,7 +24,7 @@ Um celular na caixinha de som, ou cada um no seu PC pela mesma rede (Wi-Fi ou Ra
 
 <br><br>
 
-[**⬇ Baixar a última versão**](https://github.com/carlosealmeida-byte/Adivinha-o-Som/releases/latest)
+[**⬇ Baixar o Adivinha-o-Som.exe**](https://github.com/carlosealmeida-byte/Adivinha-o-Som/releases/latest/download/Adivinha-o-Som.exe) · [todas as versões](https://github.com/carlosealmeida-byte/Adivinha-o-Som/releases)
 
 </div>
 
@@ -67,13 +67,15 @@ Cada um tem o seu **@usuário** e um boneco com cara de 3D (luz, sombra e relevo
 
 ## Instalação
 
-1. Baixe o **`Adivinha-o-Som-vX.Y.Z.zip`** da [última Release](https://github.com/carlosealmeida-byte/Adivinha-o-Som/releases/latest) e extraia numa pasta.
-2. Dê dois cliques em **`Adivinha o Som.exe`**. Na primeira vez ele cria o atalho na área de trabalho e o Windows pede permissão de administrador uma vez, só para liberar o jogo na rede. O jogo abre no navegador. (O `Jogar.bat` continua funcionando: ele só abre o .exe.)
-3. Pronto. Para jogar sozinho num celular, também dá para abrir o `index.html` direto.
+É **um arquivo só**: o [**`Adivinha-o-Som.exe`**](https://github.com/carlosealmeida-byte/Adivinha-o-Som/releases/latest/download/Adivinha-o-Som.exe) da [última Release](https://github.com/carlosealmeida-byte/Adivinha-o-Som/releases/latest). Instale uma vez em cada PC:
 
-Se o Windows mostrar "O Windows protegeu o computador", clique em **Mais informações → Executar assim mesmo** (o `.bat` não tem assinatura digital).
+1. Dê dois cliques no `.exe`. Se aparecer "O Windows protegeu o computador", clique em **Mais informações → Executar assim mesmo**.
+2. Ele se instala em `%LOCALAPPDATA%\Adivinha o Som`, cria o atalho **"Adivinha o Som"** na Área de Trabalho e no Menu Iniciar e pergunta: **1** (anfitrião) ou **2** (amigo).
+3. No anfitrião, ele pede administrador uma vez para liberar o Firewall em todas as redes (Radmin incluído) e pergunta se a sala deve abrir sozinha com o Windows (minimizada, sem abrir o navegador). Para mudar depois: Menu Iniciar → **"Adivinha o Som - iniciar com o Windows"**.
 
-Mac/Linux: `python3 servidor.py` na pasta do jogo faz o mesmo que o `Jogar.bat`.
+O `.zip` continua na release só porque a atualização automática usa ele. Quem já tinha a pasta antiga continua funcionando.
+
+Para jogar sozinho num celular, também dá para abrir o `index.html` direto. Mac/Linux: `python3 servidor.py` na pasta do jogo.
 
 Passo a passo em texto simples: **[LEIA-ME - Como jogar.txt](LEIA-ME%20-%20Como%20jogar.txt)**.
 
@@ -81,12 +83,11 @@ Passo a passo em texto simples: **[LEIA-ME - Como jogar.txt](LEIA-ME%20-%20Como%
 
 O dono do jogo é o **anfitrião**: a sala roda no computador dele e só existe enquanto ele está com o jogo aberto.
 
-1. O anfitrião abre o **`Adivinha o Som.exe`**. Ele confere em uns segundos se alguém já abriu a sala na rede; como ninguém abriu, a sala abre ali, sem perguntar nada.
-2. Os amigos têm só o **`Entrar no Adivinha o Som.cmd`** (está na pasta do jogo e em cada [release](https://github.com/carlosealmeida-byte/Adivinha-o-Som/releases/latest)). Dois cliques: ele confere a versão nova e fica procurando a sala do anfitrião na rede do **Radmin VPN**. O navegador abre sozinho assim que o anfitrião abrir o jogo.
-   - **A**: ser você o anfitrião desta vez (na primeira vez ele baixa o jogo).
+1. Todos ligam o **Radmin VPN** na mesma rede.
+2. O anfitrião abre o atalho **"Adivinha o Som"** e deixa a janela preta aberta.
+3. Os amigos abrem o atalho deles. A janela acha a sala e abre o navegador sozinha; se o anfitrião ainda não abriu, ela espera.
+   - **A**: ser você o anfitrião desta vez.
    - **I**: digitar o IP do anfitrião no Radmin, se a busca não achar.
-   - No computador do anfitrião (que tem a pasta do jogo), o `.cmd` não procura nada: ele abre o jogo e a sala direto, na mesma janela.
-3. Cada um entra na própria conta e aparece sozinho na sala.
 4. Quem hospeda escolhe **como vocês vão jogar**:
    - **Online**: cada um na sua casa, ouvindo no próprio aparelho, sincronizado. O DJ da vez escolhe e toca; quem hospeda administra.
    - **Juntos num aparelho** e **Sozinho** também existem, sem precisar de rede.
@@ -108,20 +109,25 @@ O dono do jogo é o **anfitrião**: a sala roda no computador dele e só existe 
 
 ## Atualização
 
-**Automática.** Toda vez que você abre o jogo (`Adivinha o Som.exe`), ele confere a última versão aqui no GitHub. Se tiver uma nova, baixa, confere o arquivo (SHA-256) e troca os arquivos do jogo sozinho, sem mexer na pasta `musicas` nem nas suas configurações, personagens e marcações. Sem internet, ele abre a versão que já está na pasta.
+**Automática.**
+- O **anfitrião** confere a última versão aqui no GitHub ao abrir e a cada 30 minutos, e só troca quando ninguém está jogando. Depois o jogo se reabre minimizado e as páginas abertas recarregam sozinhas.
+- Os **amigos** atualizam ao abrir.
+- Para atualizar na mão, é só rodar o `Adivinha-o-Som.exe` novo: ele mantém o atalho, o papel (anfitrião ou amigo) e as contas.
 
-**Com segurança** (desde a v1.14.0):
+Ele baixa, confere o arquivo (SHA-256) e troca os arquivos do jogo sem mexer na pasta `musicas` nem nas suas configurações, personagens e marcações. Sem internet, abre a versão que já está instalada.
+
+**Com segurança:**
 - Antes de trocar, ele guarda a versão atual em `backup\v<versão>` (fica as 2 últimas).
 - Se a troca falhar no meio, ele volta sozinho para a versão anterior.
-- Se tiver uma sala do jogo aberta no PC, ele não atualiza; fica para a próxima vez que você abrir.
 - Não gostou da versão nova? Feche o jogo e dê dois cliques em **`Voltar-versao.bat`**. Ele volta para a versão anterior e para de atualizar sozinho até você apagar o `nao-atualizar.txt`.
+- O **`Fechar Adivinha o Som.bat`** fecha um jogo que ficou aberto.
 - Os personagens ficam salvos também em `dados\personagens.json` no PC de quem hospeda, e em **Personagens** dá para baixar e restaurar um arquivo de backup.
 
-Quem baixou a v1.6.2 ou antes precisa baixar o `.zip` uma última vez; a partir da v1.7.0 é tudo sozinho. Para desligar, crie um arquivo `nao-atualizar.txt` na pasta do jogo. O que mudou em cada versão está no [CHANGELOG](CHANGELOG.md).
+Para desligar a atualização, crie um arquivo `nao-atualizar.txt` na pasta do jogo. O que mudou em cada versão está no [CHANGELOG](CHANGELOG.md).
 
 ## Nome e marca
 
-Desde a v1.29 o jogo se chama **NA MOSCA**. O nome novo aparece em tudo o que o jogador vê. Os nomes técnicos continuam os antigos de propósito (`Adivinha o Som.exe`, o `.zip` da release, o repositório, a pasta `dados` e as chaves `ados.*` do navegador), para a atualização automática e o progresso de todo mundo seguirem funcionando. O símbolo fica em `assets/marca/` (fundo escuro e claro) e o ícone em `assets/icone.*`.
+Desde a v1.29 o jogo se chama **NA MOSCA**. O nome novo aparece em tudo o que o jogador vê. Os nomes técnicos continuam os antigos de propósito (`Adivinha-o-Som.exe`, o `.zip` da release, os atalhos, o repositório, a pasta `dados` e as chaves `ados.*` do navegador), para a atualização automática e o progresso de todo mundo seguirem funcionando. O símbolo fica em `assets/marca/` (fundo escuro e claro) e o ícone em `assets/icone.*`.
 
 ## Estrutura
 
@@ -129,12 +135,13 @@ Desde a v1.29 o jogo se chama **NA MOSCA**. O nome novo aparece em tudo o que o 
 index.html              o jogo (abre direto no navegador)
 src/                    código: app.js (telas e regras), sources.js (Deezer, YouTube, pasta), spotify.js, players.js, styles.css
 src/styles/             visual NA MOSCA: theme.css (cores e tipos), shell.css (menu e topo), home.css (Início), chars.css (personagens)
-Adivinha o Som.exe      abre o jogo: atualiza, cria o atalho na área de trabalho, abre o servidor local e o navegador
-Jogar.bat               jeito antigo de abrir: só chama o Adivinha o Som.exe
+Adivinha-o-Som.exe      instalador e jogo num arquivo só: instala, cria os atalhos, atualiza, abre a sala ou acha a do anfitrião
+Jogar.bat               jeito antigo de abrir: só chama o Adivinha o Som.exe da pasta antiga
+Fechar Adivinha o Som.bat  fecha um jogo que ficou aberto
 launcher/               código do .exe (Go, compilado no GitHub Actions a cada versão)
 atualizar.ps1           confere a última versão no GitHub e atualiza a pasta do jogo
-Liberar-rede.bat        libera a porta do jogo no firewall (pedido pelo Jogar.bat na primeira vez)
-Entrar no Adivinha o Som.cmd  para os amigos: baixa o entrar.ps1 mais novo e roda
+Liberar-rede.bat        libera a porta do jogo no firewall
+Entrar no Adivinha o Som.cmd  jeito antigo dos amigos (ainda funciona): baixa o entrar.ps1 mais novo e roda
 entrar.ps1              acha a sala do host na rede (Radmin VPN) e abre no navegador
 Voltar-versao.bat       volta para a versão anterior (usa a pasta backup)
 servidor.ps1            servidor local do Windows (sala na rede, pasta de músicas)
@@ -151,4 +158,4 @@ assets/, docs/img/      ícone e imagens do README
 python3 servidor.py        # abre em http://127.0.0.1:8080
 ```
 
-A versão fica em `VERSION` e `src/version.js`. Quando `VERSION` muda na `main`, o GitHub Actions cria a tag e a Release com o `.zip`.
+A versão fica em `VERSION` e `src/version.js`. Quando `VERSION` muda na `main`, o GitHub Actions cria a tag e a Release com o `.exe` e o `.zip`.
