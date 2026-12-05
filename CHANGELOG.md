@@ -6,6 +6,9 @@
 - **Cores novas**: grafite esverdeado com o verde-limão só no que importa (botão principal, seleção, progresso e pontos). O tema claro também foi refeito.
 - **Menu lateral no PC e barra de baixo no celular**: Início, Adivinhar, Batalha de capas, Modo infinito e Personagens sempre à mão, com o seu personagem, nível e XP no canto.
 - **Tela Início**: modos em cards grandes, botão para repetir a última configuração, sua progressão, atividades recentes e o estado da sala. Quando a partida começa, quem está no Início vai direto para ela.
+- **Personagens com cara de 3D**: o boneco ganhou luz, sombra e relevo em todas as peças (rosto, cabelo, roupa, acessórios e efeitos), fica num medalhão com brilho de vidro e, no perfil, num palco com luz e sombra no chão. Todas as peças, cores, molduras e efeitos continuam os mesmos.
+- **Aba Personagens nova**: seu perfil em destaque (liga, nível, XP, partidas, vitórias, acertos e precisão), ranking com pódio dos três primeiros e "Como ganhar XP" num bloco que abre e fecha.
+- **Criador de personagem**: o boneco fica grande no palco ao lado (no PC ele fica parado enquanto você rola as peças), as abas de personalização vêm primeiro e as estatísticas depois.
 - **Menu durante a partida**: tocar em outro modo no meio de uma partida volta para ela em vez de trocar o modo pela metade.
 
 ## v1.28.3

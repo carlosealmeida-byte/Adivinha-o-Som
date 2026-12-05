@@ -2593,10 +2593,38 @@
 
   function renderChars() {
     const list = allProfiles();
+    const me = myProfile();
+    const statTiles = (p) => { const st = p.stats; const acc = st.plays ? Math.round((st.hits / st.plays) * 100) : 0; return [['Partidas', st.games], ['Vitórias', st.wins], ['Acertos', st.hits], ['Precisão', acc + '%']].map(([l, v]) => `<span><b>${v || 0}</b><small>${l}</small></span>`).join(''); };
+    const card = (p, i, big) => { const lv = levelOf(p.xp); const t = tierOf(lv); return `
+            <button class="char-card${big ? ' podium p' + (i + 1) : ''}" data-tier="${t[1]}" data-action="open-char" data-id="${esc(p.id)}">
+              <span class="char-rank">${i + 1}º</span>
+              ${t[1] ? `<span class="char-tier">${t[2]}</span>` : ''}
+              <span class="char-stage">${avatar(p, big && i === 0 ? 'xl' : 'lg')}</span>
+              <b>${esc(p.name)}</b>
+              <small class="char-user">@${esc(p.id)}</small>
+              <small>${esc(titleName(p))}</small>
+              <span class="meter thin"><span class="meter-fill" style="width:${Math.round(levelProgress(p.xp) * 100)}%"></span></span>
+              <small class="muted">Nível ${lv} · ${p.xp} XP</small>
+            </button>`; };
+    const top = list.slice(0, 3);
+    const podiumOrder = top.length === 3 ? [top[1], top[0], top[2]] : top;
     return `
       ${kindSwitch()}
-      <section class="card">
-        <h1>Personagens</h1>
+      ${me ? (() => { const x = xpInfo(me); return `
+      <section class="ch-hero">
+        <div class="ch-stage" aria-hidden="true"><span class="ch-spot"></span>${avatar(me, 'xl')}<span class="ch-floor"></span></div>
+        <div class="ch-info">
+          <p class="eyebrow">Seu perfil</p>
+          <h1>${esc(me.name)}</h1>
+          <p class="ch-sub">@${esc(me.id)} · <span class="av-title">${esc(titleName(me))}</span></p>
+          <p class="ch-tier"><span class="tier-chip" data-tier="${x.tier[1]}">Liga ${x.tier[2]}</span><span>Nível <b>${x.lv}</b> de ${MAX_LEVEL}</span></p>
+          ${xpBar(me)}<span class="xp-line"><span>${x.top ? 'Nível máximo' : `Faltam ${x.need - x.have} XP para o nível ${x.lv + 1}`}</span><b>${x.top ? me.xp : `${x.have} / ${x.need}`}</b></span>
+          <div class="ch-stats">${statTiles(me)}</div>
+          <div class="ch-btns"><button class="btn primary" data-action="open-char" data-id="${esc(me.id)}">Personalizar personagem</button></div>
+        </div>
+      </section>`; })() : ''}
+      <section class="card ch-account">
+        <h1>${me ? 'Conta e personagens' : 'Personagens'}</h1>
         <p class="muted">Cada personagem tem um <b>@usuário</b> só dele, então dois "Lucas" não se misturam. Jogando você ganha XP, sobe até o <b>nível 100</b> e libera roupas, cabelos, chapéus, fundos, efeitos e molduras.</p>
         ${Accounts.on() ? loginPanel() : `<div class="paste char-new">
           <input type="text" placeholder="Nome" data-field="newchar" maxlength="24" autocomplete="off" value="${esc(ui.newChar || '')}">
@@ -2613,25 +2641,16 @@
         ${list.length && !Accounts.on() ? myUserField('Personagem deste aparelho (ganha XP na batalha e no modo infinito)') : ''}
       </section>
       ${list.length ? `
-      <section class="card">
+      <section class="card ch-rank">
         <h2>Ranking de XP</h2>
+        ${list.length >= 3 ? `<div class="ch-podium">${podiumOrder.map((p) => card(p, list.indexOf(p), true)).join('')}</div>` : ''}
         <div class="char-grid">
-          ${list.map((p, i) => { const lv = levelOf(p.xp); const t = tierOf(lv); return `
-            <button class="char-card" data-tier="${t[1]}" data-action="open-char" data-id="${esc(p.id)}">
-              <span class="char-rank">${i + 1}º</span>
-              ${t[1] ? `<span class="char-tier">${t[2]}</span>` : ''}
-              ${avatar(p, 'lg')}
-              <b>${esc(p.name)}</b>
-              <small class="char-user">@${esc(p.id)}</small>
-              <small>${esc(titleName(p))}</small>
-              <span class="meter thin"><span class="meter-fill" style="width:${Math.round(levelProgress(p.xp) * 100)}%"></span></span>
-              <small class="muted">Nível ${lv} · ${p.xp} XP</small>
-            </button>`; }).join('')}
+          ${(list.length >= 3 ? list.slice(3) : list).map((p) => card(p, list.indexOf(p), false)).join('')}
         </div>
       </section>` : `<section class="card"><p class="muted">Ainda não tem ninguém no ranking. Crie um personagem acima, ou comece uma partida: cada jogador ganha o seu @usuário na primeira vez que joga.</p></section>`}
       ${renderHistory()}
-      <section class="card">
-        <h2>Como ganhar XP</h2>
+      <details class="card xp-how">
+        <summary><h2>Como ganhar XP</h2></summary>
         <ul class="xp-list">
           <li>Tentar adivinhar <b>+${XP.play}</b>, acertar <b>+${XP.hit}</b>, e mais <b>+${XP.streak}</b> por acerto seguido (até +${XP.streakMax})</li>
           <li>Ser DJ <b>+${XP.dj}</b>, terminar a partida <b>+${XP.game}</b>, vencer <b>+${XP.win}</b></li>
@@ -2641,7 +2660,7 @@
         </ul>
         <p class="muted small">Para ser justo: só pular até o fim no infinito não dá XP, acertar uma música que já saiu nas últimas 24 horas não dá XP de acerto, e cada personagem ganha no máximo ${XP_DAY_CAP} XP por dia (fora os bônus do dia).</p>
         <p class="muted small">Ligas pelo nível: Bronze (10), Prata (25), Ouro (50), Diamante (75) e Lendário (100). Do nível 1 ao 100 são ${LEVELS[MAX_LEVEL - 1].toLocaleString('pt-BR')} XP.</p>
-      </section>`;
+      </details>`;
   }
 
   const AV_TABS = [
@@ -2688,20 +2707,41 @@
     const nextLv = next.length ? next[0][0] : null;
     const nextTier = TIERS.slice().reverse().find((t) => t[0] > lv);
     return `
+      <div class="av-layout">
+      <aside class="av-side">
       <section class="card av-editor">
-        <div class="head-row"><button class="btn ghost small" data-action="close-avatar">${icon('back')} Voltar</button><button class="btn small" data-action="av-random">Aleatório</button></div>
+        <div class="head-row"><button class="btn ghost small" data-action="close-avatar">${icon('back')} Voltar</button><button class="btn small" data-action="av-random">${icon('reroll')} Aleatório</button></div>
         <div class="av-hero">
-          ${avatar(p, 'xl')}
+          <div class="ch-stage" aria-hidden="true"><span class="ch-spot"></span>${avatar(p, 'xl')}<span class="ch-floor"></span></div>
           <div>
             <input class="av-name" type="text" value="${esc(p.name)}" data-field="charname" maxlength="24" aria-label="Nome do personagem">
             <p class="char-user">@${esc(p.id)}${tier[1] ? ` · <span class="tier-chip" data-tier="${tier[1]}">Liga ${tier[2]}</span>` : ''}</p>
             <p class="av-title">${esc(titleName(p))}</p>
-            <div class="meter thin"><div class="meter-fill" style="width:${Math.round(levelProgress(p.xp) * 100)}%"></div></div>
+            ${xpBar(p)}
             <p class="muted small">Nível ${lv} de ${MAX_LEVEL} · ${p.xp} XP${lv < MAX_LEVEL ? ` · faltam ${LEVELS[lv] - p.xp} XP para o nível ${lv + 1}` : ' · nível máximo'}</p>
             ${nextLv ? `<p class="small">No nível ${nextLv} libera: <b>${esc(next.filter((x) => x[0] === nextLv).map((x) => x[1]).join(', '))}</b></p>` : ''}
             ${nextTier ? `<p class="muted small">Próxima liga: ${nextTier[2]} no nível ${nextTier[0]}</p>` : ''}
           </div>
         </div>
+      </section>
+      </aside>
+      <div class="av-main">
+      <section class="card av-custom">
+        <h2>Personalizar</h2>
+        <div class="av-tabs" role="tablist">${AV_TABS.map(([id, label]) => `<button class="${tab[0] === id && ui.avTab !== 'titulos' ? 'on' : ''}" data-action="av-tab" data-tab="${id}" role="tab">${label}</button>`).join('')}<button class="${ui.avTab === 'titulos' ? 'on' : ''}" data-action="av-tab" data-tab="titulos" role="tab">Títulos</button></div>
+        ${ui.avTab === 'titulos' ? `
+          <div class="titles">
+            ${TITLES.map((t) => {
+              const has = ctx.titles.includes(t[0]);
+              if (t[4] && !has) return ''; // título de modo que saiu do jogo: só aparece para quem já tinha
+              return `<button class="title-opt ${p.title === t[0] ? 'on' : ''}" data-action="${has ? 'av-title' : 'noop'}" data-value="${t[0]}" ${has ? '' : 'aria-disabled="true"'}><b>${has ? '' : icon('lock') + ' '}${esc(t[1])}</b><small>${esc(t[2])}</small></button>`;
+            }).join('')}
+          </div>
+          <p class="muted small">Alguns títulos também liberam itens: Fone (DJ da Galera), Coroa e fundo Ouro (Lenda da Festa), Grillz e Camisa 10 (Campeão da Noite) e outros.</p>` : tab[2].map(partRow).join('')}
+        ${ui.avNote ? `<p class="note">${esc(ui.avNote)}</p>` : ''}
+      </section>
+      <section class="card av-stats">
+        <h2>Estatísticas</h2>
         <div class="stats">
           <div><b>${s.hits}</b><small>acertos</small></div>
           <div><b>${acc}%</b><small>precisão</small></div>
@@ -2717,24 +2757,13 @@
       </section>
       ${genreCard(p)}
       ${h2hCard(p)}
-
-      <section class="card">
-        <div class="av-tabs" role="tablist">${AV_TABS.map(([id, label]) => `<button class="${tab[0] === id && ui.avTab !== 'titulos' ? 'on' : ''}" data-action="av-tab" data-tab="${id}" role="tab">${label}</button>`).join('')}<button class="${ui.avTab === 'titulos' ? 'on' : ''}" data-action="av-tab" data-tab="titulos" role="tab">Títulos</button></div>
-        ${ui.avTab === 'titulos' ? `
-          <div class="titles">
-            ${TITLES.map((t) => {
-              const has = ctx.titles.includes(t[0]);
-              if (t[4] && !has) return ''; // título de modo que saiu do jogo: só aparece para quem já tinha
-              return `<button class="title-opt ${p.title === t[0] ? 'on' : ''}" data-action="${has ? 'av-title' : 'noop'}" data-value="${t[0]}" ${has ? '' : 'aria-disabled="true"'}><b>${has ? '' : icon('lock') + ' '}${esc(t[1])}</b><small>${esc(t[2])}</small></button>`;
-            }).join('')}
-          </div>
-          <p class="muted small">Alguns títulos também liberam itens: Fone (DJ da Galera), Coroa e fundo Ouro (Lenda da Festa), Grillz e Camisa 10 (Campeão da Noite) e outros.</p>` : tab[2].map(partRow).join('')}
-        ${ui.avNote ? `<p class="note">${esc(ui.avNote)}</p>` : ''}
-      </section>
       <section class="card">
         <button class="btn ghost small danger-text" data-action="char-delete">${ui.confirmDel ? 'Toque de novo para apagar @' + esc(p.id) : 'Apagar personagem'}</button>
-      </section>`;
+      </section>
+      </div>
+      </div>`;
   }
+
 
   // ---------- Modo infinito: trechos de 1s, 2s, 3s, 4s e 5s (individual, só neste aparelho) ----------
   const STAGES = [1, 2, 3, 4, 5];

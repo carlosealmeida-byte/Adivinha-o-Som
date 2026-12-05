@@ -149,6 +149,9 @@
       L.push(`<g transform="rotate(-16 60 58)"><path d="${orbit}" fill="none" stroke="#9fb4ff" stroke-width="1.4" opacity=".8"/><circle r="4.5" fill="#ffc53d"><animateMotion dur="7s" repeatCount="indefinite" path="${orbit}"/></circle><circle r="3" fill="#ff5fa8"><animateMotion dur="7s" begin="-3.5s" repeatCount="indefinite" path="${orbit}"/></circle></g>`);
     }
 
+    // NA MOSCA: tudo daqui para baixo é o boneco, desenhado dentro de um grupo com luz e sombra (efeito 3D)
+    const charStart = L.length;
+
     // Cabelo de trás
     if (c.hair === 'black') L.push(`<circle cx="60" cy="44" r="32" fill="${hc}"/>`);
     if (c.hair === 'cacheado') L.push(`<g fill="${hc}"><circle cx="41" cy="42" r="12"/><circle cx="51" cy="31" r="13"/><circle cx="67" cy="30" r="13"/><circle cx="79" cy="41" r="12"/><circle cx="38" cy="56" r="9"/><circle cx="82" cy="56" r="9"/></g>`);
@@ -199,6 +202,11 @@
       if (c.top === 'terno') L.push(`<path d="M50 86 L60 114 L70 86 Z" fill="#fafafa"/><path d="M58 88 L62 88 L63.5 104 L60 109 L56.5 104 Z" fill="#d6283a"/><path d="M50 86 L59 112 L44 98 Z M70 86 L61 112 L76 98 Z" fill="${tcD}"/>`);
     }
 
+    // Volume da roupa: luz de cima à esquerda, sombra embaixo e a sombra do queixo no peito
+    defs.push(`<linearGradient id="${id}tb" x1="0" y1="0" x2=".35" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".32"/></linearGradient>`);
+    defs.push(`<radialGradient id="${id}ch" cx=".5" cy=".2" r=".6"><stop offset="0" stop-color="#000" stop-opacity=".38"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>`);
+    L.push(`<path d="${shoulders}" fill="url(#${id}tb)"/><ellipse cx="60" cy="89" rx="12" ry="5" fill="url(#${id}ch)"/>`);
+
     // Joias no corpo
     if (c.jewel === 'corrente' || c.jewel === 'pingente' || c.jewel === 'microfone') L.push(`<path d="M47 88 Q60 104 73 88" fill="none" stroke="${gold}" stroke-width="2.6" stroke-dasharray="3 1.6"/>`);
     if (c.jewel === 'pingente') L.push(`<circle cx="60" cy="101" r="5" fill="${gold}" stroke="${goldD}" stroke-width="1.2"/><circle cx="60" cy="101" r="2" fill="${goldD}"/>`);
@@ -216,6 +224,9 @@
     // Cabeça
     L.push(`<circle cx="39" cy="57" r="5.5" fill="${skinD}"/><circle cx="81" cy="57" r="5.5" fill="${skinD}"/>`);
     L.push(`<ellipse cx="60" cy="54" rx="21.5" ry="24.5" fill="${skin}"/>`);
+    // Volume do rosto: brilho na testa, sombra no queixo e nas laterais
+    defs.push(`<radialGradient id="${id}hd" cx=".4" cy=".3" r=".78"><stop offset="0" stop-color="#fff" stop-opacity=".30"/><stop offset=".42" stop-color="#fff" stop-opacity="0"/><stop offset=".78" stop-color="#000" stop-opacity=".06"/><stop offset="1" stop-color="#000" stop-opacity=".26"/></radialGradient>`);
+    L.push(`<ellipse cx="60" cy="54" rx="21.5" ry="24.5" fill="url(#${id}hd)"/><ellipse cx="53" cy="41" rx="6" ry="3.2" fill="#fff" opacity=".16" transform="rotate(-18 53 41)"/>`);
     L.push(`<ellipse cx="49" cy="63" rx="4" ry="2.2" fill="#ff7b7b" opacity=".22"/><ellipse cx="71" cy="63" rx="4" ry="2.2" fill="#ff7b7b" opacity=".22"/>`);
     if (c.jewel === 'piercing') L.push(`<circle cx="56.6" cy="60" r="1.1" fill="#d7dbe3"/><path d="M58 61.2 A2.2 2.2 0 0 0 62 61.2" fill="none" stroke="#c9ced6" stroke-width="1.3"/><circle cx="82" cy="61" r="1.6" fill="none" stroke="#c9ced6" stroke-width="1.1"/>`);
     if (c.jewel === 'diamante') L.push(`<path d="M38 60.5 L40 63 L38 65.5 L36 63 Z M82 60.5 L84 63 L82 65.5 L80 63 Z" fill="#e8f8ff" stroke="#7cc9f0" stroke-width=".8"/>`);
@@ -270,7 +281,10 @@
 
     // Cabelo da frente
     const cap = `M38 52 C37 33 48 26 60 26 C73 26 83 33 82 52 C79 42 71 37 60 37 C49 37 41 42 38 52 Z`;
-    if (['curto', 'risquinho', 'cacheado', 'trancas', 'coque', 'longo', 'nago', 'rabo', 'puffs', 'dreads', 'franja'].includes(c.hair)) L.push(`<path d="${cap}" fill="${hc}"/>`);
+    if (['curto', 'risquinho', 'cacheado', 'trancas', 'coque', 'longo', 'nago', 'rabo', 'puffs', 'dreads', 'franja'].includes(c.hair)) {
+      defs.push(`<linearGradient id="${id}hl" x1="0" y1="0" x2=".2" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".34"/><stop offset=".55" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".18"/></linearGradient>`);
+      L.push(`<path d="${cap}" fill="${hc}"/><path d="${cap}" fill="url(#${id}hl)"/>`);
+    }
     if (c.hair === 'rabo') L.push(`<rect x="72" y="30" width="6" height="5" rx="2" transform="rotate(30 75 32)" fill="${c.hatColor}"/>`);
     if (c.hair === 'dreads') L.push(`<g stroke="${hc}" stroke-width="4.4" stroke-linecap="round"><path d="M47 34 L45 45"/><path d="M55 33 L54 43"/><path d="M73 34 L75 45"/></g><g stroke="${hcD}" stroke-width="4.4" stroke-dasharray="1.2 4" stroke-linecap="round"><path d="M47 34 L45 45"/><path d="M73 34 L75 45"/></g>`);
     if (c.hair === 'franja') L.push(`<path d="M82 47 C75 38 62 37 52 43 C47 46 44 53 42 61 C37 51 38 38 46 31 C57 24 76 27 82 47 Z" fill="${hc}"/><path d="M70 33 C62 34 54 40 48 50" fill="none" stroke="${hcD}" stroke-width="1.3"/>`);
@@ -337,6 +351,19 @@
     if (c.hat === 'aureola') L.push(`<ellipse cx="60" cy="17" rx="17" ry="4.5" fill="none" stroke="${gold}" stroke-width="3.2"/>`);
     if (c.hat === 'chifres') L.push(`<path d="M42 34 C36 26 36 16 40 10 C42 20 46 26 50 29 Z M78 34 C84 26 84 16 80 10 C78 20 74 26 70 29 Z" fill="#d6283a" stroke="#8f1222" stroke-width="1"/>`);
 
+    // Luz e relevo do boneco inteiro (contorno com brilho e sombra projetada no fundo) e vinheta no fundo
+    defs.push(`<filter id="${id}v" x="-15%" y="-15%" width="130%" height="135%" color-interpolation-filters="sRGB">`
+      + '<feGaussianBlur in="SourceAlpha" stdDeviation="1.6" result="b"/>'
+      + '<feSpecularLighting in="b" surfaceScale="2.4" specularConstant=".62" specularExponent="22" lighting-color="#ffffff" result="s"><fePointLight x="28" y="-6" z="70"/></feSpecularLighting>'
+      + '<feComposite in="s" in2="SourceAlpha" operator="in" result="s2"/>'
+      + '<feComposite in="SourceGraphic" in2="s2" operator="arithmetic" k1="0" k2="1" k3=".55" k4="0" result="lit"/>'
+      + '<feOffset in="SourceAlpha" dx="2.5" dy="3.5" result="o"/><feGaussianBlur in="o" stdDeviation="3" result="ob"/>'
+      + '<feFlood flood-color="#000" flood-opacity=".38"/><feComposite in2="ob" operator="in" result="sh"/>'
+      + '<feMerge><feMergeNode in="sh"/><feMergeNode in="lit"/></feMerge></filter>');
+    defs.push(`<radialGradient id="${id}vg" cx=".5" cy=".42" r=".72"><stop offset=".6" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".32"/></radialGradient>`);
+    L.splice(charStart, 0, `<g filter="url(#${id}v)">`);
+    L.push('</g>');
+    L.splice(charStart, 0, `<rect width="120" height="120" fill="url(#${id}vg)"/>`);
     return `<svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">${defs.length ? `<defs>${defs.join('')}</defs>` : ''}${L.join('')}</svg>`;
   }
 

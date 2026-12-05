@@ -112,7 +112,7 @@ Desde a v1.29 o jogo se chama **NA MOSCA**. O nome novo aparece em tudo o que o 
 ```
 index.html              o jogo (abre direto no navegador)
 src/                    código: app.js (telas e regras), sources.js (Deezer, YouTube, pasta), spotify.js, players.js, styles.css
-src/styles/             visual NA MOSCA: theme.css (cores e tipos), shell.css (menu e topo), home.css (Início)
+src/styles/             visual NA MOSCA: theme.css (cores e tipos), shell.css (menu e topo), home.css (Início), chars.css (personagens)
 Adivinha o Som.exe      abre o jogo: atualiza, cria o atalho na área de trabalho, abre o servidor local e o navegador
 Jogar.bat               jeito antigo de abrir: só chama o Adivinha o Som.exe
 launcher/               código do .exe (Go, compilado no GitHub Actions a cada versão)
