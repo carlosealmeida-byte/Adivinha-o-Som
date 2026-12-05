@@ -558,10 +558,36 @@
   }
 
   // ---------- Telas ----------
+  // O render troca o HTML inteiro; sem isso o campo em que a pessoa está digitando perde o foco
+  // a cada atualização (relógio, sala na rede, nitidez da capa...).
+  function focusSnapshot() {
+    const el = document.activeElement;
+    if (!el || !el.id || !(el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') || /^(checkbox|radio|range|file|button|submit)$/.test(el.type)) return null;
+    let s = null, e = null;
+    try { s = el.selectionStart; e = el.selectionEnd; } catch (x) { /* tipo sem seleção */ }
+    return { id: el.id, s, e, sugg: !!(Suggest.box && Suggest.box.parentElement && Suggest.input === el) };
+  }
+  function focusRestore(keep) {
+    let el = keep && document.getElementById(keep.id);
+    if (el && !el.disabled) {
+      el.focus({ preventScroll: true });
+      if (keep.s != null) { const n = el.value.length; try { el.setSelectionRange(Math.min(keep.s, n), Math.min(keep.e, n)); } catch (x) { /* sem seleção */ } }
+      if (keep.sugg) Suggest.update(el);
+      return;
+    }
+    // Na hora de chutar, o campo do chute fica sempre pronto para digitar (no computador; no celular abriria o teclado sozinho)
+    const a = document.activeElement;
+    if (a && a !== document.body) return;
+    if (ui.settingsOpen || ui.avatarId || (window.matchMedia && window.matchMedia('(pointer: coarse)').matches)) return;
+    el = document.getElementById('guess') || document.getElementById('inf-guess');
+    if (el && !el.disabled) el.focus({ preventScroll: true });
+  }
+
   function render() {
+    const keep = focusSnapshot();
     if (Suggest.box) Suggest.close();
     $app.dataset.view = ui.settingsOpen ? 'settings' : ui.avatarId ? 'avatar' : ui.page ? ui.page : (game.screen || 'setup');
-    if (loginGate()) { $app.dataset.view = 'login'; $app.innerHTML = renderLoginGate(); Theme.paint(); Volume.paint(); return; }
+    if (loginGate()) { $app.dataset.view = 'login'; $app.innerHTML = renderLoginGate(); Theme.paint(); Volume.paint(); focusRestore(keep); return; }
     $app.innerHTML = ui.settingsOpen ? renderSettings() : ui.avatarId ? renderAvatarEditor() : ui.page === 'chars' ? renderChars() : ui.page === 'inf' ? renderInf() : ({ setup: renderSetup, turn: renderTurn, pick: renderPick, play: renderPlay, result: renderResult, end: renderEnd, battle: renderBattle, 'battle-end': renderBattleEnd }[game.screen] || renderSetup)();
     // O iframe do YouTube nunca muda de lugar no DOM (mover recarrega o vídeo); só aparece ou some.
     $ytHolder.classList.toggle('show', !ui.settingsOpen && game.screen === 'play' && !!game.current && game.current.source === 'youtube' && (isDriver() || settings.sound || game.mode === 'video'));
@@ -573,6 +599,7 @@
     Volume.paint();
     updateLive();
     paintFrames();
+    focusRestore(keep);
   }
 
   function scoreboard(highlight) {

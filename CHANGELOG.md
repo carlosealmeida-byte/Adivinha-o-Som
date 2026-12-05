@@ -1,5 +1,10 @@
 # Versões
 
+## v1.28.1
+
+- **O campo do chute não perde mais o foco**: a tela se redesenhava sozinha (relógio, sala na rede, nitidez da capa) e o campo de digitar saía do lugar no meio da palavra. Agora quem está digitando continua no campo, com o cursor onde estava.
+- **O campo do chute fica sempre selecionado** na hora de chutar, mesmo antes de começar a escrever e depois de apertar Pausar ou Do começo. Vale em todos os modos e no Infinito. No celular ele não abre o teclado sozinho.
+
 ## v1.28.0
 
 - **Capa do álbum: pausou a música, pausa a nitidez**: a capa só vai clareando enquanto a música toca. Pausou, ela para e aparece "pausado com a música". Continuou, ela volta de onde parou.
