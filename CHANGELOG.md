@@ -1,8 +1,15 @@
 # Versões
 
+## v1.28.3
+
+- **Entrar na conta não apaga mais o que você digitou**: a tela de entrada se atualizava sozinha a cada poucos segundos, apagava o @usuário e a senha e tirava o cursor do campo no meio da digitação. Por isso o navegador achava que o login tinha sido enviado e oferecia "Salvar senha?" do nada. Agora os campos ficam como estão, com o cursor no lugar, até você apertar Entrar ou Criar conta. Vale também para a senha pedida na lista de jogadores.
+
 ## v1.28.2
 
-- **Entrar na conta não apaga mais o que você digitou**: a tela de entrada se atualizava sozinha a cada poucos segundos e apagava o @usuário e a senha no meio da digitação. Por isso o navegador achava que o login tinha sido enviado e oferecia "Salvar senha?" do nada. Agora os campos ficam como estão até você apertar Entrar. Vale também para a senha pedida na lista de jogadores.
+- **O .zip da versão volta a mostrar todos os arquivos no Windows**: o zip era montado no Linux. Aberto no Explorador do Windows, ele mostrava só as pastas e o `.exe`, e escondia o `index.html`, os `.bat`, o `.cmd` e o resto. Agora o zip sai no formato do Windows. A atualização automática não era afetada.
+- **O `.cmd` no computador do anfitrião abre a sala direto**: antes, aberto no PC de quem tem o jogo, ele ficava procurando a sala. Se você apertasse A, ele baixava outra cópia do jogo, sem as suas contas, e abria outra janela. Agora ele reconhece a pasta do jogo, abre a sua sala na mesma janela e o navegador entra nela.
+  - Ele acha a pasta quando está dentro dela, pelo atalho "Adivinha o Som" da área de trabalho ou pelo aviso que o `Adivinha o Som.exe` deixa a cada abertura.
+  - O A também passou a usar a pasta do jogo deste computador, quando ela existe.
 
 ## v1.28.1
 
