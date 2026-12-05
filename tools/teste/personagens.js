@@ -33,7 +33,7 @@ const URL = process.env.URL || 'file://' + path.resolve(__dirname, '../../index.
     await p.click('[data-action="av-tab"][data-tab="fundo"]'); await p.waitForTimeout(200);
     await p.waitForTimeout(500); await p.screenshot({ path: `/tmp/t/editor-${name}.png` });
     const before = await p.evaluate(() => JSON.stringify(Object.values(JSON.parse(localStorage.getItem('ados.profiles') || '{}')).map((x) => x.char)));
-    await p.reload(); await p.waitForTimeout(600);
+    await p.reload(); await p.waitForTimeout(1200);
     const after = await p.evaluate(() => JSON.stringify(Object.values(JSON.parse(localStorage.getItem('ados.profiles') || '{}')).map((x) => x.char)));
     console.log(name, 'saved after reload:', before === after && before.length > 10); if (before !== after) console.log(before.slice(0, 300), '\n', after.slice(0, 300));
     console.log(name, 'horizontal overflow:', await p.evaluate(() => document.documentElement.scrollWidth > innerWidth));

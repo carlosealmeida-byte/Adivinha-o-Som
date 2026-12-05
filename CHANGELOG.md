@@ -9,6 +9,11 @@
 - **Personagens com cara de 3D**: o boneco ganhou luz, sombra e relevo em todas as peças (rosto, cabelo, roupa, acessórios e efeitos), fica num medalhão com brilho de vidro e, no perfil, num palco com luz e sombra no chão. Todas as peças, cores, molduras e efeitos continuam os mesmos.
 - **Aba Personagens nova**: seu perfil em destaque (liga, nível, XP, partidas, vitórias, acertos e precisão), ranking com pódio dos três primeiros e "Como ganhar XP" num bloco que abre e fecha.
 - **Criador de personagem**: o boneco fica grande no palco ao lado (no PC ele fica parado enquanto você rola as peças), as abas de personalização vêm primeiro e as estatísticas depois.
+- **Muito mais efeitos e personalização**: 12 efeitos novos (Pulso, Confete, Vinil girando, Equalizador, Fumaça de palco, Na Mosca, Neve, Bolhas, Laser, Holofote, Cometas e Halo divino), 6 fundos novos (Alvo, Synthwave, Praia, Discoteca, Chuva neon e Arena lotada) e 4 molduras novas (Vinil, Na Mosca, Elétrica e Aurora), liberados ao longo dos níveis 5 a 96.
+- **Fundo personalizado** (nível 8): escolha duas cores quaisquer e o estilo (vertical, diagonal, radial, giro, listras ou metade).
+- **Cor dos efeitos**: os efeitos novos e Brilho, Neon e Ondas sonoras podem ganhar a cor que você quiser, ou ficar na cor original.
+- **Cor livre** (nível 15): em toda linha de cor (pele, cabelo, barba, roupa, chapéu, fundo e efeito) aparece um seletor para escolher qualquer cor, além das cores prontas.
+- Os efeitos e fundos que já existiam e os personagens salvos continuam iguais. A aba "Fundo e efeitos" virou duas: "Fundo" e "Efeitos e moldura".
 - **Menu durante a partida**: tocar em outro modo no meio de uma partida volta para ela em vez de trocar o modo pela metade.
 
 ## v1.28.3

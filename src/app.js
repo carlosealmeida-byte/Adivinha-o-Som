@@ -2669,7 +2669,8 @@
     ['barba', 'Barba', [['beard', 'Estilo'], ['beardColor', 'Cor da barba', 'color']]],
     ['roupa', 'Roupa', [['top', 'Peça'], ['topColor', 'Cor', 'color'], ['jewel', 'Joias']]],
     ['cabeca', 'Chapéu e óculos', [['hat', 'Chapéu'], ['hatColor', 'Cor do chapéu', 'color'], ['glasses', 'Óculos']]],
-    ['fundo', 'Fundo e efeitos', [['bg', 'Fundo'], ['bgColor', 'Cor do fundo', 'color'], ['aura', 'Efeito'], ['frame', 'Moldura']]],
+    ['fundo', 'Fundo', [['bg', 'Fundo'], ['bgPerso', 'Fundo personalizado', 'perso'], ['bgColor', 'Cor do fundo', 'color']]],
+    ['efeitos', 'Efeitos e moldura', [['aura', 'Efeito'], ['auraColor', 'Cor do efeito', 'color'], ['frame', 'Moldura']]],
   ];
 
   function renderAvatarEditor() {
@@ -2682,13 +2683,32 @@
     const tab = AV_TABS.find((t) => t[0] === ui.avTab) || AV_TABS[0];
     const s = p.stats;
     const acc = s.plays ? Math.round((s.hits / s.plays) * 100) : 0;
+    const freeOk = lv >= CH.FREE_COLOR_LEVEL;
+    // Cor livre: seletor com qualquer cor (libera no nível FREE_COLOR_LEVEL)
+    const freeSw = (part, fallback) => {
+      const cur = CH.HEX.test(c[part] || '') ? c[part] : fallback;
+      const custom = CH.HEX.test(c[part] || '') && !(CH.COLOR_PARTS[part] || []).includes(c[part]);
+      if (!freeOk) return `<button class="sw sw-free" data-action="av-locked" data-req="${esc(reqLabel(CH.FREE_COLOR_LEVEL))}" aria-disabled="true" title="Cor livre: ${esc(reqLabel(CH.FREE_COLOR_LEVEL))}">${icon('lock')}</button>`;
+      return `<label class="sw sw-free ${custom ? 'on' : ''}" style="${custom ? `--sw:${cur}` : ''}" title="Cor livre: escolha qualquer cor"><input type="color" data-field="av-color" data-part="${part}" value="${cur}" aria-label="Cor livre"></label>`;
+    };
     const partRow = ([part, label, type]) => {
+      if (type === 'perso') {
+        if (c.bg !== 'perso') return '';
+        const a = CH.HEX.test(c.bgA || '') ? c.bgA : CH.DEFAULT.bgA, b = CH.HEX.test(c.bgB || '') ? c.bgB : CH.DEFAULT.bgB;
+        return `<h2>${label}</h2><div class="av-perso">
+          <label class="av-pick"><input type="color" data-field="av-color" data-part="bgA" value="${a}"><span>Cor 1</span></label>
+          <label class="av-pick"><input type="color" data-field="av-color" data-part="bgB" value="${b}"><span>Cor 2</span></label>
+          <button class="btn ghost small" data-action="av-swap-bg" title="Trocar as cores">${icon('reroll')} Inverter</button>
+        </div>
+        <div class="chips av-styles">${CH.BG_STYLES.map(([sid, sname]) => `<button class="chip ${(c.bgStyle || CH.DEFAULT.bgStyle) === sid ? 'on' : ''}" data-action="av-set" data-part="bgStyle" data-value="${sid}">${esc(sname)}</button>`).join('')}</div>`;
+      }
+      if (part === 'bgColor' && c.bg === 'perso') return ''; // o personalizado usa as duas cores acima
       if (type === 'color') {
-        return `<h2>${label}</h2><div class="swatches">${part === 'beardColor' ? `<button class="sw sw-same ${!c.beardColor ? 'on' : ''}" style="--sw:${c.hairColor}" data-action="av-set" data-part="beardColor" data-value="" title="Igual ao cabelo">=</button>` : ''}${CH.COLOR_PARTS[part].map((col) => {
+        return `<h2>${label}</h2><div class="swatches">${part === 'beardColor' ? `<button class="sw sw-same ${!c.beardColor ? 'on' : ''}" style="--sw:${c.hairColor}" data-action="av-set" data-part="beardColor" data-value="" title="Igual ao cabelo">=</button>` : ''}${part === 'auraColor' ? `<button class="sw sw-same ${!c.auraColor ? 'on' : ''}" data-action="av-set" data-part="auraColor" data-value="" title="Cor original do efeito">✦</button>` : ''}${CH.COLOR_PARTS[part].map((col) => {
           const req = (CH.COLOR_REQ[part] || {})[col] || 1;
           const ok = CH.unlocked(req, ctx);
           return `<button class="sw ${c[part] === col ? 'on' : ''}" style="--sw:${col}" data-action="${ok ? 'av-set' : 'av-locked'}" data-part="${part}" data-value="${col}" ${ok ? '' : `aria-disabled="true" data-req="${esc(reqLabel(req))}"`} title="${ok ? '' : esc(reqLabel(req))}">${ok ? '' : icon('lock')}</button>`;
-        }).join('')}</div>`;
+        }).join('')}${freeSw(part, CH.COLOR_PARTS[part][0])}</div>`;
       }
       return `<h2>${label}</h2><div class="parts">${CH.PARTS[part].map(([id, name, req]) => {
         const ok = CH.unlocked(req, ctx);
@@ -4223,7 +4243,15 @@
     'av-random'() {
       if (!canEditChar(ui.avatarId)) { ui.avNote = 'Só o dono da conta muda o personagem.'; return render(); }
       const p = getProfile(ui.avatarId);
-      p.char = CH.random(null, ctxOf(p));
+      const old = p.char || {};
+      // Mantém as cores do fundo personalizado de quem já montou um
+      p.char = Object.assign({ bgA: old.bgA, bgB: old.bgB, bgStyle: old.bgStyle }, CH.random(null, ctxOf(p)));
+      saveProfiles(); saveGame(); render();
+    },
+    'av-swap-bg'() {
+      if (!canEditChar(ui.avatarId)) { ui.avNote = 'Só o dono da conta muda o personagem.'; return render(); }
+      const p = getProfile(ui.avatarId);
+      p.char = Object.assign({}, p.char, { bgA: p.char.bgB || CH.DEFAULT.bgB, bgB: p.char.bgA || CH.DEFAULT.bgA });
       saveProfiles(); saveGame(); render();
     },
     'av-title'(el) { if (!canEditChar(ui.avatarId)) return; getProfile(ui.avatarId).title = el.dataset.value; saveProfiles(); saveGame(); render(); },
@@ -4377,6 +4405,16 @@
 
   document.addEventListener('change', (e) => {
     const el = e.target;
+    if (el.dataset && el.dataset.field === 'av-color') {
+      // Cor livre e fundo personalizado: aceita só #rrggbb
+      const part = el.dataset.part, val = String(el.value || '').toLowerCase();
+      const p = getProfile(ui.avatarId);
+      if (!p || !canEditChar(ui.avatarId)) { ui.avNote = 'Só o dono da conta muda o personagem.'; return render(); }
+      const allowed = ['bgA', 'bgB'].includes(part) || (CH.COLOR_PARTS[part] && ctxOf(p).level >= CH.FREE_COLOR_LEVEL);
+      if (!allowed || !CH.HEX.test(val)) return render();
+      p.char = Object.assign({}, p.char, { [part]: val });
+      ui.avNote = ''; saveProfiles(); saveGame(); render(); return;
+    }
     if (el.name === 'mode') { game.mode = el.value; saveGame(); render(); return; }
     if (el.name === 'inf-level') { infCfg.level = el.value; saveInfCfg(); render(); return; }
     if (el.name === 'room') {
