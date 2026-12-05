@@ -17,8 +17,10 @@ Um celular na caixinha de som, ou cada um no seu PC pela mesma rede (Wi-Fi ou Ra
 
 <br>
 
-<img src="docs/img/app-claro.jpg" width="49%" alt="Batalha de capas no tema claro">
-<img src="docs/img/app-escuro.jpg" width="49%" alt="Tela inicial no tema escuro">
+<img src="docs/img/inicio-escuro.jpg" width="100%" alt="Tela Início do NA MOSCA no tema escuro">
+
+<img src="docs/img/criador.jpg" width="49%" alt="Criador de personagem com os efeitos">
+<img src="docs/img/inicio-claro.jpg" width="49%" alt="Tela Início no tema claro">
 
 <br><br>
 
@@ -47,7 +49,21 @@ Um celular na caixinha de som, ou cada um no seu PC pela mesma rede (Wi-Fi ou Ra
 | **Infinito** (individual) | Escolha os gêneros: toca 1 segundo da música, e você pode pular para 2s, 3s, 4s e 5s. Digite o nome; acertar o artista mostra ele como dica. Não acaba nunca |
 | **Batalha de capas** | Duas capas por vez, com a música mais famosa de cada álbum. Vocês votam em qual segue, de 4 a 256 álbuns, por gênero ou por artista. Com **repescagem** (só sai quem perder duas vezes) ou mata-mata simples, chaveamento completo e ranking no fim |
 
-Dá para **jogar sozinho** (o app sorteia e você adivinha) ou em grupo. Tem a aba **Personagens**: cada um tem o seu **@usuário**, um criador de boneco (cabelo, barba, roupa, chapéu, óculos, joias, fundo, efeitos e molduras animadas), XP em tudo que você faz, níveis até o **100** com ligas (Bronze, Prata, Ouro, Diamante e Lendário), títulos e estatísticas. Também tem **tema claro e escuro** e controle de **volume**.
+Dá para **jogar sozinho** (o app sorteia e você adivinha) ou em grupo. Também tem **tema claro e escuro** e controle de **volume**.
+
+## Personagens
+
+<img src="docs/img/celular.jpg" width="240" align="right" alt="Perfil do personagem no celular">
+
+Cada um tem o seu **@usuário** e um boneco com cara de 3D (luz, sombra e relevo) que aparece no menu, na sala e no ranking.
+
+- **XP em tudo o que você faz** e níveis até o **100**, com ligas: Bronze (10), Prata (25), Ouro (50), Diamante (75) e Lendário (100).
+- **Criador de boneco**: pele, olhos, boca, cabelo, barba, roupa, joias, chapéu e óculos, com peças que vão liberando pelos níveis e pelos títulos.
+- **24 efeitos** (de Brilho e Notas musicais até Laser, Holofote, Cometas, Fênix e Halo divino), **23 fundos** (Synthwave, Praia, Discoteca, Arena lotada...) e **14 molduras** animadas (Na Mosca, Elétrica, Aurora, Lendária...).
+- **Fundo personalizado** com duas cores à sua escolha e 6 estilos, **cor dos efeitos** e, a partir do nível 15, **cor livre** em toda linha de cor.
+- **Perfil e ranking**: partidas, vitórias, acertos, precisão, pódio dos três primeiros e títulos.
+
+<br clear="right">
 
 ## Instalação
 
