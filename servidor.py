@@ -28,7 +28,20 @@ AUDIO_EXT = {'.mp3', '.m4a', '.aac', '.ogg', '.opus', '.wav', '.flac', '.webm'}
 CHUNK = 2 * 1024 * 1024
 DISCOVERY_PORT = 47811
 
-state = {'ver': 0, 'data': 'null'}
+state = {'ver': 0, 'data': 'null', 'at': 0}
+
+
+def ocioso():
+    """Dá para atualizar sem derrubar partida? Sala parada há 10 min, ou no menu/fim há 2 min."""
+    with lock:
+        data, at = state['data'], state['at']
+    if data == 'null' or not at:
+        return True
+    parado = now_ms() - at
+    if parado > 600000:
+        return True
+    m = re.search(r'"screen":"([a-z-]*)"', data)
+    return parado > 120000 and (m.group(1) if m else '') in ('', 'setup', 'end', 'battle-end')
 actions = {'next': 0, 'list': []}  # pedidos dos convidados; só o host lê e aplica
 lock = threading.Lock()
 MAX_ACTION = 256 * 1024
@@ -235,6 +248,7 @@ class Handler(BaseHTTPRequestHandler):
         with lock:
             state['ver'] += 1
             state['data'] = body
+            state['at'] = now_ms()
             ver = state['ver']
         self.send_json('{"ver":%d,"now":%d}' % (ver, now_ms()))
 
@@ -245,7 +259,7 @@ class Handler(BaseHTTPRequestHandler):
         url = urllib.parse.urlparse(self.path)
         path = urllib.parse.unquote(url.path)
         if path == '/api/info':
-            return self.send_json({'server': 'python', 'version': version(), 'addresses': lan_addresses(), 'now': now_ms(), 'host': self.is_host(), 'proto': 3, 'accounts': True})
+            return self.send_json({'server': 'python', 'version': version(), 'addresses': lan_addresses(), 'now': now_ms(), 'host': self.is_host(), 'proto': 3, 'accounts': True, 'ocioso': ocioso()})
         if path == '/api/state':
             since = urllib.parse.parse_qs(url.query).get('since', [None])[0]
             with lock:

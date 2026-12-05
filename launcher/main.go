@@ -1,18 +1,22 @@
 //go:build windows
 
-// Adivinha o Som.exe: abre o jogo com dois cliques, fazendo o mesmo que o Jogar.bat.
+// Adivinha o Som.exe: instala, abre e mantém o jogo atualizado, no jeito do Draft 100.
+//
+// Baixado sozinho (Adivinha-o-Som.exe, com o jogo dentro): instala em %LOCALAPPDATA%\Adivinha o Som,
+// cria os atalhos e pergunta se este PC é o anfitrião (1) ou de um amigo (2). Ver instalar.go.
+//
+// Dentro da pasta do jogo (o de sempre):
 //  1. Confere se tem versão nova (atualizar.ps1). Se atualizou, abre o .exe novo.
-//  2. Na primeira vez, cria o atalho na área de trabalho e no menu Iniciar.
-//  3. Confere em uns segundos se alguém já abriu a sala na rede (entrar.ps1 -Rapido). Se sim, entra nela.
-//  4. Se não, este computador é o anfitrião: libera o jogo para a rede (administrador uma vez só)
-//     e abre a sala (servidor.ps1).
+//  2. Amigo (dados\papel.txt = convidado): fica procurando a sala do anfitrião e abre o navegador (entrar.ps1).
+//     Aperte A para ser o anfitrião desta vez.
+//  3. Anfitrião: confere em uns segundos se alguém já abriu a sala; se não, libera a rede (administrador
+//     uma vez só) e abre a sala (servidor.ps1). Enquanto a sala está aberta, a cada 30 minutos confere se
+//     tem versão nova; só troca com ninguém jogando, e se reabre sozinho, minimizado.
 //
-// O dono tem a pasta do jogo e vira o anfitrião sem perguntar nada. Os amigos usam só o
-// "Entrar no Adivinha o Som.cmd", que fica procurando a sala do anfitrião (A = ser o anfitrião desta vez;
-// aí ele baixa o jogo e roda este .exe com ADOS_HOSPEDAR=1).
-// Se dados\papel.txt disser "convidado" (v1.27.0), esta pasta fica procurando como o .cmd.
+// Opções: --servidor (abre só a sala, sem navegador; é o que o "iniciar com o Windows" usa)
 //
-// O .exe não tem o jogo dentro: ele fica na pasta do jogo, ao lado do index.html.
+//	--alternar-inicio (liga ou desliga o "iniciar com o Windows")
+//
 // Na atualização, o atualizar.ps1 renomeia o .exe em uso para ".exe.antigo" e põe o novo no lugar.
 package main
 
@@ -66,32 +70,7 @@ func pause() {
 	bufio.NewReader(os.Stdin).ReadString('\n')
 }
 
-// Atalho na área de trabalho e no menu Iniciar, uma vez só (se apagar, não volta)
-const atalhoPS = `$ErrorActionPreference = 'Stop'
-$w = New-Object -ComObject WScript.Shell
-foreach ($pasta in @([Environment]::GetFolderPath('Desktop'), [Environment]::GetFolderPath('Programs'))) {
-  if (-not $pasta) { continue }
-  $s = $w.CreateShortcut((Join-Path $pasta 'Adivinha o Som.lnk'))
-  $s.TargetPath = $env:ADOS_EXE
-  $s.WorkingDirectory = $env:ADOS_DIR
-  $s.IconLocation = $env:ADOS_EXE + ',0'
-  $s.Description = 'Adivinha o Som'
-  $s.Save()
-}
-Write-Host 'Atalho "Adivinha o Som" criado na area de trabalho.'`
-
-func criarAtalho(dir, exe string) {
-	marca := filepath.Join(dir, "dados", "atalho-criado.txt")
-	if exists(marca) {
-		return
-	}
-	if ps([]string{"ADOS_EXE=" + exe, "ADOS_DIR=" + dir}, "-Command", atalhoPS) == 0 {
-		os.MkdirAll(filepath.Dir(marca), 0o755)
-		os.WriteFile(marca, []byte("O Adivinha o Som.exe ja criou o atalho na area de trabalho. Apague este arquivo para ele criar de novo.\r\n"), 0o644)
-	}
-}
-
-// Esta pasta é do host, a não ser que dados\papel.txt diga "convidado" (escolha da v1.27; apague para voltar a ser host)
+// Esta pasta é do anfitrião, a não ser que dados\papel.txt diga "convidado" (amigo)
 func papel(dir string) string {
 	if b, err := os.ReadFile(filepath.Join(dir, "dados", "papel.txt")); err == nil {
 		if strings.ToLower(strings.TrimSpace(strings.SplitN(string(b), "\n", 2)[0])) == "convidado" {
@@ -101,15 +80,16 @@ func papel(dir string) string {
 	return "host"
 }
 
-// Avisa o "Entrar no Adivinha o Som.cmd" deste computador onde está a pasta do jogo:
-// aberto aqui, ele abre a sala direto em vez de ficar procurando o anfitrião.
+// Avisa o "Entrar no Adivinha o Som.cmd" deste computador onde está a pasta do jogo do anfitrião:
+// aberto aqui, ele abre a sala direto em vez de ficar procurando.
 func marcarPasta(dir string) {
 	base := os.Getenv("LOCALAPPDATA")
-	if base == "" {
+	if base == "" || papel(dir) != "host" {
 		return
 	}
 	pasta := filepath.Join(base, "Adivinha o Som")
-	if strings.HasPrefix(strings.ToLower(dir), strings.ToLower(filepath.Join(pasta, "jogo"))) {
+	copia := strings.HasPrefix(strings.ToLower(dir), strings.ToLower(filepath.Join(pasta, "jogo")))
+	if copia && !exists(filepath.Join(dir, "dados", "papel.txt")) {
 		return // a cópia que o .cmd baixa para ser anfitrião desta vez não conta
 	}
 	os.MkdirAll(pasta, 0o755)
@@ -133,9 +113,26 @@ func main() {
 		exe, _ = filepath.EvalSymlinks(exe)
 	}
 	dir := filepath.Dir(exe)
+	args := os.Args[1:]
+	servidor, alternar := false, false
+	resto := []string{}
+	for _, a := range args {
+		switch strings.ToLower(a) {
+		case "--servidor":
+			servidor = true
+		case "--alternar-inicio":
+			alternar = true
+		default:
+			resto = append(resto, a)
+		}
+	}
 	if err != nil || !exists(filepath.Join(dir, "index.html")) {
+		if len(jogoZip) > 0 {
+			instalar(exe)
+			return
+		}
 		fmt.Println("Este programa precisa ficar dentro da pasta do jogo, junto com o index.html.")
-		fmt.Println("Extraia o .zip inteiro e abra o Adivinha o Som.exe de dentro da pasta.")
+		fmt.Println("Baixe o Adivinha-o-Som.exe da página de versões e dê dois cliques: ele instala tudo.")
 		pause()
 		os.Exit(1)
 	}
@@ -145,15 +142,25 @@ func main() {
 	os.Remove(filepath.Join(dir, "Entrar.bat"))
 	os.Remove(filepath.Join(dir, "Entrar no jogo (mande para os amigos).bat"))
 
+	if alternar {
+		alternarInicio(dir, exe)
+		return
+	}
 	if os.Getenv("ADOS_ATUALIZADO") == "" {
 		if ps(nil, "-File", filepath.Join(dir, "atualizar.ps1")) == 10 {
 			// Atualizou: abre o .exe novo (o antigo foi renomeado) e sai quando ele fechar
-			os.Exit(run([]string{"ADOS_ATUALIZADO=1"}, exe, os.Args[1:]...))
+			os.Exit(run([]string{"ADOS_ATUALIZADO=1"}, exe, args...))
 		}
+	}
+	if servidor {
+		// Aberto com o Windows (minimizado): só a sala, sem navegador e sem perguntas
+		setTitle("Adivinha o Som - sala aberta")
+		hospedar(dir, exe, resto, true)
+		return
 	}
 	if os.Getenv("ADOS_HOSPEDAR") == "" {
 		marcarPasta(dir)
-		criarAtalho(dir, exe)
+		criarAtalhos(dir, exe, false)
 		entrar := filepath.Join(dir, "entrar.ps1")
 		if papel(dir) == "convidado" {
 			// Fica procurando a sala do anfitrião; a janela some quando acha.
@@ -167,6 +174,9 @@ func main() {
 		}
 	}
 	liberarRede(dir)
-	ps(nil, append([]string{"-File", filepath.Join(dir, "servidor.ps1")}, os.Args[1:]...)...)
+	if os.Getenv("ADOS_HOSPEDAR") == "" && papel(dir) == "host" {
+		perguntarInicio(dir, exe)
+	}
+	hospedar(dir, exe, resto, false)
 	pause()
 }

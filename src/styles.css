@@ -870,3 +870,10 @@ main[data-view="inf"] > .mode-grid { max-width: 820px; }
 /* v1.25: avisos de som */
 .warn-note { color: var(--warn); background: color-mix(in srgb, var(--warn) 10%, transparent); border: 1px solid color-mix(in srgb, var(--warn) 35%, transparent); }
 .sound-help { margin: 10px 0 0; }
+
+/* v1.30: aviso de que o anfitrião atualizou o jogo e a página vai recarregar */
+.reload-note {
+  position: fixed; left: 50%; top: 18px; transform: translateX(-50%); z-index: 9999;
+  padding: 12px 18px; border-radius: 12px; font-weight: 600;
+  background: var(--accent, #c6f16d); color: var(--accent-text, #0b0d0b); box-shadow: 0 8px 30px rgba(0, 0, 0, .35);
+}

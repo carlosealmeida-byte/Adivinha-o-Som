@@ -25,12 +25,14 @@ jobs:
         run: |
           if git rev-parse "${{ steps.v.outputs.tag }}" >/dev/null 2>&1; then echo "Tag já existe"; exit 0; fi
           mkdir -p dist/Adivinha-o-Som
-          cp -r index.html src assets "LEIA-ME - Como jogar.txt" VERSION README.md CHANGELOG.md Jogar.bat "Entrar no Adivinha o Som.cmd" atualizar.ps1 entrar.ps1 Liberar-rede.bat Voltar-versao.bat servidor.ps1 servidor.py .nojekyll dist/Adivinha-o-Som/
+          cp -r index.html src assets "LEIA-ME - Como jogar.txt" VERSION README.md CHANGELOG.md Jogar.bat "Fechar Adivinha o Som.bat" "Entrar no Adivinha o Som.cmd" atualizar.ps1 entrar.ps1 Liberar-rede.bat Voltar-versao.bat servidor.ps1 servidor.py .nojekyll dist/Adivinha-o-Som/
           (cd launcher && GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -ldflags "-s -w" -o "../dist/Adivinha-o-Som/Adivinha o Som.exe" .)
           mkdir -p dist/Adivinha-o-Som/musicas && cp musicas/LEIA-ME.txt dist/Adivinha-o-Som/musicas/
           python3 tools/montar_zip.py dist/Adivinha-o-Som "dist/Adivinha-o-Som-${{ steps.v.outputs.tag }}.zip"
-          cp "Entrar no Adivinha o Som.cmd" dist/Entrar-no-Adivinha-o-Som.cmd
-          awk -v v="## ${{ steps.v.outputs.tag }}" '$0 ~ "^## " {p = index($0, v) == 1} p' CHANGELOG.md > notes.md
-          gh release create "${{ steps.v.outputs.tag }}" "dist/Adivinha-o-Som-${{ steps.v.outputs.tag }}.zip" dist/Entrar-no-Adivinha-o-Som.cmd --title "${{ steps.v.outputs.tag }}" --notes-file notes.md --target "$GITHUB_SHA"
+          # O download principal: um .exe só, com o jogo dentro (instala, cria atalhos e pergunta anfitrião ou amigo)
+          cp "dist/Adivinha-o-Som-${{ steps.v.outputs.tag }}.zip" launcher/jogo.zip
+          (cd launcher && GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -tags instalador -trimpath -ldflags "-s -w" -o ../dist/Adivinha-o-Som.exe .)
+          { printf '**Para instalar ou atualizar:** baixe o **Adivinha-o-Som.exe** aqui embaixo e dê dois cliques. Ele instala, cria o atalho e pergunta se este PC é o anfitrião ou de um amigo. (O .zip é usado pela atualização automática.)\n\n'; awk -v v="## ${{ steps.v.outputs.tag }}" '$0 ~ "^## " {p = index($0, v) == 1} p' CHANGELOG.md; } > notes.md
+          gh release create "${{ steps.v.outputs.tag }}" dist/Adivinha-o-Som.exe "dist/Adivinha-o-Som-${{ steps.v.outputs.tag }}.zip" --title "${{ steps.v.outputs.tag }}" --notes-file notes.md --target "$GITHUB_SHA"
         env:
           GH_TOKEN: ${{ github.token }}
