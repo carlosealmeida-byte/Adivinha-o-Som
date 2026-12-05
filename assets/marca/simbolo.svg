@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- NA MOSCA: disco de vinil + alvo + onda sonora que acerta o centro. Versão para fundo escuro. -->
+  <circle cx="32" cy="32" r="30" fill="#C6F16D"/>
+  <circle cx="32" cy="32" r="24" fill="none" stroke="#0B0D0B" stroke-opacity=".22" stroke-width="1.5"/>
+  <circle cx="32" cy="32" r="18.5" fill="none" stroke="#0B0D0B" stroke-opacity=".22" stroke-width="1.5"/>
+  <path d="M44 13.5a24 24 0 0 1 8.5 10" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="2" stroke-linecap="round"/>
+  <circle cx="32" cy="32" r="11" fill="#0B0D0B"/>
+  <path d="M5 32h5l3-7 4 14 4-11 3 6 3-2h5" fill="none" stroke="#0B0D0B" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="32" cy="32" r="4" fill="#C6F16D"/>
+</svg>

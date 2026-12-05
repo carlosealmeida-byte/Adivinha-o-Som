@@ -1,10 +1,11 @@
 <div align="center">
 
-<img src="assets/icone.png" width="112" alt="Ícone do Adivinha o Som">
+<img src="assets/icone.png" width="112" alt="Ícone do NA MOSCA">
 
-<h1>Adivinha o Som</h1>
+<h1>NA MOSCA</h1>
 
-<b>O jogo de festa de adivinhar música com a galera.</b>
+<b>Acertou a música. Na Mosca.</b><br>
+O jogo de festa de adivinhar música com a galera (antigo <i>Adivinha o Som</i>).
 
 Um celular na caixinha de som, ou cada um no seu PC pela mesma rede (Wi-Fi ou Radmin VPN).
 
@@ -102,11 +103,16 @@ O dono do jogo é o **anfitrião**: a sala roda no computador dele e só existe 
 
 Quem baixou a v1.6.2 ou antes precisa baixar o `.zip` uma última vez; a partir da v1.7.0 é tudo sozinho. Para desligar, crie um arquivo `nao-atualizar.txt` na pasta do jogo. O que mudou em cada versão está no [CHANGELOG](CHANGELOG.md).
 
+## Nome e marca
+
+Desde a v1.29 o jogo se chama **NA MOSCA**. O nome novo aparece em tudo o que o jogador vê. Os nomes técnicos continuam os antigos de propósito (`Adivinha o Som.exe`, o `.zip` da release, o repositório, a pasta `dados` e as chaves `ados.*` do navegador), para a atualização automática e o progresso de todo mundo seguirem funcionando. O símbolo fica em `assets/marca/` (fundo escuro e claro) e o ícone em `assets/icone.*`.
+
 ## Estrutura
 
 ```
 index.html              o jogo (abre direto no navegador)
 src/                    código: app.js (telas e regras), sources.js (Deezer, YouTube, pasta), spotify.js, players.js, styles.css
+src/styles/             visual NA MOSCA: theme.css (cores e tipos), shell.css (menu e topo), home.css (Início), chars.css (personagens)
 Adivinha o Som.exe      abre o jogo: atualiza, cria o atalho na área de trabalho, abre o servidor local e o navegador
 Jogar.bat               jeito antigo de abrir: só chama o Adivinha o Som.exe
 launcher/               código do .exe (Go, compilado no GitHub Actions a cada versão)

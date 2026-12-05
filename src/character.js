@@ -18,11 +18,18 @@
     glasses: [['nada', 'Nada', 1], ['redondo', 'Redondo', 1], ['quadrado', 'Quadrado', 3], ['escuro', 'Escuro', 6], ['juliet', 'Juliet', 12], ['aviador', 'Aviador', 17], ['neon', 'Neon', 23], ['monoculo', 'Monóculo', 29], ['visor', 'Visor', 35], ['estrela', 'Estrela', 'afiado'], ['coracao', 'Coração', 47], ['cyber', 'Visor holográfico', 73], ['laser', 'Olhar laser', 90]],
     top: [['camiseta', 'Camiseta', 1], ['moletom', 'Moletom', 1], ['regata', 'Regata', 3], ['listrada', 'Listrada', 6], ['jaqueta', 'Jaqueta', 9], ['xadrez', 'Flanela', 14], ['puffer', 'Puffer', 19], ['colete', 'Colete', 24], ['camisa10', 'Camisa 10', 'campeao'], ['terno', 'Terno', 33], ['varsity', 'Jaqueta college', 39], ['couro', 'Jaqueta de couro', 46], ['armadura', 'Armadura de ouro', 88], ['manto', 'Manto real', 95]],
     jewel: [['nada', 'Nada', 1], ['corrente', 'Corrente', 5], ['brinco', 'Brinco', 8], ['pingente', 'Pingente', 13], ['piercing', 'Piercing', 16], ['perolas', 'Pérolas', 23], ['gelo', 'Corrente cravejada', 32], ['microfone', 'Pingente de microfone', 'digitador'], ['medalha', 'Medalha', 41], ['cubana', 'Cubana de ouro', 54], ['disco', 'Disco de ouro', 66], ['diamante', 'Diamante', 82]],
-    bg: [['cor', 'Cor lisa', 1], ['degrade', 'Degradê', 2], ['listras', 'Listras', 4], ['bolinhas', 'Bolinhas', 7], ['xadrez', 'Xadrez', 10], ['palco', 'Palco', 12], ['vinil', 'Vinil', 15], ['estrelas', 'Céu estrelado', 20], ['equalizador', 'Equalizador', 28], ['pordosol', 'Pôr do sol', 36], ['cidade', 'Cidade à noite', 45], ['show', 'Show', 57], ['aurora', 'Aurora', 68], ['cosmos', 'Cosmos', 78], ['ouro', 'Ouro', 'lenda'], ['lendario', 'Lendário', 100]],
-    aura: [['nada', 'Nada', 1], ['brilho', 'Brilho', 3], ['notas', 'Notas musicais', 9], ['neon', 'Neon', 17], ['faiscas', 'Faíscas', 26], ['ondas', 'Ondas sonoras', 32], ['fogo', 'Fogo', 'quente'], ['coracoes', 'Corações', 40], ['raio', 'Raios', 'imparavel'], ['asas', 'Asas', 62], ['orbita', 'Órbita', 74], ['fenix', 'Fênix', 92]],
-    frame: [['', 'Simples', 1], ['neon', 'Neon', 10], ['ouro', 'Ouro', 20], ['fogo', 'Fogo', 30], ['diamante', 'Diamante', 45], ['pulsar', 'Pulsar', 55], ['galaxia', 'Galáxia', 65], ['holografico', 'Holográfico', 80], ['arco', 'Arco-íris', 'enciclo'], ['lendario', 'Lendária', 100]],
+    bg: [['cor', 'Cor lisa', 1], ['degrade', 'Degradê', 2], ['listras', 'Listras', 4], ['alvo', 'Alvo', 5], ['bolinhas', 'Bolinhas', 7], ['perso', 'Personalizado', 8], ['xadrez', 'Xadrez', 10], ['palco', 'Palco', 12], ['vinil', 'Vinil', 15], ['estrelas', 'Céu estrelado', 20], ['grade', 'Synthwave', 24], ['equalizador', 'Equalizador', 28], ['praia', 'Praia', 31], ['pordosol', 'Pôr do sol', 36], ['cidade', 'Cidade à noite', 45], ['disco', 'Discoteca', 50], ['show', 'Show', 57], ['chuva', 'Chuva neon', 62], ['aurora', 'Aurora', 68], ['cosmos', 'Cosmos', 78], ['arena', 'Arena lotada', 88], ['ouro', 'Ouro', 'lenda'], ['lendario', 'Lendário', 100]],
+    aura: [['nada', 'Nada', 1], ['brilho', 'Brilho', 3], ['pulso', 'Pulso', 6], ['notas', 'Notas musicais', 9], ['confete', 'Confete', 14], ['neon', 'Neon', 17], ['vinilgira', 'Vinil girando', 22], ['faiscas', 'Faíscas', 26], ['ondas', 'Ondas sonoras', 32], ['eqradial', 'Equalizador', 35], ['fogo', 'Fogo', 'quente'], ['coracoes', 'Corações', 40], ['fumaca', 'Fumaça de palco', 44], ['mosca', 'Na Mosca', 50], ['neve', 'Neve', 53], ['bolhas', 'Bolhas', 58], ['raio', 'Raios', 'imparavel'], ['asas', 'Asas', 62], ['laser', 'Laser', 66], ['holofote', 'Holofote', 70], ['orbita', 'Órbita', 74], ['cometas', 'Cometas', 84], ['fenix', 'Fênix', 92], ['halo', 'Halo divino', 96]],
+    frame: [['', 'Simples', 1], ['neon', 'Neon', 10], ['ouro', 'Ouro', 20], ['vinil', 'Vinil', 25], ['fogo', 'Fogo', 30], ['mosca', 'Na Mosca', 40], ['diamante', 'Diamante', 45], ['pulsar', 'Pulsar', 55], ['galaxia', 'Galáxia', 65], ['eletrico', 'Elétrica', 70], ['holografico', 'Holográfico', 80], ['aurora', 'Aurora', 88], ['arco', 'Arco-íris', 'enciclo'], ['lendario', 'Lendária', 100]],
   };
-  const COLOR_PARTS = { skin: SKINS, hairColor: HAIR_COLORS, beardColor: HAIR_COLORS, topColor: CLOTH_COLORS, hatColor: CLOTH_COLORS, bgColor: BG_COLORS };
+  // Cor dos efeitos (vazio = cor original de cada efeito)
+  const AURA_COLORS = ['#c6f16d', '#3df5ff', '#ff4fd8', '#ffd400', '#ff6a1f', '#8b5cf6', '#ffffff', '#35c27a', '#e5484d', '#3d7bff'];
+  // Estilos do fundo personalizado (duas cores à escolha)
+  const BG_STYLES = [['linear', 'Vertical'], ['diagonal', 'Diagonal'], ['radial', 'Radial'], ['conic', 'Giro'], ['listras', 'Listras'], ['metade', 'Metade']];
+  // Nível que libera a "cor livre" (seletor com qualquer cor) nas linhas de cor
+  const FREE_COLOR_LEVEL = 15;
+  const COLOR_PARTS = { skin: SKINS, hairColor: HAIR_COLORS, beardColor: HAIR_COLORS, topColor: CLOTH_COLORS, hatColor: CLOTH_COLORS, bgColor: BG_COLORS, auraColor: AURA_COLORS };
+  const HEX = /^#[0-9a-f]{6}$/i;
   // Cores que só liberam mais tarde (o resto é livre)
   const COLOR_REQ = {
     skin: { '#9ad48f': 52, '#8fb4ff': 64, '#c9a3ff': 77, '#e9c25a': 97 },
@@ -31,9 +38,10 @@
     topColor: { '#b8bcc6': 44, '#d4a017': 60 },
     hatColor: { '#b8bcc6': 44, '#d4a017': 60 },
     bgColor: { '#ffd6a5': 8, '#0b0b10': 40 },
+    auraColor: { '#35c27a': 12, '#e5484d': 21, '#3d7bff': 29, '#ffffff': 42 },
   };
 
-  const DEFAULT = { skin: SKINS[2], hair: 'curto', hairColor: HAIR_COLORS[0], beardColor: '', eyes: 'normal', mouth: 'sorriso', beard: 'nada', hat: 'nada', hatColor: CLOTH_COLORS[2], glasses: 'nada', top: 'camiseta', topColor: CLOTH_COLORS[2], jewel: 'nada', bg: 'cor', bgColor: BG_COLORS[0], aura: 'nada', frame: '' };
+  const DEFAULT = { skin: SKINS[2], hair: 'curto', hairColor: HAIR_COLORS[0], beardColor: '', eyes: 'normal', mouth: 'sorriso', beard: 'nada', hat: 'nada', hatColor: CLOTH_COLORS[2], glasses: 'nada', top: 'camiseta', topColor: CLOTH_COLORS[2], jewel: 'nada', bg: 'cor', bgColor: BG_COLORS[0], aura: 'nada', auraColor: '', frame: '', bgA: '#c6f16d', bgB: '#0b0d0b', bgStyle: 'diagonal' };
 
   function isLight(hex) {
     const n = parseInt(hex.slice(1), 16);
@@ -51,6 +59,11 @@
 
   function render(input) {
     const c = Object.assign({}, DEFAULT, input || {});
+    // Cores vindas de outros aparelhos ou de backup: só aceita #rrggbb (o resto volta ao padrão)
+    ['skin', 'hairColor', 'topColor', 'hatColor', 'bgColor', 'bgA', 'bgB'].forEach((k) => { if (!HEX.test(c[k] || '')) c[k] = DEFAULT[k]; });
+    ['beardColor', 'auraColor'].forEach((k) => { if (!HEX.test(c[k] || '')) c[k] = ''; });
+    if (!BG_STYLES.some((x) => x[0] === c.bgStyle)) c.bgStyle = DEFAULT.bgStyle;
+    const A = (orig) => c.auraColor || orig; // cor do efeito
     const id = 'ch' + (++uid);
     const skin = c.skin, skinD = shade(skin, -0.18);
     const hc = c.hairColor, hcD = shade(hc, -0.25);
@@ -110,18 +123,58 @@
       defs.push(`<linearGradient id="${id}l" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff1b8"/><stop offset=".3" stop-color="#f2c14e"/><stop offset=".5" stop-color="#ff7ab6"/><stop offset=".7" stop-color="#8b6cff"/><stop offset="1" stop-color="#3fb6ff"/><animateTransform attributeName="gradientTransform" type="rotate" from="0 .5 .5" to="360 .5 .5" dur="9s" repeatCount="indefinite"/></linearGradient>`);
       const rays = Array.from({ length: 12 }, (_, k) => `<path d="M60 60 L${60 + 90 * Math.cos((k * 30 - 4) * Math.PI / 180)} ${60 + 90 * Math.sin((k * 30 - 4) * Math.PI / 180)} L${60 + 90 * Math.cos((k * 30 + 4) * Math.PI / 180)} ${60 + 90 * Math.sin((k * 30 + 4) * Math.PI / 180)} Z"/>`).join('');
       L.push(`<rect width="120" height="120" fill="url(#${id}l)"/><g fill="#fff" opacity=".28">${rays}<animateTransform attributeName="transform" type="rotate" from="0 60 60" to="360 60 60" dur="24s" repeatCount="indefinite"/></g>`);
+    } else if (c.bg === 'perso') {
+      const a = c.bgA, b = c.bgB;
+      if (c.bgStyle === 'radial') defs.push(`<radialGradient id="${id}pg" cx=".5" cy=".45" r=".75"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></radialGradient>`);
+      else if (c.bgStyle === 'listras') defs.push(`<pattern id="${id}pg" width="16" height="16" patternUnits="userSpaceOnUse" patternTransform="rotate(35)"><rect width="16" height="16" fill="${a}"/><rect width="8" height="16" fill="${b}"/></pattern>`);
+      else if (c.bgStyle === 'metade') defs.push(`<linearGradient id="${id}pg" x1="0" y1="0" x2="1" y2="1"><stop offset=".5" stop-color="${a}"/><stop offset=".5" stop-color="${b}"/></linearGradient>`);
+      else if (c.bgStyle !== 'conic') defs.push(`<linearGradient id="${id}pg" x1="0" y1="0" x2="${c.bgStyle === 'linear' ? 0 : 1}" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>`);
+      if (c.bgStyle === 'conic') {
+        const sl = Array.from({ length: 16 }, (_, k) => { const t0 = (k * 22.5) * Math.PI / 180, t1 = ((k + 1) * 22.5) * Math.PI / 180; return `<path d="M60 60 L${(60 + 100 * Math.cos(t0)).toFixed(1)} ${(60 + 100 * Math.sin(t0)).toFixed(1)} L${(60 + 100 * Math.cos(t1)).toFixed(1)} ${(60 + 100 * Math.sin(t1)).toFixed(1)} Z" fill="${k % 2 ? b : a}"/>`; }).join('');
+        L.push(`<rect width="120" height="120" fill="${a}"/><g>${sl}<animateTransform attributeName="transform" type="rotate" from="0 60 60" to="360 60 60" dur="40s" repeatCount="indefinite"/></g>`);
+      } else {
+        L.push(`<rect width="120" height="120" fill="url(#${id}pg)"/>`);
+      }
+    } else if (c.bg === 'alvo') {
+      const base = c.bgColor, dk = shade(base, isLight(base) ? -0.12 : 0.14);
+      L.push(`<rect width="120" height="120" fill="${base}"/>` + [84, 66, 48, 30].map((r, i) => `<circle cx="60" cy="58" r="${r}" fill="${i % 2 ? base : dk}"/>`).join('') + `<g stroke="${dk}" stroke-width="1.5"><path d="M60 0 V18 M60 98 V120 M0 58 H18 M102 58 H120"/></g>`);
+    } else if (c.bg === 'grade') {
+      defs.push(`<linearGradient id="${id}sw" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1a0b3a"/><stop offset=".55" stop-color="#7a1f7a"/><stop offset="1" stop-color="#ff5f8f"/></linearGradient><linearGradient id="${id}su" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe066"/><stop offset="1" stop-color="#ff4f9a"/></linearGradient>`);
+      const hz = 72;
+      const stripes = [50, 56, 61, 65, 68].map((y, i) => `<rect x="30" y="${y}" width="60" height="${1.2 + i * 0.5}" fill="#3a0f4a"/>`).join('');
+      const vl = Array.from({ length: 13 }, (_, k) => { const x = -60 + k * 20; return `<path d="M60 ${hz} L${x} 120"/>`; }).join('');
+      const hl = [76, 81, 88, 97, 110].map((y) => `<path d="M0 ${y} H120"/>`).join('');
+      L.push(`<rect width="120" height="120" fill="url(#${id}sw)"/><circle cx="60" cy="52" r="26" fill="url(#${id}su)"/>${stripes}<rect y="${hz}" width="120" height="48" fill="#120626"/><g stroke="#ff4fd8" stroke-width=".9" opacity=".85">${vl}${hl}</g><path d="M0 ${hz} H120" stroke="#3df5ff" stroke-width="1.4"/>`);
+    } else if (c.bg === 'praia') {
+      defs.push(`<linearGradient id="${id}pc" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5ec8ff"/><stop offset="1" stop-color="#c9f1ff"/></linearGradient>`);
+      L.push(`<rect width="120" height="120" fill="url(#${id}pc)"/><circle cx="96" cy="22" r="11" fill="#ffe27a"/><path d="M0 74 Q30 70 60 74 T120 74 V120 H0 Z" fill="#1f8fd6"/><path d="M0 80 Q30 76 60 80 T120 80" fill="none" stroke="#bfe9ff" stroke-width="1.4" opacity=".8"/><path d="M0 96 Q40 86 80 94 T120 92 V120 H0 Z" fill="#f4d79a"/><g fill="#2f8a4a"><path d="M12 96 C14 80 16 66 20 54 L22 55 C19 68 18 82 17 96 Z" fill="#8a5a2b"/><path d="M21 54 C12 48 4 52 0 58 C8 52 14 54 21 56 Z M21 54 C26 44 36 44 40 50 C34 46 28 48 22 56 Z M21 54 C16 44 8 42 2 44 C10 46 16 50 21 56 Z M21 54 C30 52 38 58 40 64 C34 58 28 56 21 56 Z"/></g>`);
+    } else if (c.bg === 'disco') {
+      const spots = [[14, 30, '#ff4fd8'], [100, 24, '#3df5ff'], [24, 92, '#ffd400'], [96, 96, '#c6f16d'], [60, 108, '#8b5cf6'], [8, 64, '#3df5ff'], [112, 62, '#ff6a1f']];
+      const tiles = [];
+      for (let y = -12; y <= 12; y += 5) for (let x = -12; x <= 12; x += 5) if (x * x + y * y < 150) tiles.push(`<rect x="${60 + x - 2}" y="${14 + y - 2}" width="4.2" height="4.2" fill="${(x + y) % 10 ? '#c9d1dc' : '#ffffff'}" opacity="${(x * y) % 3 ? 0.9 : 0.6}"/>`);
+      L.push(`<rect width="120" height="120" fill="#120d1f"/>${spots.map(([x, y, col], i) => `<circle cx="${x}" cy="${y}" r="${6 + (i % 3) * 3}" fill="${col}" opacity=".35"><animate attributeName="opacity" values=".15;.55;.15" dur="${1.6 + i * 0.3}s" repeatCount="indefinite"/></circle>`).join('')}<path d="M60 0 V2" stroke="#888" stroke-width="1"/><circle cx="60" cy="14" r="13" fill="#6b7280"/>${tiles.join('')}<circle cx="55" cy="9" r="3" fill="#fff" opacity=".9"/>`);
+    } else if (c.bg === 'chuva') {
+      defs.push(`<linearGradient id="${id}ch2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0a1030"/><stop offset="1" stop-color="#2a0f3f"/></linearGradient>`);
+      const drops = Array.from({ length: 22 }, (_, k) => { const x = (k * 37) % 124, y = (k * 53) % 120, col = k % 3 ? '#3df5ff' : '#ff4fd8'; return `<path d="M${x} ${y} l-3 10" stroke="${col}" stroke-width="1.1" opacity=".7"/>`; }).join('');
+      L.push(`<rect width="120" height="120" fill="url(#${id}ch2)"/><g>${drops}<animateTransform attributeName="transform" type="translate" values="0 -24;-6 0" dur=".9s" repeatCount="indefinite"/></g><g>${drops}<animateTransform attributeName="transform" type="translate" values="6 -144;0 -120" dur=".9s" repeatCount="indefinite"/></g><rect y="108" width="120" height="12" fill="#3df5ff" opacity=".12"/>`);
+    } else if (c.bg === 'arena') {
+      defs.push(`<linearGradient id="${id}ar" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#05060a"/><stop offset="1" stop-color="#1b2030"/></linearGradient><linearGradient id="${id}bm" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>`);
+      const crowd = Array.from({ length: 16 }, (_, k) => { const x = 4 + k * 7.6, y = 98 + (k % 3) * 2; return `<circle cx="${x}" cy="${y}" r="4"/><rect x="${x - 4.5}" y="${y + 3}" width="9" height="20" rx="4"/>`; }).join('');
+      const arms = [[10, 92], [33, 90], [56, 93], [79, 89], [103, 92]].map(([x, y]) => `<path d="M${x} ${y + 6} L${x - 3} ${y - 8}" stroke="#0b0d14" stroke-width="2.6" stroke-linecap="round"/>`).join('');
+      const lights = Array.from({ length: 24 }, (_, k) => `<circle cx="${(k * 29) % 118 + 1}" cy="${40 + (k * 17) % 46}" r=".9" fill="#fff" opacity=".7"><animate attributeName="opacity" values=".1;.9;.1" dur="${1.2 + (k % 5) * 0.4}s" begin="${(k % 7) * 0.2}s" repeatCount="indefinite"/></circle>`).join('');
+      L.push(`<rect width="120" height="120" fill="url(#${id}ar)"/><path d="M8 0 L20 0 L70 110 L40 110 Z" fill="url(#${id}bm)"/><path d="M100 0 L112 0 L80 110 L50 110 Z" fill="url(#${id}bm)"/>${lights}<g fill="#0b0d14">${crowd}</g>${arms}`);
     } else {
       L.push(`<rect width="120" height="120" fill="${c.bgColor}"/>`);
     }
 
     // Efeito atrás do personagem
     if (c.aura === 'brilho') {
-      defs.push(`<radialGradient id="${id}a"><stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>`);
+      defs.push(`<radialGradient id="${id}a"><stop offset="0" stop-color="${A('#ffffff')}" stop-opacity=".9"/><stop offset="1" stop-color="${A('#ffffff')}" stop-opacity="0"/></radialGradient>`);
       L.push(`<circle cx="60" cy="58" r="48" fill="url(#${id}a)"/>`);
     } else if (c.aura === 'fogo') {
       L.push(`<path d="M22 118 C10 90 26 76 24 56 C34 66 34 74 38 70 C34 50 46 34 44 14 C56 30 58 40 60 30 C64 40 70 26 76 14 C76 34 86 50 82 70 C86 74 88 64 96 56 C94 76 110 90 98 118 Z" fill="#ff6a1f" opacity=".9"/><path d="M34 118 C28 100 38 90 38 76 C46 86 48 78 52 70 C56 80 60 60 62 50 C66 62 72 74 72 82 C78 78 80 72 84 70 C86 88 94 100 86 118 Z" fill="#ffc53d"/>`);
     } else if (c.aura === 'neon') {
-      L.push(`<circle cx="60" cy="58" r="44" fill="none" stroke="#3df5ff" stroke-width="3" opacity=".9"/><circle cx="60" cy="58" r="49" fill="none" stroke="#ff4fd8" stroke-width="2" opacity=".7"/>`);
+      L.push(`<circle cx="60" cy="58" r="44" fill="none" stroke="${A('#3df5ff')}" stroke-width="3" opacity=".9"/><circle cx="60" cy="58" r="49" fill="none" stroke="${c.auraColor ? shade(c.auraColor, 0.35) : '#ff4fd8'}" stroke-width="2" opacity=".7"/>`);
     } else if (c.aura === 'notas') {
       L.push(`<g fill="${ink}" opacity=".55" font-family="Segoe UI Symbol, Noto Sans Symbols, sans-serif" font-weight="700"><text x="14" y="34" font-size="16">♪</text><text x="94" y="30" font-size="18">♫</text><text x="100" y="74" font-size="13">♪</text><text x="8" y="80" font-size="14">♫</text></g>`);
     } else if (c.aura === 'raio') {
@@ -132,7 +185,7 @@
       L.push(`<g>${sp(18, 26, 7)}${sp(100, 20, 5)}${sp(104, 70, 6)}${sp(14, 72, 4)}${sp(30, 12, 3)}${sp(90, 44, 3)}</g>`);
     } else if (c.aura === 'ondas') {
       const arcs = [[28, 40, 76, 18], [20, 32, 84, 6], [12, 24, 92, -6]];
-      L.push(`<g fill="none" stroke="#7b5cff" stroke-width="2.6" stroke-linecap="round" opacity=".75">${arcs.map(([x, y1, y2, q]) => `<path d="M${x} ${y1} Q${q} 58 ${x} ${y2}"/><path d="M${120 - x} ${y1} Q${120 - q} 58 ${120 - x} ${y2}"/>`).join('')}</g>`);
+      L.push(`<g fill="none" stroke="${A('#7b5cff')}" stroke-width="2.6" stroke-linecap="round" opacity=".75">${arcs.map(([x, y1, y2, q]) => `<path d="M${x} ${y1} Q${q} 58 ${x} ${y2}"/><path d="M${120 - x} ${y1} Q${120 - q} 58 ${120 - x} ${y2}"/>`).join('')}</g>`);
     } else if (c.aura === 'coracoes') {
       const heart = (x, y, s, o) => `<path d="M${x} ${y + s} C${x - s * 1.5} ${y} ${x - s * 0.9} ${y - s} ${x} ${y - s * 0.3} C${x + s * 0.9} ${y - s} ${x + s * 1.5} ${y} ${x} ${y + s} Z" fill="#ff5fa8" opacity="${o}"/>`;
       L.push(heart(16, 28, 7, 0.9) + heart(102, 24, 6, 0.8) + heart(106, 68, 8, 0.9) + heart(12, 74, 5, 0.7) + heart(30, 12, 4, 0.6) + heart(88, 44, 3.5, 0.6));
@@ -147,7 +200,57 @@
     } else if (c.aura === 'orbita') {
       const orbit = 'M8 58 A52 17 0 1 0 112 58 A52 17 0 1 0 8 58';
       L.push(`<g transform="rotate(-16 60 58)"><path d="${orbit}" fill="none" stroke="#9fb4ff" stroke-width="1.4" opacity=".8"/><circle r="4.5" fill="#ffc53d"><animateMotion dur="7s" repeatCount="indefinite" path="${orbit}"/></circle><circle r="3" fill="#ff5fa8"><animateMotion dur="7s" begin="-3.5s" repeatCount="indefinite" path="${orbit}"/></circle></g>`);
+    } else if (c.aura === 'pulso') {
+      const col = A('#c6f16d');
+      L.push([0, 1, 2].map((k) => `<circle cx="60" cy="58" r="30" fill="none" stroke="${col}" stroke-width="2.4" opacity="0"><animate attributeName="r" values="30;58" dur="2.4s" begin="${k * 0.8}s" repeatCount="indefinite"/><animate attributeName="opacity" values=".9;0" dur="2.4s" begin="${k * 0.8}s" repeatCount="indefinite"/></circle>`).join(''));
+    } else if (c.aura === 'confete') {
+      const cols = c.auraColor ? [c.auraColor, shade(c.auraColor, 0.4), shade(c.auraColor, -0.3)] : ['#ff4fd8', '#ffd400', '#3df5ff', '#c6f16d', '#ff6a1f'];
+      const bits = [[12, 20, 20], [24, 44, -30], [8, 70, 50], [20, 96, 10], [102, 16, -20], [94, 40, 40], [110, 66, -50], [100, 94, 25], [34, 10, 60], [86, 8, -10], [16, 58, 0], [106, 82, 70]];
+      L.push(`<g>${bits.map(([x, y, r], i) => i % 3 === 2 ? `<circle cx="${x}" cy="${y}" r="2" fill="${cols[i % cols.length]}"/>` : `<rect x="${x - 3}" y="${y - 1.5}" width="6" height="3" rx=".8" fill="${cols[i % cols.length]}" transform="rotate(${r} ${x} ${y})"/>`).join('')}<animateTransform attributeName="transform" type="translate" values="0 -2;0 3;0 -2" dur="3s" repeatCount="indefinite"/></g>`);
+    } else if (c.aura === 'vinilgira') {
+      const lab = A('#c6f16d');
+      L.push(`<g><circle cx="60" cy="58" r="54" fill="#121214"/>${[50, 45, 40, 35, 30].map((r) => `<circle cx="60" cy="58" r="${r}" fill="none" stroke="#2a2a30" stroke-width="1"/>`).join('')}<path d="M60 8 A50 50 0 0 1 104 34" fill="none" stroke="#fff" stroke-width="3" opacity=".12"/><circle cx="60" cy="58" r="14" fill="${lab}"/><circle cx="60" cy="58" r="2" fill="#121214"/><animateTransform attributeName="transform" type="rotate" from="0 60 58" to="360 60 58" dur="6s" repeatCount="indefinite"/></g>`);
+    } else if (c.aura === 'eqradial') {
+      const col = A('#3df5ff');
+      const bars = Array.from({ length: 28 }, (_, k) => { const t = k * (360 / 28) * Math.PI / 180, len = 6 + ((k * 7) % 11), x1 = 60 + 42 * Math.cos(t), y1 = 58 + 42 * Math.sin(t), x2 = 60 + (42 + len) * Math.cos(t), y2 = 58 + (42 + len) * Math.sin(t); return `<path d="M${x1.toFixed(1)} ${y1.toFixed(1)} L${x2.toFixed(1)} ${y2.toFixed(1)}"><animate attributeName="opacity" values="1;.25;1" dur="${0.6 + (k % 4) * 0.2}s" repeatCount="indefinite"/></path>`; }).join('');
+      L.push(`<g stroke="${col}" stroke-width="3" stroke-linecap="round">${bars}</g>`);
+    } else if (c.aura === 'fumaca') {
+      const col = A('#dfe3ea');
+      defs.push(`<radialGradient id="${id}fm"><stop offset="0" stop-color="${col}" stop-opacity=".75"/><stop offset="1" stop-color="${col}" stop-opacity="0"/></radialGradient>`);
+      L.push([[16, 104, 26], [46, 112, 24], [80, 110, 26], [106, 102, 24], [4, 84, 18], [116, 80, 18]].map(([x, y, r], i) => `<circle cx="${x}" cy="${y}" r="${r}" fill="url(#${id}fm)"><animate attributeName="cy" values="${y};${y - 8};${y}" dur="${4 + i * 0.6}s" repeatCount="indefinite"/></circle>`).join(''));
+    } else if (c.aura === 'mosca') {
+      const col = A('#c6f16d');
+      L.push(`<g fill="none" stroke="${col}">${[52, 42, 32].map((r, i) => `<circle cx="60" cy="58" r="${r}" stroke-width="${3 - i * 0.6}" opacity="${0.95 - i * 0.2}"/>`).join('')}<path d="M60 0 V14 M60 102 V120 M2 58 H16 M104 58 H118" stroke-width="2.4" stroke-linecap="round"/></g><g><circle cx="60" cy="58" r="52" fill="none" stroke="${col}" stroke-width="5" stroke-dasharray="6 26" opacity=".7"/><animateTransform attributeName="transform" type="rotate" from="0 60 58" to="360 60 58" dur="10s" repeatCount="indefinite"/></g>`);
+    } else if (c.aura === 'neve') {
+      const col = A('#ffffff');
+      const fl = [[10, 6, 2.2], [26, 30, 1.4], [100, 12, 2], [112, 44, 1.5], [16, 64, 1.8], [96, 70, 2.4], [40, 4, 1.2], [84, 26, 1.3], [6, 96, 1.6], [108, 100, 1.9]];
+      const g = fl.map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}"/>`).join('');
+      L.push(`<g fill="${col}" opacity=".9"><g>${g}<animateTransform attributeName="transform" type="translate" values="0 -120;3 0" dur="8s" repeatCount="indefinite"/></g><g>${g}<animateTransform attributeName="transform" type="translate" values="0 0;3 120" dur="8s" repeatCount="indefinite"/></g></g>`);
+    } else if (c.aura === 'bolhas') {
+      const col = A('#9fe8ff');
+      L.push([[14, 3.5, 5], [26, 5, 7], [96, 4, 6], [108, 6, 8], [20, 2.5, 4.4], [102, 2.5, 5.2]].map(([x, r, d], i) => `<circle cx="${x}" cy="120" r="${r}" fill="${col}" fill-opacity=".18" stroke="${col}" stroke-width="1.2"><animate attributeName="cy" values="126;-8" dur="${d}s" begin="${i * 0.7}s" repeatCount="indefinite"/></circle>`).join(''));
+    } else if (c.aura === 'laser') {
+      const cols = c.auraColor ? [c.auraColor, c.auraColor] : ['#3df5ff', '#ff4fd8'];
+      const beams = [[0, 120, 70, 0, cols[0]], [120, 120, 50, 0, cols[1]], [0, 120, 120, 30, cols[1]], [120, 120, 0, 24, cols[0]]];
+      L.push(`<g stroke-linecap="round">${beams.map(([x1, y1, x2, y2, col], i) => `<path d="M${x1} ${y1} L${x2} ${y2}" stroke="${col}" stroke-width="5" opacity=".25"/><path d="M${x1} ${y1} L${x2} ${y2}" stroke="${col}" stroke-width="1.6"><animate attributeName="opacity" values="1;.2;1" dur="${0.8 + i * 0.25}s" repeatCount="indefinite"/></path>`).join('')}</g>`);
+    } else if (c.aura === 'holofote') {
+      const col = A('#fff6c8');
+      defs.push(`<linearGradient id="${id}hf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${col}" stop-opacity=".85"/><stop offset="1" stop-color="${col}" stop-opacity=".1"/></linearGradient>`);
+      L.push(`<path d="M50 -2 L70 -2 L104 120 L16 120 Z" fill="url(#${id}hf)"><animate attributeName="opacity" values=".8;1;.8" dur="3s" repeatCount="indefinite"/></path><ellipse cx="60" cy="116" rx="44" ry="6" fill="${col}" opacity=".45"/>`);
+    } else if (c.aura === 'cometas') {
+      const col = A('#ffd400');
+      defs.push(`<linearGradient id="${id}cm" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="${col}" stop-opacity="0"/><stop offset="1" stop-color="${col}"/></linearGradient>`);
+      const comet = (y, d, b) => `<g><path d="M-30 ${y} L0 ${y + 10}" stroke="url(#${id}cm)" stroke-width="2.4" stroke-linecap="round"/><circle cx="0" cy="${y + 10}" r="2.6" fill="#fff"/><animateTransform attributeName="transform" type="translate" values="-10 -20;150 30" dur="${d}s" begin="${b}s" repeatCount="indefinite"/></g>`;
+      L.push(comet(10, 3.2, 0) + comet(40, 4, 1.4) + comet(70, 3.6, 2.4));
+    } else if (c.aura === 'halo') {
+      const col = A('#ffd76a');
+      defs.push(`<radialGradient id="${id}hl2"><stop offset=".55" stop-color="${col}" stop-opacity="0"/><stop offset=".75" stop-color="${col}" stop-opacity=".75"/><stop offset="1" stop-color="${col}" stop-opacity="0"/></radialGradient>`);
+      const rays = Array.from({ length: 16 }, (_, k) => { const t = k * 22.5 * Math.PI / 180; return `<path d="M${(60 + 30 * Math.cos(t)).toFixed(1)} ${(50 + 30 * Math.sin(t)).toFixed(1)} L${(60 + 70 * Math.cos(t)).toFixed(1)} ${(50 + 70 * Math.sin(t)).toFixed(1)}"/>`; }).join('');
+      L.push(`<g stroke="${col}" stroke-width="2" opacity=".5">${rays}<animateTransform attributeName="transform" type="rotate" from="0 60 50" to="360 60 50" dur="30s" repeatCount="indefinite"/></g><circle cx="60" cy="50" r="46" fill="url(#${id}hl2)"><animate attributeName="r" values="44;50;44" dur="3s" repeatCount="indefinite"/></circle>`);
     }
+
+    // NA MOSCA: tudo daqui para baixo é o boneco, desenhado dentro de um grupo com luz e sombra (efeito 3D)
+    const charStart = L.length;
 
     // Cabelo de trás
     if (c.hair === 'black') L.push(`<circle cx="60" cy="44" r="32" fill="${hc}"/>`);
@@ -199,6 +302,11 @@
       if (c.top === 'terno') L.push(`<path d="M50 86 L60 114 L70 86 Z" fill="#fafafa"/><path d="M58 88 L62 88 L63.5 104 L60 109 L56.5 104 Z" fill="#d6283a"/><path d="M50 86 L59 112 L44 98 Z M70 86 L61 112 L76 98 Z" fill="${tcD}"/>`);
     }
 
+    // Volume da roupa: luz de cima à esquerda, sombra embaixo e a sombra do queixo no peito
+    defs.push(`<linearGradient id="${id}tb" x1="0" y1="0" x2=".35" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".32"/></linearGradient>`);
+    defs.push(`<radialGradient id="${id}ch" cx=".5" cy=".2" r=".6"><stop offset="0" stop-color="#000" stop-opacity=".38"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>`);
+    L.push(`<path d="${shoulders}" fill="url(#${id}tb)"/><ellipse cx="60" cy="89" rx="12" ry="5" fill="url(#${id}ch)"/>`);
+
     // Joias no corpo
     if (c.jewel === 'corrente' || c.jewel === 'pingente' || c.jewel === 'microfone') L.push(`<path d="M47 88 Q60 104 73 88" fill="none" stroke="${gold}" stroke-width="2.6" stroke-dasharray="3 1.6"/>`);
     if (c.jewel === 'pingente') L.push(`<circle cx="60" cy="101" r="5" fill="${gold}" stroke="${goldD}" stroke-width="1.2"/><circle cx="60" cy="101" r="2" fill="${goldD}"/>`);
@@ -216,6 +324,9 @@
     // Cabeça
     L.push(`<circle cx="39" cy="57" r="5.5" fill="${skinD}"/><circle cx="81" cy="57" r="5.5" fill="${skinD}"/>`);
     L.push(`<ellipse cx="60" cy="54" rx="21.5" ry="24.5" fill="${skin}"/>`);
+    // Volume do rosto: brilho na testa, sombra no queixo e nas laterais
+    defs.push(`<radialGradient id="${id}hd" cx=".4" cy=".3" r=".78"><stop offset="0" stop-color="#fff" stop-opacity=".30"/><stop offset=".42" stop-color="#fff" stop-opacity="0"/><stop offset=".78" stop-color="#000" stop-opacity=".06"/><stop offset="1" stop-color="#000" stop-opacity=".26"/></radialGradient>`);
+    L.push(`<ellipse cx="60" cy="54" rx="21.5" ry="24.5" fill="url(#${id}hd)"/><ellipse cx="53" cy="41" rx="6" ry="3.2" fill="#fff" opacity=".16" transform="rotate(-18 53 41)"/>`);
     L.push(`<ellipse cx="49" cy="63" rx="4" ry="2.2" fill="#ff7b7b" opacity=".22"/><ellipse cx="71" cy="63" rx="4" ry="2.2" fill="#ff7b7b" opacity=".22"/>`);
     if (c.jewel === 'piercing') L.push(`<circle cx="56.6" cy="60" r="1.1" fill="#d7dbe3"/><path d="M58 61.2 A2.2 2.2 0 0 0 62 61.2" fill="none" stroke="#c9ced6" stroke-width="1.3"/><circle cx="82" cy="61" r="1.6" fill="none" stroke="#c9ced6" stroke-width="1.1"/>`);
     if (c.jewel === 'diamante') L.push(`<path d="M38 60.5 L40 63 L38 65.5 L36 63 Z M82 60.5 L84 63 L82 65.5 L80 63 Z" fill="#e8f8ff" stroke="#7cc9f0" stroke-width=".8"/>`);
@@ -270,7 +381,10 @@
 
     // Cabelo da frente
     const cap = `M38 52 C37 33 48 26 60 26 C73 26 83 33 82 52 C79 42 71 37 60 37 C49 37 41 42 38 52 Z`;
-    if (['curto', 'risquinho', 'cacheado', 'trancas', 'coque', 'longo', 'nago', 'rabo', 'puffs', 'dreads', 'franja'].includes(c.hair)) L.push(`<path d="${cap}" fill="${hc}"/>`);
+    if (['curto', 'risquinho', 'cacheado', 'trancas', 'coque', 'longo', 'nago', 'rabo', 'puffs', 'dreads', 'franja'].includes(c.hair)) {
+      defs.push(`<linearGradient id="${id}hl" x1="0" y1="0" x2=".2" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".34"/><stop offset=".55" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".18"/></linearGradient>`);
+      L.push(`<path d="${cap}" fill="${hc}"/><path d="${cap}" fill="url(#${id}hl)"/>`);
+    }
     if (c.hair === 'rabo') L.push(`<rect x="72" y="30" width="6" height="5" rx="2" transform="rotate(30 75 32)" fill="${c.hatColor}"/>`);
     if (c.hair === 'dreads') L.push(`<g stroke="${hc}" stroke-width="4.4" stroke-linecap="round"><path d="M47 34 L45 45"/><path d="M55 33 L54 43"/><path d="M73 34 L75 45"/></g><g stroke="${hcD}" stroke-width="4.4" stroke-dasharray="1.2 4" stroke-linecap="round"><path d="M47 34 L45 45"/><path d="M73 34 L75 45"/></g>`);
     if (c.hair === 'franja') L.push(`<path d="M82 47 C75 38 62 37 52 43 C47 46 44 53 42 61 C37 51 38 38 46 31 C57 24 76 27 82 47 Z" fill="${hc}"/><path d="M70 33 C62 34 54 40 48 50" fill="none" stroke="${hcD}" stroke-width="1.3"/>`);
@@ -337,6 +451,19 @@
     if (c.hat === 'aureola') L.push(`<ellipse cx="60" cy="17" rx="17" ry="4.5" fill="none" stroke="${gold}" stroke-width="3.2"/>`);
     if (c.hat === 'chifres') L.push(`<path d="M42 34 C36 26 36 16 40 10 C42 20 46 26 50 29 Z M78 34 C84 26 84 16 80 10 C78 20 74 26 70 29 Z" fill="#d6283a" stroke="#8f1222" stroke-width="1"/>`);
 
+    // Luz e relevo do boneco inteiro (contorno com brilho e sombra projetada no fundo) e vinheta no fundo
+    defs.push(`<filter id="${id}v" x="-15%" y="-15%" width="130%" height="135%" color-interpolation-filters="sRGB">`
+      + '<feGaussianBlur in="SourceAlpha" stdDeviation="1.6" result="b"/>'
+      + '<feSpecularLighting in="b" surfaceScale="2.4" specularConstant=".62" specularExponent="22" lighting-color="#ffffff" result="s"><fePointLight x="28" y="-6" z="70"/></feSpecularLighting>'
+      + '<feComposite in="s" in2="SourceAlpha" operator="in" result="s2"/>'
+      + '<feComposite in="SourceGraphic" in2="s2" operator="arithmetic" k1="0" k2="1" k3=".55" k4="0" result="lit"/>'
+      + '<feOffset in="SourceAlpha" dx="2.5" dy="3.5" result="o"/><feGaussianBlur in="o" stdDeviation="3" result="ob"/>'
+      + '<feFlood flood-color="#000" flood-opacity=".38"/><feComposite in2="ob" operator="in" result="sh"/>'
+      + '<feMerge><feMergeNode in="sh"/><feMergeNode in="lit"/></feMerge></filter>');
+    defs.push(`<radialGradient id="${id}vg" cx=".5" cy=".42" r=".72"><stop offset=".6" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".32"/></radialGradient>`);
+    L.splice(charStart, 0, `<g filter="url(#${id}v)">`);
+    L.push('</g>');
+    L.splice(charStart, 0, `<rect width="120" height="120" fill="url(#${id}vg)"/>`);
     return `<svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">${defs.length ? `<defs>${defs.join('')}</defs>` : ''}${L.join('')}</svg>`;
   }
 
@@ -361,9 +488,9 @@
     const c = {};
     Object.keys(PARTS).forEach((p) => { c[p] = pick(ok(p)); });
     Object.keys(COLOR_PARTS).forEach((p) => { c[p] = pick(okColor(p)); });
-    if (seed != null) { c.eyes = pick(['normal', 'feliz']); c.mouth = pick(['sorriso', 'risada']); c.hat = 'nada'; c.glasses = 'nada'; c.beard = 'nada'; c.aura = 'nada'; c.frame = ''; c.bg = 'cor'; c.beardColor = c.hairColor; }
+    if (seed != null) { c.eyes = pick(['normal', 'feliz']); c.mouth = pick(['sorriso', 'risada']); c.hat = 'nada'; c.glasses = 'nada'; c.beard = 'nada'; c.aura = 'nada'; c.auraColor = ''; c.frame = ''; c.bg = 'cor'; c.beardColor = c.hairColor; }
     return c;
   }
 
-  window.Character = { PARTS, COLOR_PARTS, COLOR_REQ, DEFAULT, render, random, unlocked };
+  window.Character = { PARTS, COLOR_PARTS, COLOR_REQ, DEFAULT, BG_STYLES, FREE_COLOR_LEVEL, HEX, render, random, unlocked };
 })();

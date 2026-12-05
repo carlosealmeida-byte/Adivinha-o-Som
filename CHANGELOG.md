@@ -1,5 +1,21 @@
 # Versões
 
+## v1.29.0
+
+- **Agora é NA MOSCA**: nome, logo e ícone novos. O símbolo junta disco de vinil, alvo e uma onda sonora que acerta o centro. Os arquivos e a atualização automática continuam com o nome antigo, então nada muda para quem já instalou e ninguém perde o progresso.
+- **Cores novas**: grafite esverdeado com o verde-limão só no que importa (botão principal, seleção, progresso e pontos). O tema claro também foi refeito.
+- **Menu lateral no PC e barra de baixo no celular**: Início, Adivinhar, Batalha de capas, Modo infinito e Personagens sempre à mão, com o seu personagem, nível e XP no canto.
+- **Tela Início**: modos em cards grandes, botão para repetir a última configuração, sua progressão, atividades recentes e o estado da sala. Quando a partida começa, quem está no Início vai direto para ela.
+- **Personagens com cara de 3D**: o boneco ganhou luz, sombra e relevo em todas as peças (rosto, cabelo, roupa, acessórios e efeitos), fica num medalhão com brilho de vidro e, no perfil, num palco com luz e sombra no chão. Todas as peças, cores, molduras e efeitos continuam os mesmos.
+- **Aba Personagens nova**: seu perfil em destaque (liga, nível, XP, partidas, vitórias, acertos e precisão), ranking com pódio dos três primeiros e "Como ganhar XP" num bloco que abre e fecha.
+- **Criador de personagem**: o boneco fica grande no palco ao lado (no PC ele fica parado enquanto você rola as peças), as abas de personalização vêm primeiro e as estatísticas depois.
+- **Muito mais efeitos e personalização**: 12 efeitos novos (Pulso, Confete, Vinil girando, Equalizador, Fumaça de palco, Na Mosca, Neve, Bolhas, Laser, Holofote, Cometas e Halo divino), 6 fundos novos (Alvo, Synthwave, Praia, Discoteca, Chuva neon e Arena lotada) e 4 molduras novas (Vinil, Na Mosca, Elétrica e Aurora), liberados ao longo dos níveis 5 a 96.
+- **Fundo personalizado** (nível 8): escolha duas cores quaisquer e o estilo (vertical, diagonal, radial, giro, listras ou metade).
+- **Cor dos efeitos**: os efeitos novos e Brilho, Neon e Ondas sonoras podem ganhar a cor que você quiser, ou ficar na cor original.
+- **Cor livre** (nível 15): em toda linha de cor (pele, cabelo, barba, roupa, chapéu, fundo e efeito) aparece um seletor para escolher qualquer cor, além das cores prontas.
+- Os efeitos e fundos que já existiam e os personagens salvos continuam iguais. A aba "Fundo e efeitos" virou duas: "Fundo" e "Efeitos e moldura".
+- **Menu durante a partida**: tocar em outro modo no meio de uma partida volta para ela em vez de trocar o modo pela metade.
+
 ## v1.28.3
 
 - **Entrar na conta não apaga mais o que você digitou**: a tela de entrada se atualizava sozinha a cada poucos segundos, apagava o @usuário e a senha e tirava o cursor do campo no meio da digitação. Por isso o navegador achava que o login tinha sido enviado e oferecia "Salvar senha?" do nada. Agora os campos ficam como estão, com o cursor no lugar, até você apertar Entrar ou Criar conta. Vale também para a senha pedida na lista de jogadores.

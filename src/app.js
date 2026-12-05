@@ -1,4 +1,4 @@
-/* Adivinha o Som: jogo de festa para adivinhar músicas, num celular só ou em vários aparelhos na mesma rede. */
+/* NA MOSCA (antigo Adivinha o Som): jogo de festa para adivinhar músicas, num celular só ou em vários aparelhos na mesma rede. */
 (function () {
   'use strict';
 
@@ -167,6 +167,7 @@
   const DEVICE_ID = store.get('ados.device', null) || (() => { const id = Math.random().toString(36).slice(2, 10); store.set('ados.device', id); return id; })();
   const albumTracks = {}; // capa -> música mais famosa (cache local)
   let ui = { loading: false, error: '', tracks: null, filter: '', settingsOpen: false, needUnlock: false };
+  if (game.screen === 'setup') ui.page = 'home'; // NA MOSCA: abre no Início (partida em andamento continua abrindo na partida)
   const trackCache = {};
 
   function saveSettings() { store.set('ados.settings', settings); }
@@ -274,6 +275,7 @@
     game = Object.assign(newGame(), data);
     mergeSecret();
     if (before === 'battle' && game.screen === 'battle-end') recordBattleEnd();
+    if (ui.page === 'home' && before === 'setup' && game.screen !== 'setup') ui.page = null; // a partida começou: sai do Início e vai para ela
     if (ui.sentGuess && (!game.current || game.screen !== 'play')) ui.sentGuess = '';
     if (Net.online && (game.devices || {})[DEVICE_ID] !== (settings.me || undefined)) setTimeout(claimDevice, 0);
     if (autoLobby()) setTimeout(ensureJoined, 0);
@@ -591,6 +593,126 @@
     $app.querySelectorAll('[data-keep]').forEach((n) => { const o = live.get(n.dataset.keep); if (o && o !== n) n.replaceWith(o); });
   }
 
+  // ---------- NA MOSCA: menu lateral, barra de baixo, topo e tela Início ----------
+  let lastView = '';
+  function navKey() {
+    if (ui.settingsOpen) return 'settings';
+    if (ui.avatarId) return 'chars';
+    if (ui.page) return ui.page;
+    return game.kind === 'battle' ? 'battle' : 'guess';
+  }
+  function xpInfo(p) {
+    const lv = levelOf(p.xp);
+    const top = lv >= MAX_LEVEL;
+    return { lv, tier: tierOf(lv), pct: Math.round(levelProgress(p.xp) * 100), have: top ? 0 : p.xp - LEVELS[lv - 1], need: top ? 0 : LEVELS[lv] - LEVELS[lv - 1], top };
+  }
+  function xpBar(p) { const x = xpInfo(p); return `<span class="xp-bar" role="progressbar" aria-label="XP do nível" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${x.pct}"><i style="width:${x.pct}%"></i></span>`; }
+  function paintShell() {
+    const key = navKey();
+    document.querySelectorAll('[data-nav]').forEach((b) => { const on = b.dataset.nav === key; b.classList.toggle('on', on); if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
+    const view = $app.dataset.view || '';
+    if (view !== lastView) {
+      if (lastView) { $app.classList.add('view-enter'); clearTimeout(paintShell.t); paintShell.t = setTimeout(() => $app.classList.remove('view-enter'), 320); }
+      lastView = view;
+    }
+    const badge = document.getElementById('net-badge');
+    if (badge) badge.innerHTML = Net.online ? `<b>${isHost() ? 'Sua sala' : 'Na sala'}</b><span class="nb-more">${(game.online || []).length > 1 ? ` · ${(game.online || []).length} conectados` : ''}${settings.me ? ' · ' + esc(settings.me) : ''}</span>` : '';
+    const ver = document.getElementById('version');
+    if (ver) ver.textContent = VERSION ? 'v' + VERSION : '';
+    const p = myProfile();
+    const side = document.getElementById('side-me');
+    const chip = document.getElementById('me-chip');
+    const sig = p ? [p.id, p.name, p.xp, JSON.stringify(p.char), p.title].join('|') : '';
+    if (side && side.dataset.sig !== sig) {
+      side.dataset.sig = sig; side.hidden = !p;
+      if (p) {
+        const x = xpInfo(p);
+        side.innerHTML = `<span class="me-row">${avatar(p, 'md')}<span class="me-txt"><b>${esc(p.name)}</b><small>Nível ${x.lv} · ${x.tier[2]}</small></span></span>${xpBar(p)}<span class="xp-line"><span>${x.top ? 'Nível máximo' : 'XP do nível'}</span><b>${x.top ? p.xp : `${x.have} / ${x.need}`}</b></span>`;
+        side.setAttribute('aria-label', `Seu perfil: ${p.name}, nível ${x.lv}`);
+      }
+    }
+    if (chip && chip.dataset.sig !== sig) {
+      chip.dataset.sig = sig; chip.hidden = !p;
+      if (p) { const x = xpInfo(p); chip.innerHTML = `${avatar(p, 'sm')}<span>Nv <em>${x.lv}</em></span>`; chip.setAttribute('aria-label', `Seu perfil: nível ${x.lv}`); }
+    }
+  }
+
+  const HOME_ICONS = {
+    guess: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/>',
+    battle: '<rect x="3" y="6" width="8" height="12" rx="1.5"/><rect x="13" y="6" width="8" height="12" rx="1.5"/>',
+    inf: '<path d="M6.5 9C4.6 9 3 10.3 3 12s1.6 3 3.5 3c3.5 0 7.5-6 11-6 1.9 0 3.5 1.3 3.5 3s-1.6 3-3.5 3c-3.5 0-7.5-6-11-6z"/>',
+    chars: '<circle cx="12" cy="8.5" r="3.5"/><path d="M5 20c1-4 3.8-6 7-6s6 2 7 6"/>',
+    play: '<path d="M8 5.5v13l10.5-6.5z" fill="currentColor" stroke="none"/>',
+    room: '<path d="M5 12.5a10 10 0 0 1 14 0M8 15.5a6 6 0 0 1 8 0"/><circle cx="12" cy="18.5" r="1" fill="currentColor"/>',
+    crown: '<path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5z"/>',
+    arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>',
+  };
+  function hIco(n) { return `<svg class="h-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${HOME_ICONS[n] || ''}</svg>`; }
+  const BRAND_SYM = '<svg class="brand-sym" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30" fill="#C6F16D"/><circle cx="32" cy="32" r="24" fill="none" stroke="#0B0D0B" stroke-opacity=".22" stroke-width="1.5"/><circle cx="32" cy="32" r="18.5" fill="none" stroke="#0B0D0B" stroke-opacity=".22" stroke-width="1.5"/><path d="M44 13.5a24 24 0 0 1 8.5 10" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="2" stroke-linecap="round"/><circle cx="32" cy="32" r="11" fill="#0B0D0B"/><path d="M5 32h5l3-7 4 14 4-11 3 6 3-2h5" fill="none" stroke="#0B0D0B" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><circle cx="32" cy="32" r="4" fill="#C6F16D"/></svg>';
+  function eqBars(n) { return `<span class="eq" aria-hidden="true">${Array.from({ length: n }, (_, i) => `<i style="--i:${i}"></i>`).join('')}</span>`; }
+  function lastSetupLabel() {
+    const n = game.players.filter((pl) => pl.name || pl.user || pl.owner).length || game.players.length;
+    if (game.kind === 'battle') return `Batalha de capas · ${game.bcfg.size} ${kindWord(game.bcfg.kinds || 'album')} · ${game.bcfg.by === 'artist' ? 'por artista' : esc(game.bcfg.genre || '')}`;
+    return `${(ROOMS[room()] || {}).name || ''} · ${(MODES[game.mode] || {}).name || ''} · ${n} ${n === 1 ? 'jogador' : 'jogadores'}`;
+  }
+  function renderHome() {
+    const p = myProfile();
+    const playing = game.screen !== 'setup';
+    const h = history();
+    const recent = h.slice(0, 5);
+    const x = p ? xpInfo(p) : null;
+    const st = p ? p.stats : {};
+    const roomCard = Net.online ? (() => {
+      const on = game.online || [];
+      const names = game.players.filter((pl) => !vacant(pl)).slice(0, 8);
+      return `<section class="home-room" aria-label="Sala">
+        <div class="hr-head"><span class="live-dot" aria-hidden="true"></span><div><p class="eyebrow">${isHost() ? 'Você é o anfitrião' : 'Você está na sala'}</p><h3>${playing ? 'Partida em andamento' : 'Sala aberta, esperando a partida'}</h3></div></div>
+        <div class="hr-people">${names.map((pl) => `<span class="hr-person${isOnline(pl) ? '' : ' off'}" title="${esc(pl.name || '')}">${avatar(pl, 'sm')}</span>`).join('')}<span class="muted small">${on.length || 1} conectado${(on.length || 1) === 1 ? '' : 's'}</span></div>
+        <button class="btn primary small" data-action="nav" data-to="${playing ? 'game' : (game.kind === 'battle' ? 'battle' : 'guess')}">${playing ? 'Voltar para a partida' : 'Ir para a sala'}</button>
+      </section>`;
+    })() : '';
+    const tiles = [
+      ['guess', 'Adivinhar', 'O DJ da vez toca, você descobre a música. Sozinho, juntos ou online.', ['5 modos', 'Deezer, YouTube ou pasta'], `<span class="art-rings" aria-hidden="true"><i></i><i></i><i></i></span>${eqBars(18)}`],
+      ['battle', 'Batalha de capas', 'Duas capas por vez, vocês votam em qual segue até sobrar o campeão.', ['4 a 256 álbuns', 'Repescagem'], '<span class="art-covers" aria-hidden="true"><i></i><b>VS</b><i></i></span>'],
+      ['inf', 'Modo infinito', 'Um segundo de música. Errou? Ganha mais um. Não acaba nunca.', ['Trechos de 1 a 5s', 'Desafio do dia'], `<span class="art-steps" aria-hidden="true">${[1, 2, 3, 4, 5].map((n) => `<i style="--h:${n * 18}%"><small>${n}s</small></i>`).join('')}</span>`],
+      ['chars', 'Personagens', 'Monte o seu boneco, suba de nível e libere roupas, molduras e títulos.', ['Até o nível 100', 'Ligas e títulos'], `<span class="art-char" aria-hidden="true">${avatar(p || { name: 'NA' }, 'lg')}</span>`],
+    ];
+    return `
+      <section class="home-hero">
+        <div class="hh-copy">
+          <p class="eyebrow">NA MOSCA</p>
+          <h1>Acertou a música. <em>Na Mosca.</em></h1>
+          <p class="hh-sub">Adivinhe com os amigos, vote nas capas, encare o modo infinito e suba de nível.</p>
+          <div class="hh-btns">
+            <button class="btn primary big" data-action="nav" data-to="${playing ? 'game' : 'guess'}">${hIco('play')}${playing ? 'Voltar para a partida' : 'Jogar agora'}</button>
+            ${playing ? '' : `<button class="btn ghost big hh-last" data-action="nav" data-to="${game.kind === 'battle' ? 'battle' : 'guess'}"><span><small>Última configuração</small>${lastSetupLabel()}</span>${hIco('arrow')}</button>`}
+          </div>
+        </div>
+        <div class="hh-art" aria-hidden="true"><span class="hh-ring r1"></span><span class="hh-ring r2"></span><span class="hh-ring r3"></span>${BRAND_SYM}</div>
+      </section>
+      ${roomCard}
+      <section class="home-modes" aria-label="Modos de jogo">
+        ${tiles.map(([k, t, d, chips, art]) => `<button class="mode-tile t-${k}" data-action="nav" data-to="${k}">
+          <span class="mt-art">${art}</span>
+          <span class="mt-body"><span class="mt-title">${hIco(k)}<b>${t}</b></span><span class="mt-desc">${d}</span><span class="mt-chips">${chips.map((c) => `<span>${c}</span>`).join('')}</span></span>
+        </button>`).join('')}
+      </section>
+      <div class="home-cols">
+        <section class="home-panel home-prog" aria-label="Sua progressão">
+          <h2>Sua progressão</h2>
+          ${p ? `<div class="hp-me">${avatar(p, 'lg')}<div class="me-txt"><b>${esc(p.name)}</b><small>@${esc(p.id)} · ${esc(titleName(p))}</small><span class="tier" data-tier="${x.tier[1]}">Liga ${x.tier[2]} · Nível ${x.lv}</span></div></div>
+            ${xpBar(p)}<span class="xp-line"><span>${x.top ? 'Nível máximo alcançado' : `Faltam ${x.need - x.have} XP para o nível ${x.lv + 1}`}</span><b>${x.top ? p.xp : `${x.have} / ${x.need}`}</b></span>
+            <div class="hp-stats">${[['Partidas', st.games], ['Vitórias', st.wins], ['Acertos', st.hits], ['Melhor sequência', st.bestStreak]].map(([l, v]) => `<span><b>${v || 0}</b><small>${l}</small></span>`).join('')}</div>`
+          : `<p class="muted">Crie o seu personagem para ganhar XP, subir de liga e liberar itens.</p><button class="btn small" data-action="nav" data-to="chars">${hIco('chars')}Criar personagem</button>`}
+        </section>
+        <section class="home-panel home-recent" aria-label="Atividades recentes">
+          <h2>Atividades recentes</h2>
+          ${recent.length ? `<ul class="hr-list">${recent.map((it) => { const [d, k, a, b] = historyLine(it); return `<li><span class="hr-ico">${hIco(it.kind === 'battle' ? 'battle' : it.kind === 'game' ? 'guess' : 'inf')}</span><span class="hr-txt"><b>${k}</b><small>${a}${b ? ' · ' + b : ''}</small></span><span class="muted small">${d}</span></li>`; }).join('')}</ul>`
+          : '<p class="muted">Suas partidas, batalhas e sessões do infinito aparecem aqui.</p>'}
+        </section>
+      </div>`;
+  }
+
   function render() {
     const keep = focusSnapshot();
     if (Suggest.box) Suggest.close();
@@ -603,16 +725,15 @@
       const sig = (html.match(/data-keep="([^"]*)"/) || [])[1];
       $app.dataset.view = 'login';
       if (!$app.querySelector('section.gate') || !sig || !live.has(sig)) { $app.innerHTML = html; keepLive(live); }
-      Theme.paint(); Volume.paint(); focusRestore(keep); return;
+      paintShell(); Theme.paint(); Volume.paint(); focusRestore(keep); return;
     }
-    $app.innerHTML = ui.settingsOpen ? renderSettings() : ui.avatarId ? renderAvatarEditor() : ui.page === 'chars' ? renderChars() : ui.page === 'inf' ? renderInf() : ({ setup: renderSetup, turn: renderTurn, pick: renderPick, play: renderPlay, result: renderResult, end: renderEnd, battle: renderBattle, 'battle-end': renderBattleEnd }[game.screen] || renderSetup)();
+    $app.innerHTML = ui.settingsOpen ? renderSettings() : ui.avatarId ? renderAvatarEditor() : ui.page === 'home' ? renderHome() : ui.page === 'chars' ? renderChars() : ui.page === 'inf' ? renderInf() : ({ setup: renderSetup, turn: renderTurn, pick: renderPick, play: renderPlay, result: renderResult, end: renderEnd, battle: renderBattle, 'battle-end': renderBattleEnd }[game.screen] || renderSetup)();
     // O iframe do YouTube nunca muda de lugar no DOM (mover recarrega o vídeo); só aparece ou some.
     keepLive(live);
     $ytHolder.classList.toggle('show', !ui.settingsOpen && game.screen === 'play' && !!game.current && game.current.source === 'youtube' && (isDriver() || settings.sound || game.mode === 'video'));
     placeVideo();
     if (game.screen === 'play' && isImageMode()) drawPixel();
-    document.getElementById('net-badge').innerHTML = Net.online ? `Sala na rede${settings.me ? ' · ' + esc(settings.me) : ''}` : '';
-    document.getElementById('version').textContent = VERSION ? 'v' + VERSION : '';
+    paintShell();
     Theme.paint();
     Volume.paint();
     updateLive();
@@ -2227,7 +2348,7 @@
     if (!ui.accMode) ui.accMode = Accounts.list.length ? 'login' : 'create';
     return `
       <section class="card gate">
-        <h1>Bem-vindo ao Adivinha o Som</h1>
+        <h1>Bem-vindo ao <em>NA MOSCA</em></h1>
         <p class="muted">Para jogar, entre na sua conta ou crie uma agora. Ela fica salva no PC de quem hospeda e este aparelho continua conectado nas próximas vezes. É com ela que você entra na sala, ganha XP e aparece no ranking.</p>
         ${loginPanel()}
       </section>`;
@@ -2472,10 +2593,38 @@
 
   function renderChars() {
     const list = allProfiles();
+    const me = myProfile();
+    const statTiles = (p) => { const st = p.stats; const acc = st.plays ? Math.round((st.hits / st.plays) * 100) : 0; return [['Partidas', st.games], ['Vitórias', st.wins], ['Acertos', st.hits], ['Precisão', acc + '%']].map(([l, v]) => `<span><b>${v || 0}</b><small>${l}</small></span>`).join(''); };
+    const card = (p, i, big) => { const lv = levelOf(p.xp); const t = tierOf(lv); return `
+            <button class="char-card${big ? ' podium p' + (i + 1) : ''}" data-tier="${t[1]}" data-action="open-char" data-id="${esc(p.id)}">
+              <span class="char-rank">${i + 1}º</span>
+              ${t[1] ? `<span class="char-tier">${t[2]}</span>` : ''}
+              <span class="char-stage">${avatar(p, big && i === 0 ? 'xl' : 'lg')}</span>
+              <b>${esc(p.name)}</b>
+              <small class="char-user">@${esc(p.id)}</small>
+              <small>${esc(titleName(p))}</small>
+              <span class="meter thin"><span class="meter-fill" style="width:${Math.round(levelProgress(p.xp) * 100)}%"></span></span>
+              <small class="muted">Nível ${lv} · ${p.xp} XP</small>
+            </button>`; };
+    const top = list.slice(0, 3);
+    const podiumOrder = top.length === 3 ? [top[1], top[0], top[2]] : top;
     return `
       ${kindSwitch()}
-      <section class="card">
-        <h1>Personagens</h1>
+      ${me ? (() => { const x = xpInfo(me); return `
+      <section class="ch-hero">
+        <div class="ch-stage" aria-hidden="true"><span class="ch-spot"></span>${avatar(me, 'xl')}<span class="ch-floor"></span></div>
+        <div class="ch-info">
+          <p class="eyebrow">Seu perfil</p>
+          <h1>${esc(me.name)}</h1>
+          <p class="ch-sub">@${esc(me.id)} · <span class="av-title">${esc(titleName(me))}</span></p>
+          <p class="ch-tier"><span class="tier-chip" data-tier="${x.tier[1]}">Liga ${x.tier[2]}</span><span>Nível <b>${x.lv}</b> de ${MAX_LEVEL}</span></p>
+          ${xpBar(me)}<span class="xp-line"><span>${x.top ? 'Nível máximo' : `Faltam ${x.need - x.have} XP para o nível ${x.lv + 1}`}</span><b>${x.top ? me.xp : `${x.have} / ${x.need}`}</b></span>
+          <div class="ch-stats">${statTiles(me)}</div>
+          <div class="ch-btns"><button class="btn primary" data-action="open-char" data-id="${esc(me.id)}">Personalizar personagem</button></div>
+        </div>
+      </section>`; })() : ''}
+      <section class="card ch-account">
+        <h1>${me ? 'Conta e personagens' : 'Personagens'}</h1>
         <p class="muted">Cada personagem tem um <b>@usuário</b> só dele, então dois "Lucas" não se misturam. Jogando você ganha XP, sobe até o <b>nível 100</b> e libera roupas, cabelos, chapéus, fundos, efeitos e molduras.</p>
         ${Accounts.on() ? loginPanel() : `<div class="paste char-new">
           <input type="text" placeholder="Nome" data-field="newchar" maxlength="24" autocomplete="off" value="${esc(ui.newChar || '')}">
@@ -2492,25 +2641,16 @@
         ${list.length && !Accounts.on() ? myUserField('Personagem deste aparelho (ganha XP na batalha e no modo infinito)') : ''}
       </section>
       ${list.length ? `
-      <section class="card">
+      <section class="card ch-rank">
         <h2>Ranking de XP</h2>
+        ${list.length >= 3 ? `<div class="ch-podium">${podiumOrder.map((p) => card(p, list.indexOf(p), true)).join('')}</div>` : ''}
         <div class="char-grid">
-          ${list.map((p, i) => { const lv = levelOf(p.xp); const t = tierOf(lv); return `
-            <button class="char-card" data-tier="${t[1]}" data-action="open-char" data-id="${esc(p.id)}">
-              <span class="char-rank">${i + 1}º</span>
-              ${t[1] ? `<span class="char-tier">${t[2]}</span>` : ''}
-              ${avatar(p, 'lg')}
-              <b>${esc(p.name)}</b>
-              <small class="char-user">@${esc(p.id)}</small>
-              <small>${esc(titleName(p))}</small>
-              <span class="meter thin"><span class="meter-fill" style="width:${Math.round(levelProgress(p.xp) * 100)}%"></span></span>
-              <small class="muted">Nível ${lv} · ${p.xp} XP</small>
-            </button>`; }).join('')}
+          ${(list.length >= 3 ? list.slice(3) : list).map((p) => card(p, list.indexOf(p), false)).join('')}
         </div>
       </section>` : `<section class="card"><p class="muted">Ainda não tem ninguém no ranking. Crie um personagem acima, ou comece uma partida: cada jogador ganha o seu @usuário na primeira vez que joga.</p></section>`}
       ${renderHistory()}
-      <section class="card">
-        <h2>Como ganhar XP</h2>
+      <details class="card xp-how">
+        <summary><h2>Como ganhar XP</h2></summary>
         <ul class="xp-list">
           <li>Tentar adivinhar <b>+${XP.play}</b>, acertar <b>+${XP.hit}</b>, e mais <b>+${XP.streak}</b> por acerto seguido (até +${XP.streakMax})</li>
           <li>Ser DJ <b>+${XP.dj}</b>, terminar a partida <b>+${XP.game}</b>, vencer <b>+${XP.win}</b></li>
@@ -2520,7 +2660,7 @@
         </ul>
         <p class="muted small">Para ser justo: só pular até o fim no infinito não dá XP, acertar uma música que já saiu nas últimas 24 horas não dá XP de acerto, e cada personagem ganha no máximo ${XP_DAY_CAP} XP por dia (fora os bônus do dia).</p>
         <p class="muted small">Ligas pelo nível: Bronze (10), Prata (25), Ouro (50), Diamante (75) e Lendário (100). Do nível 1 ao 100 são ${LEVELS[MAX_LEVEL - 1].toLocaleString('pt-BR')} XP.</p>
-      </section>`;
+      </details>`;
   }
 
   const AV_TABS = [
@@ -2529,7 +2669,8 @@
     ['barba', 'Barba', [['beard', 'Estilo'], ['beardColor', 'Cor da barba', 'color']]],
     ['roupa', 'Roupa', [['top', 'Peça'], ['topColor', 'Cor', 'color'], ['jewel', 'Joias']]],
     ['cabeca', 'Chapéu e óculos', [['hat', 'Chapéu'], ['hatColor', 'Cor do chapéu', 'color'], ['glasses', 'Óculos']]],
-    ['fundo', 'Fundo e efeitos', [['bg', 'Fundo'], ['bgColor', 'Cor do fundo', 'color'], ['aura', 'Efeito'], ['frame', 'Moldura']]],
+    ['fundo', 'Fundo', [['bg', 'Fundo'], ['bgPerso', 'Fundo personalizado', 'perso'], ['bgColor', 'Cor do fundo', 'color']]],
+    ['efeitos', 'Efeitos e moldura', [['aura', 'Efeito'], ['auraColor', 'Cor do efeito', 'color'], ['frame', 'Moldura']]],
   ];
 
   function renderAvatarEditor() {
@@ -2542,13 +2683,32 @@
     const tab = AV_TABS.find((t) => t[0] === ui.avTab) || AV_TABS[0];
     const s = p.stats;
     const acc = s.plays ? Math.round((s.hits / s.plays) * 100) : 0;
+    const freeOk = lv >= CH.FREE_COLOR_LEVEL;
+    // Cor livre: seletor com qualquer cor (libera no nível FREE_COLOR_LEVEL)
+    const freeSw = (part, fallback) => {
+      const cur = CH.HEX.test(c[part] || '') ? c[part] : fallback;
+      const custom = CH.HEX.test(c[part] || '') && !(CH.COLOR_PARTS[part] || []).includes(c[part]);
+      if (!freeOk) return `<button class="sw sw-free" data-action="av-locked" data-req="${esc(reqLabel(CH.FREE_COLOR_LEVEL))}" aria-disabled="true" title="Cor livre: ${esc(reqLabel(CH.FREE_COLOR_LEVEL))}">${icon('lock')}</button>`;
+      return `<label class="sw sw-free ${custom ? 'on' : ''}" style="${custom ? `--sw:${cur}` : ''}" title="Cor livre: escolha qualquer cor"><input type="color" data-field="av-color" data-part="${part}" value="${cur}" aria-label="Cor livre"></label>`;
+    };
     const partRow = ([part, label, type]) => {
+      if (type === 'perso') {
+        if (c.bg !== 'perso') return '';
+        const a = CH.HEX.test(c.bgA || '') ? c.bgA : CH.DEFAULT.bgA, b = CH.HEX.test(c.bgB || '') ? c.bgB : CH.DEFAULT.bgB;
+        return `<h2>${label}</h2><div class="av-perso">
+          <label class="av-pick"><input type="color" data-field="av-color" data-part="bgA" value="${a}"><span>Cor 1</span></label>
+          <label class="av-pick"><input type="color" data-field="av-color" data-part="bgB" value="${b}"><span>Cor 2</span></label>
+          <button class="btn ghost small" data-action="av-swap-bg" title="Trocar as cores">${icon('reroll')} Inverter</button>
+        </div>
+        <div class="chips av-styles">${CH.BG_STYLES.map(([sid, sname]) => `<button class="chip ${(c.bgStyle || CH.DEFAULT.bgStyle) === sid ? 'on' : ''}" data-action="av-set" data-part="bgStyle" data-value="${sid}">${esc(sname)}</button>`).join('')}</div>`;
+      }
+      if (part === 'bgColor' && c.bg === 'perso') return ''; // o personalizado usa as duas cores acima
       if (type === 'color') {
-        return `<h2>${label}</h2><div class="swatches">${part === 'beardColor' ? `<button class="sw sw-same ${!c.beardColor ? 'on' : ''}" style="--sw:${c.hairColor}" data-action="av-set" data-part="beardColor" data-value="" title="Igual ao cabelo">=</button>` : ''}${CH.COLOR_PARTS[part].map((col) => {
+        return `<h2>${label}</h2><div class="swatches">${part === 'beardColor' ? `<button class="sw sw-same ${!c.beardColor ? 'on' : ''}" style="--sw:${c.hairColor}" data-action="av-set" data-part="beardColor" data-value="" title="Igual ao cabelo">=</button>` : ''}${part === 'auraColor' ? `<button class="sw sw-same ${!c.auraColor ? 'on' : ''}" data-action="av-set" data-part="auraColor" data-value="" title="Cor original do efeito">✦</button>` : ''}${CH.COLOR_PARTS[part].map((col) => {
           const req = (CH.COLOR_REQ[part] || {})[col] || 1;
           const ok = CH.unlocked(req, ctx);
           return `<button class="sw ${c[part] === col ? 'on' : ''}" style="--sw:${col}" data-action="${ok ? 'av-set' : 'av-locked'}" data-part="${part}" data-value="${col}" ${ok ? '' : `aria-disabled="true" data-req="${esc(reqLabel(req))}"`} title="${ok ? '' : esc(reqLabel(req))}">${ok ? '' : icon('lock')}</button>`;
-        }).join('')}</div>`;
+        }).join('')}${freeSw(part, CH.COLOR_PARTS[part][0])}</div>`;
       }
       return `<h2>${label}</h2><div class="parts">${CH.PARTS[part].map(([id, name, req]) => {
         const ok = CH.unlocked(req, ctx);
@@ -2567,20 +2727,41 @@
     const nextLv = next.length ? next[0][0] : null;
     const nextTier = TIERS.slice().reverse().find((t) => t[0] > lv);
     return `
+      <div class="av-layout">
+      <aside class="av-side">
       <section class="card av-editor">
-        <div class="head-row"><button class="btn ghost small" data-action="close-avatar">${icon('back')} Voltar</button><button class="btn small" data-action="av-random">Aleatório</button></div>
+        <div class="head-row"><button class="btn ghost small" data-action="close-avatar">${icon('back')} Voltar</button><button class="btn small" data-action="av-random">${icon('reroll')} Aleatório</button></div>
         <div class="av-hero">
-          ${avatar(p, 'xl')}
+          <div class="ch-stage" aria-hidden="true"><span class="ch-spot"></span>${avatar(p, 'xl')}<span class="ch-floor"></span></div>
           <div>
             <input class="av-name" type="text" value="${esc(p.name)}" data-field="charname" maxlength="24" aria-label="Nome do personagem">
             <p class="char-user">@${esc(p.id)}${tier[1] ? ` · <span class="tier-chip" data-tier="${tier[1]}">Liga ${tier[2]}</span>` : ''}</p>
             <p class="av-title">${esc(titleName(p))}</p>
-            <div class="meter thin"><div class="meter-fill" style="width:${Math.round(levelProgress(p.xp) * 100)}%"></div></div>
+            ${xpBar(p)}
             <p class="muted small">Nível ${lv} de ${MAX_LEVEL} · ${p.xp} XP${lv < MAX_LEVEL ? ` · faltam ${LEVELS[lv] - p.xp} XP para o nível ${lv + 1}` : ' · nível máximo'}</p>
             ${nextLv ? `<p class="small">No nível ${nextLv} libera: <b>${esc(next.filter((x) => x[0] === nextLv).map((x) => x[1]).join(', '))}</b></p>` : ''}
             ${nextTier ? `<p class="muted small">Próxima liga: ${nextTier[2]} no nível ${nextTier[0]}</p>` : ''}
           </div>
         </div>
+      </section>
+      </aside>
+      <div class="av-main">
+      <section class="card av-custom">
+        <h2>Personalizar</h2>
+        <div class="av-tabs" role="tablist">${AV_TABS.map(([id, label]) => `<button class="${tab[0] === id && ui.avTab !== 'titulos' ? 'on' : ''}" data-action="av-tab" data-tab="${id}" role="tab">${label}</button>`).join('')}<button class="${ui.avTab === 'titulos' ? 'on' : ''}" data-action="av-tab" data-tab="titulos" role="tab">Títulos</button></div>
+        ${ui.avTab === 'titulos' ? `
+          <div class="titles">
+            ${TITLES.map((t) => {
+              const has = ctx.titles.includes(t[0]);
+              if (t[4] && !has) return ''; // título de modo que saiu do jogo: só aparece para quem já tinha
+              return `<button class="title-opt ${p.title === t[0] ? 'on' : ''}" data-action="${has ? 'av-title' : 'noop'}" data-value="${t[0]}" ${has ? '' : 'aria-disabled="true"'}><b>${has ? '' : icon('lock') + ' '}${esc(t[1])}</b><small>${esc(t[2])}</small></button>`;
+            }).join('')}
+          </div>
+          <p class="muted small">Alguns títulos também liberam itens: Fone (DJ da Galera), Coroa e fundo Ouro (Lenda da Festa), Grillz e Camisa 10 (Campeão da Noite) e outros.</p>` : tab[2].map(partRow).join('')}
+        ${ui.avNote ? `<p class="note">${esc(ui.avNote)}</p>` : ''}
+      </section>
+      <section class="card av-stats">
+        <h2>Estatísticas</h2>
         <div class="stats">
           <div><b>${s.hits}</b><small>acertos</small></div>
           <div><b>${acc}%</b><small>precisão</small></div>
@@ -2596,24 +2777,13 @@
       </section>
       ${genreCard(p)}
       ${h2hCard(p)}
-
-      <section class="card">
-        <div class="av-tabs" role="tablist">${AV_TABS.map(([id, label]) => `<button class="${tab[0] === id && ui.avTab !== 'titulos' ? 'on' : ''}" data-action="av-tab" data-tab="${id}" role="tab">${label}</button>`).join('')}<button class="${ui.avTab === 'titulos' ? 'on' : ''}" data-action="av-tab" data-tab="titulos" role="tab">Títulos</button></div>
-        ${ui.avTab === 'titulos' ? `
-          <div class="titles">
-            ${TITLES.map((t) => {
-              const has = ctx.titles.includes(t[0]);
-              if (t[4] && !has) return ''; // título de modo que saiu do jogo: só aparece para quem já tinha
-              return `<button class="title-opt ${p.title === t[0] ? 'on' : ''}" data-action="${has ? 'av-title' : 'noop'}" data-value="${t[0]}" ${has ? '' : 'aria-disabled="true"'}><b>${has ? '' : icon('lock') + ' '}${esc(t[1])}</b><small>${esc(t[2])}</small></button>`;
-            }).join('')}
-          </div>
-          <p class="muted small">Alguns títulos também liberam itens: Fone (DJ da Galera), Coroa e fundo Ouro (Lenda da Festa), Grillz e Camisa 10 (Campeão da Noite) e outros.</p>` : tab[2].map(partRow).join('')}
-        ${ui.avNote ? `<p class="note">${esc(ui.avNote)}</p>` : ''}
-      </section>
       <section class="card">
         <button class="btn ghost small danger-text" data-action="char-delete">${ui.confirmDel ? 'Toque de novo para apagar @' + esc(p.id) : 'Apagar personagem'}</button>
-      </section>`;
+      </section>
+      </div>
+      </div>`;
   }
+
 
   // ---------- Modo infinito: trechos de 1s, 2s, 3s, 4s e 5s (individual, só neste aparelho) ----------
   const STAGES = [1, 2, 3, 4, 5];
@@ -3889,7 +4059,20 @@
   }
 
   const actions = {
-    home() { if (ui.settingsOpen) return actions['close-settings'](); if (ui.avatarId) return actions['close-avatar'](); window.scrollTo(0, 0); },
+    home() {
+      ui.settingsOpen = false; ui.avatarId = null; ui.error = '';
+      if (ui.page === 'inf') infStop();
+      ui.page = 'home'; render(); window.scrollTo(0, 0);
+    },
+    // Menu lateral e barra de baixo: Início, Adivinhar, Batalha, Infinito, Personagens (e "voltar para a partida")
+    nav(el) {
+      const to = el.dataset.to;
+      if (to === 'home') return actions.home();
+      ui.settingsOpen = false; ui.avatarId = null;
+      if (to === 'game') { if (ui.page === 'inf') infStop(); ui.page = null; render(); return window.scrollTo(0, 0); }
+      actions.kind({ dataset: { kind: to } });
+      window.scrollTo(0, 0);
+    },
     settings() { ui.settingsOpen = true; render(); window.scrollTo(0, 0); },
     theme() { Theme.toggle(); },
     'close-settings'() { ui.settingsOpen = false; render(); },
@@ -4060,7 +4243,15 @@
     'av-random'() {
       if (!canEditChar(ui.avatarId)) { ui.avNote = 'Só o dono da conta muda o personagem.'; return render(); }
       const p = getProfile(ui.avatarId);
-      p.char = CH.random(null, ctxOf(p));
+      const old = p.char || {};
+      // Mantém as cores do fundo personalizado de quem já montou um
+      p.char = Object.assign({ bgA: old.bgA, bgB: old.bgB, bgStyle: old.bgStyle }, CH.random(null, ctxOf(p)));
+      saveProfiles(); saveGame(); render();
+    },
+    'av-swap-bg'() {
+      if (!canEditChar(ui.avatarId)) { ui.avNote = 'Só o dono da conta muda o personagem.'; return render(); }
+      const p = getProfile(ui.avatarId);
+      p.char = Object.assign({}, p.char, { bgA: p.char.bgB || CH.DEFAULT.bgB, bgB: p.char.bgA || CH.DEFAULT.bgA });
       saveProfiles(); saveGame(); render();
     },
     'av-title'(el) { if (!canEditChar(ui.avatarId)) return; getProfile(ui.avatarId).title = el.dataset.value; saveProfiles(); saveGame(); render(); },
@@ -4077,6 +4268,11 @@
         ui.page = null; return render();
       }
       if (el.dataset.kind === 'chars' || el.dataset.kind === 'inf') { ui.page = el.dataset.kind; if (el.dataset.kind === 'chars') Accounts.load(); return render(); }
+      // Com uma partida (ou batalha) em andamento, o menu leva de volta para ela em vez de trocar o modo no meio
+      if (game.screen !== 'setup' && el.dataset.kind !== game.kind) {
+        toast(game.kind === 'battle' ? 'Tem uma batalha em andamento. Termine ou saia dela para começar outro modo.' : 'Tem uma partida em andamento. Termine ou saia dela para começar outro modo.');
+        ui.page = null; return render();
+      }
       ui.page = null; game.kind = el.dataset.kind; saveGame(); render();
     },
     'battle-start'() { buildBattle(); },
@@ -4209,6 +4405,16 @@
 
   document.addEventListener('change', (e) => {
     const el = e.target;
+    if (el.dataset && el.dataset.field === 'av-color') {
+      // Cor livre e fundo personalizado: aceita só #rrggbb
+      const part = el.dataset.part, val = String(el.value || '').toLowerCase();
+      const p = getProfile(ui.avatarId);
+      if (!p || !canEditChar(ui.avatarId)) { ui.avNote = 'Só o dono da conta muda o personagem.'; return render(); }
+      const allowed = ['bgA', 'bgB'].includes(part) || (CH.COLOR_PARTS[part] && ctxOf(p).level >= CH.FREE_COLOR_LEVEL);
+      if (!allowed || !CH.HEX.test(val)) return render();
+      p.char = Object.assign({}, p.char, { [part]: val });
+      ui.avNote = ''; saveProfiles(); saveGame(); render(); return;
+    }
     if (el.name === 'mode') { game.mode = el.value; saveGame(); render(); return; }
     if (el.name === 'inf-level') { infCfg.level = el.value; saveInfCfg(); render(); return; }
     if (el.name === 'room') {
@@ -4302,7 +4508,7 @@
       file.text().then((txt) => {
         let d = null;
         try { d = JSON.parse(txt); } catch (e) { /* inválido */ }
-        if (!d || d.app !== 'adivinha-o-som' || !d.profiles) { ui.backupNote = 'Esse arquivo não é um backup do Adivinha o Som.'; return render(); }
+        if (!d || d.app !== 'adivinha-o-som' || !d.profiles) { ui.backupNote = 'Esse arquivo não é um backup do NA MOSCA (Adivinha o Som).'; return render(); }
         const n = Backup.merge(d.profiles);
         ui.backupNote = n ? `${n} personagem(ns) restaurado(s). Quem já tinha mais XP aqui ficou como estava.` : 'Nada novo nesse backup: aqui já está tudo igual ou com mais XP.';
         Backup.soon(); render();
