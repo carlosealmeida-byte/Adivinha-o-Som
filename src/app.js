@@ -1162,7 +1162,11 @@
     const c = game.current;
     if (!c || game.screen !== 'play' || !c.title) return;
     c.guesses = c.guesses || [];
-    if (checkGuess(text)) { c.verdict = { ok: true, text, tries: c.guesses.length + 1 }; return finishGuess(); }
+    if (checkGuess(text)) {
+      c.verdict = { ok: true, text, tries: c.guesses.length + 1 };
+      if (isImageMode()) { c.verdict.level = c.level || 0; c.verdict.pts = imagePoints(c.level); } // capa/foto: quanto menos nítida, mais pontos
+      return finishGuess();
+    }
     c.guesses.push(text);
     if (c.guesses.length >= MAX_TRIES) { c.verdict = { ok: false, text }; return finishGuess(); }
     saveGame(); render();
@@ -1204,7 +1208,7 @@
           const v = c.verdict || { ok: false, text: '' };
           const who = isSolo() ? 'Você' : esc(g.name);
           return `<div class="verdict ${v.ok ? 'ok' : 'no'}">${v.ok
-            ? `<b>${who} acertou! +1</b><small>Chutou "${esc(v.text)}"${v.tries > 1 ? ` na ${v.tries}ª tentativa` : ' de primeira'}</small>`
+            ? `<b>${who} acertou! +${v.pts || 1}</b><small>Chutou "${esc(v.text)}"${v.tries > 1 ? ` na ${v.tries}ª tentativa` : ' de primeira'}${v.level != null ? ` com a nitidez ${v.level + 1} de ${PIX.length}` : ''}</small>`
             : `<b>${v.text ? `${who} errou` : `${who} desistiu`}</b>${(c.guesses || []).length ? `<small>Chutes: ${(c.guesses || []).map(esc).join(', ')}</small>` : ''}`}</div>`;
         })()}
         ${isDriver() || canGuess() ? `<button class="btn primary big" data-action="answer" data-ok="${c.verdict && c.verdict.ok ? 1 : 0}">${game.goal !== 'points' && game.turn + 1 >= totalTurns() ? 'Ver o resultado' : 'Próxima vez'}</button>` : `<p class="muted">Aguardando a próxima vez…</p>`}
@@ -3390,7 +3394,7 @@
         <div class="pix-wrap"><canvas id="pix" width="480" height="480" aria-label="Imagem pixelada"></canvas></div>
         <p id="pix-err" class="error" hidden>Não consegui carregar a imagem.</p>
         <div class="meter"><div class="meter-fill" style="width:${Math.round((lv / (PIX.length - 1)) * 100)}%"></div></div>
-        <p class="clock"><span>Nitidez ${lv + 1} de ${PIX.length}</span><span class="muted">${c.auto && lv < PIX.length - 1 ? 'clareando sozinho' : ''}</span></p>
+        <p class="clock"><span>Nitidez ${lv + 1} de ${PIX.length} · vale ${imagePoints(lv)} ${imagePoints(lv) === 1 ? 'ponto' : 'pontos'}</span><span class="muted">${c.auto && lv < PIX.length - 1 ? (pixHeld(c) ? 'pausado com a música' : 'clareando sozinho') : ''}</span></p>
         ${driver && coverAudio(c) && playState ? `
           <div class="cover-audio">
             <button class="btn small" data-action="toggle-play">${playState.playing ? 'Pausar a música' : (playState.started ? 'Continuar a música' : 'Tocar a música')}</button>
@@ -3409,11 +3413,22 @@
       </section>`;
   }
 
+  // Pontos na capa/foto: quanto menos nítida no acerto, mais pontos (5 bem pixelada, 1 já nítida)
+  function imagePoints(level) { return Math.max(1, 5 - Math.floor(((level || 0) * 5) / PIX.length)); }
+  // Com a música da capa, a nitidez anda junto: pausou a música (ou ela ainda não começou), a nitidez espera
+  function pixHeld(c) {
+    return !!(coverAudio(c) && playState && playState.key === c.key && !playState.playing && !playState.ended && !playState.error);
+  }
   function imageLoop() {
     const c = game.current;
     if (!c || !c.auto || (c.level || 0) >= PIX.length - 1) return;
     const now = Date.now();
     if (!c.stepAt) c.stepAt = now;
+    if (pixHeld(c)) {
+      if (!c.heldAt) { c.heldAt = now; render(); }
+      return;
+    }
+    if (c.heldAt) { c.stepAt += now - c.heldAt; c.heldAt = null; render(); }
     if (now - c.stepAt >= 4000) {
       c.level = (c.level || 0) + 1;
       c.stepAt = now;
@@ -3634,6 +3649,7 @@
       await player.play();
       s.playing = true;
       s.started = true;
+      s.ended = false;
       s.label = 'Tocando';
     } catch (e) {
       s.error = 'O navegador bloqueou o som. Toque em Tocar de novo.';
@@ -3655,6 +3671,7 @@
     player.pause();
     playState.playing = false;
     playState.holding = false;
+    playState.ended = true;
     playState.label = label;
     publish('paused');
     if (game.screen === 'play') render();
@@ -3933,10 +3950,10 @@
         if (ok && game.current.verdict.tries === 1) award(linkPlayer(g), (s) => { s.firstTry += 1; });
         recordAnswer(g, dj(), ok);
       });
-      if (ok) g.score += 1;
-      if (!game.played.includes(game.current.key)) game.played.push(game.current.key);
       const cv = game.current.verdict || {};
-      game.history.push({ turn: game.turn, dj: dj().name, guesser: g.name, title: game.current.title, artist: game.current.artist || g.artist, cover: game.current.cover || '', ok, tries: ok ? cv.tries || 1 : 0, how: ok ? `${cv.tries || 1}º chute` : 'não acertou' });
+      if (ok) g.score += cv.pts || 1;
+      if (!game.played.includes(game.current.key)) game.played.push(game.current.key);
+      game.history.push({ turn: game.turn, dj: dj().name, guesser: g.name, title: game.current.title, artist: game.current.artist || g.artist, cover: game.current.cover || '', ok, tries: ok ? cv.tries || 1 : 0, how: ok ? `${cv.tries || 1}º chute${cv.pts ? ` · +${cv.pts}` : ''}` : 'não acertou' });
       if (game.goal === 'points' && g.score >= game.target) { stopAudio(); game.current = null; return go('end'); }
       nextTurn();
     },
@@ -4002,8 +4019,8 @@
     },
     'av-title'(el) { if (!canEditChar(ui.avatarId)) return; getProfile(ui.avatarId).title = el.dataset.value; saveProfiles(); saveGame(); render(); },
     noop() {},
-    'pix-more'() { const c = game.current; c.level = Math.min(PIX.length - 1, (c.level || 0) + 1); c.stepAt = Date.now(); saveGame(); render(); },
-    'pix-auto'() { const c = game.current; c.auto = !c.auto; c.stepAt = Date.now(); saveGame(); render(); },
+    'pix-more'() { const c = game.current; c.level = Math.min(PIX.length - 1, (c.level || 0) + 1); c.stepAt = Date.now(); if (c.heldAt) c.heldAt = c.stepAt; saveGame(); render(); },
+    'pix-auto'() { const c = game.current; c.auto = !c.auto; c.stepAt = Date.now(); if (c.heldAt) c.heldAt = c.stepAt; saveGame(); render(); },
     'sp-login'() { Sources.spotify.login().catch((e) => { ui.error = e.message; render(); }); },
     'sp-logout'() { Sources.spotify.logout(); render(); },
     kind(el) {

@@ -1,5 +1,10 @@
 # Versões
 
+## v1.28.0
+
+- **Capa do álbum: pausou a música, pausa a nitidez**: a capa só vai clareando enquanto a música toca. Pausou, ela para e aparece "pausado com a música". Continuou, ela volta de onde parou.
+- **Pontos pela nitidez**: quanto mais pixelada a capa no acerto, mais pontos. Vale de 5 pontos (bem pixelada) até 1 ponto (já nítida). A tela mostra quanto vale agora, e o resultado mostra com qual nitidez você acertou. O mesmo vale para a foto do artista.
+
 ## v1.27.2
 
 - **Entrar fica igual ao Draft 100**: a janela dos amigos fica procurando a sala sozinha, sem apertar Enter, e o navegador abre assim que o anfitrião abrir o jogo. Ela lembra de conferir o Radmin VPN.
