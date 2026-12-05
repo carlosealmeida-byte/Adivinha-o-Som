@@ -1,5 +1,13 @@
 # Versões
 
+## v1.29.0
+
+- **Agora é NA MOSCA**: nome, logo e ícone novos. O símbolo junta disco de vinil, alvo e uma onda sonora que acerta o centro. Os arquivos e a atualização automática continuam com o nome antigo, então nada muda para quem já instalou e ninguém perde o progresso.
+- **Cores novas**: grafite esverdeado com o verde-limão só no que importa (botão principal, seleção, progresso e pontos). O tema claro também foi refeito.
+- **Menu lateral no PC e barra de baixo no celular**: Início, Adivinhar, Batalha de capas, Modo infinito e Personagens sempre à mão, com o seu personagem, nível e XP no canto.
+- **Tela Início**: modos em cards grandes, botão para repetir a última configuração, sua progressão, atividades recentes e o estado da sala. Quando a partida começa, quem está no Início vai direto para ela.
+- **Menu durante a partida**: tocar em outro modo no meio de uma partida volta para ela em vez de trocar o modo pela metade.
+
 ## v1.28.3
 
 - **Entrar na conta não apaga mais o que você digitou**: a tela de entrada se atualizava sozinha a cada poucos segundos, apagava o @usuário e a senha e tirava o cursor do campo no meio da digitação. Por isso o navegador achava que o login tinha sido enviado e oferecia "Salvar senha?" do nada. Agora os campos ficam como estão, com o cursor no lugar, até você apertar Entrar ou Criar conta. Vale também para a senha pedida na lista de jogadores.

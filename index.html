@@ -2,27 +2,58 @@
 <html lang="pt-BR">
 <head>
   <meta charset="utf-8">
+  <meta name="description" content="NA MOSCA: acertou a música. Na Mosca.">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#0b0b0c" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#0b0b0c" media="(prefers-color-scheme: dark)">
-  <title>Adivinha o Som</title>
+  <meta name="theme-color" content="#F4F6F0" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0B0D0B" media="(prefers-color-scheme: dark)">
+  <title>NA MOSCA</title>
   <link rel="icon" href="assets/icone.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap">
   <link rel="stylesheet" href="src/styles.css">
+  <!-- NA MOSCA (v1.29): marca, cores, menu e tela Início. Vêm depois do styles.css e vão substituindo ele aos poucos. -->
+  <link rel="stylesheet" href="src/styles/theme.css">
+  <link rel="stylesheet" href="src/styles/shell.css">
+  <link rel="stylesheet" href="src/styles/home.css">
   <script>try { var t = JSON.parse(localStorage.getItem('ados.theme')); if (t === 'light' || t === 'dark' || t === 'auto') document.documentElement.dataset.theme = t; } catch (e) {}</script>
 </head>
 <body>
+  <div class="shell">
+  <aside class="sidebar" aria-label="Menu principal">
+    <button class="brand" data-action="home" aria-label="NA MOSCA, ir para o início"><svg class="brand-sym" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30" fill="#C6F16D"/><circle cx="32" cy="32" r="24" fill="none" stroke="#0B0D0B" stroke-opacity=".22" stroke-width="1.5"/><circle cx="32" cy="32" r="18.5" fill="none" stroke="#0B0D0B" stroke-opacity=".22" stroke-width="1.5"/><path d="M44 13.5a24 24 0 0 1 8.5 10" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="2" stroke-linecap="round"/><circle cx="32" cy="32" r="11" fill="#0B0D0B"/><path d="M5 32h5l3-7 4 14 4-11 3 6 3-2h5" fill="none" stroke="#0B0D0B" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><circle cx="32" cy="32" r="4" fill="#C6F16D"/></svg><span class="brand-word"><b>NA MOSCA</b><small id="version" class="ver"></small></span></button>
+    <nav class="side-nav">
+      <button class="nav-item" data-action="nav" data-to="home" data-nav="home"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11.5 12 5l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5h-5v5H5a1 1 0 0 1-1-1z"/></svg><span>Início</span></button>
+      <button class="nav-item" data-action="nav" data-to="guess" data-nav="guess"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/></svg><span>Adivinhar</span></button>
+      <button class="nav-item" data-action="nav" data-to="battle" data-nav="battle"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="8" height="12" rx="1.5"/><rect x="13" y="6" width="8" height="12" rx="1.5"/></svg><span>Batalha de capas</span></button>
+      <button class="nav-item" data-action="nav" data-to="inf" data-nav="inf"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 9C4.6 9 3 10.3 3 12s1.6 3 3.5 3c3.5 0 7.5-6 11-6 1.9 0 3.5 1.3 3.5 3s-1.6 3-3.5 3c-3.5 0-7.5-6-11-6z"/></svg><span>Modo infinito</span></button>
+      <button class="nav-item" data-action="nav" data-to="chars" data-nav="chars"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8.5" r="3.5"/><path d="M5 20c1-4 3.8-6 7-6s6 2 7 6"/></svg><span>Personagens</span></button>
+    </nav>
+    <div class="side-foot">
+      <button class="side-me" id="side-me" data-action="nav" data-to="chars" hidden></button>
+      <button class="nav-item" data-action="settings" data-nav="settings"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M5.6 18.4l1.8-1.8M16.6 7.4l1.8-1.8"/></svg><span>Ajustes</span></button>
+    </div>
+  </aside>
+  <div class="main-col">
   <header class="topbar">
-    <button class="logo" data-action="home" aria-label="Início"><svg class="logo-svg" width="28" height="28" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256"><defs><linearGradient id="logo-bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1c1c20"/><stop offset="1" stop-color="#0b0b0c"/></linearGradient></defs><rect width="256" height="256" rx="60" fill="url(#logo-bg)"/><rect x="2" y="2" width="252" height="252" rx="58" fill="none" stroke="#2c2c32" stroke-width="4"/><circle cx="104" cy="128" r="82" fill="#c6f16d"/><circle cx="104" cy="128" r="64" fill="none" stroke="#0b0b0c" stroke-opacity=".18" stroke-width="4"/><circle cx="104" cy="128" r="49" fill="none" stroke="#0b0b0c" stroke-opacity=".18" stroke-width="4"/><circle cx="104" cy="128" r="35" fill="#0b0b0c"/><path d="M92 118c0-8 6-14 13-14s13 5 13 12c0 9-12 10-12 20" fill="none" stroke="#c6f16d" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="106" cy="149" r="5" fill="#c6f16d"/><path d="M198 96a48 48 0 0 1 0 64" fill="none" stroke="#c6f16d" stroke-width="12" stroke-linecap="round"/><path d="M218 76a76 76 0 0 1 0 104" fill="none" stroke="#c6f16d" stroke-opacity=".55" stroke-width="12" stroke-linecap="round"/></svg>Adivinha o Som <small id="version" class="ver"></small></button>
+    <button class="logo" data-action="home" aria-label="NA MOSCA, ir para o início"><svg class="brand-sym" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30" fill="#C6F16D"/><circle cx="32" cy="32" r="24" fill="none" stroke="#0B0D0B" stroke-opacity=".22" stroke-width="1.5"/><circle cx="32" cy="32" r="18.5" fill="none" stroke="#0B0D0B" stroke-opacity=".22" stroke-width="1.5"/><path d="M44 13.5a24 24 0 0 1 8.5 10" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="2" stroke-linecap="round"/><circle cx="32" cy="32" r="11" fill="#0B0D0B"/><path d="M5 32h5l3-7 4 14 4-11 3 6 3-2h5" fill="none" stroke="#0B0D0B" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><circle cx="32" cy="32" r="4" fill="#C6F16D"/></svg><b>NA MOSCA</b></button>
     <span id="net-badge" class="net-badge"></span>
+    <button class="me-chip" id="me-chip" data-action="nav" data-to="chars" hidden></button>
     <button class="icon-btn round" id="vol-btn" data-action="volume" aria-label="Volume" aria-expanded="false"></button>
     <div id="vol-pop" class="vol-pop" hidden><input type="range" min="0" max="100" step="1" data-field="volume" aria-label="Volume do som"><span id="vol-val"></span></div>
     <button class="icon-btn round" id="theme-btn" data-action="theme" aria-label="Trocar tema claro ou escuro"></button>
-    <button class="icon-btn" data-action="settings" aria-label="Ajustes">Ajustes</button>
+    <button class="icon-btn round top-settings" data-action="settings" aria-label="Ajustes"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M5.6 18.4l1.8-1.8M16.6 7.4l1.8-1.8"/></svg></button>
   </header>
   <main id="app" aria-live="polite"></main>
+  </div>
+  </div>
+  <nav class="tabbar" aria-label="Menu">
+    <button class="tab-item" data-action="nav" data-to="home" data-nav="home"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11.5 12 5l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5h-5v5H5a1 1 0 0 1-1-1z"/></svg><span>Início</span></button>
+    <button class="tab-item" data-action="nav" data-to="guess" data-nav="guess"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/></svg><span>Adivinhar</span></button>
+    <button class="tab-item" data-action="nav" data-to="battle" data-nav="battle"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="8" height="12" rx="1.5"/><rect x="13" y="6" width="8" height="12" rx="1.5"/></svg><span>Batalha</span></button>
+    <button class="tab-item" data-action="nav" data-to="inf" data-nav="inf"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 9C4.6 9 3 10.3 3 12s1.6 3 3.5 3c3.5 0 7.5-6 11-6 1.9 0 3.5 1.3 3.5 3s-1.6 3-3.5 3c-3.5 0-7.5-6-11-6z"/></svg><span>Infinito</span></button>
+    <button class="tab-item" data-action="nav" data-to="chars" data-nav="chars"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8.5" r="3.5"/><path d="M5 20c1-4 3.8-6 7-6s6 2 7 6"/></svg><span>Perfil</span></button>
+  </nav>
   <!-- Player do YouTube: fica fixo no canto durante a música (escondido nas outras telas) -->
   <div id="yt-holder" class="yt-holder"><div id="yt-player"></div></div>
   <script src="src/version.js"></script>

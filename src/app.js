@@ -1,4 +1,4 @@
-/* Adivinha o Som: jogo de festa para adivinhar músicas, num celular só ou em vários aparelhos na mesma rede. */
+/* NA MOSCA (antigo Adivinha o Som): jogo de festa para adivinhar músicas, num celular só ou em vários aparelhos na mesma rede. */
 (function () {
   'use strict';
 
@@ -167,6 +167,7 @@
   const DEVICE_ID = store.get('ados.device', null) || (() => { const id = Math.random().toString(36).slice(2, 10); store.set('ados.device', id); return id; })();
   const albumTracks = {}; // capa -> música mais famosa (cache local)
   let ui = { loading: false, error: '', tracks: null, filter: '', settingsOpen: false, needUnlock: false };
+  if (game.screen === 'setup') ui.page = 'home'; // NA MOSCA: abre no Início (partida em andamento continua abrindo na partida)
   const trackCache = {};
 
   function saveSettings() { store.set('ados.settings', settings); }
@@ -274,6 +275,7 @@
     game = Object.assign(newGame(), data);
     mergeSecret();
     if (before === 'battle' && game.screen === 'battle-end') recordBattleEnd();
+    if (ui.page === 'home' && before === 'setup' && game.screen !== 'setup') ui.page = null; // a partida começou: sai do Início e vai para ela
     if (ui.sentGuess && (!game.current || game.screen !== 'play')) ui.sentGuess = '';
     if (Net.online && (game.devices || {})[DEVICE_ID] !== (settings.me || undefined)) setTimeout(claimDevice, 0);
     if (autoLobby()) setTimeout(ensureJoined, 0);
@@ -591,6 +593,126 @@
     $app.querySelectorAll('[data-keep]').forEach((n) => { const o = live.get(n.dataset.keep); if (o && o !== n) n.replaceWith(o); });
   }
 
+  // ---------- NA MOSCA: menu lateral, barra de baixo, topo e tela Início ----------
+  let lastView = '';
+  function navKey() {
+    if (ui.settingsOpen) return 'settings';
+    if (ui.avatarId) return 'chars';
+    if (ui.page) return ui.page;
+    return game.kind === 'battle' ? 'battle' : 'guess';
+  }
+  function xpInfo(p) {
+    const lv = levelOf(p.xp);
+    const top = lv >= MAX_LEVEL;
+    return { lv, tier: tierOf(lv), pct: Math.round(levelProgress(p.xp) * 100), have: top ? 0 : p.xp - LEVELS[lv - 1], need: top ? 0 : LEVELS[lv] - LEVELS[lv - 1], top };
+  }
+  function xpBar(p) { const x = xpInfo(p); return `<span class="xp-bar" role="progressbar" aria-label="XP do nível" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${x.pct}"><i style="width:${x.pct}%"></i></span>`; }
+  function paintShell() {
+    const key = navKey();
+    document.querySelectorAll('[data-nav]').forEach((b) => { const on = b.dataset.nav === key; b.classList.toggle('on', on); if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
+    const view = $app.dataset.view || '';
+    if (view !== lastView) {
+      if (lastView) { $app.classList.add('view-enter'); clearTimeout(paintShell.t); paintShell.t = setTimeout(() => $app.classList.remove('view-enter'), 320); }
+      lastView = view;
+    }
+    const badge = document.getElementById('net-badge');
+    if (badge) badge.innerHTML = Net.online ? `<b>${isHost() ? 'Sua sala' : 'Na sala'}</b><span class="nb-more">${(game.online || []).length > 1 ? ` · ${(game.online || []).length} conectados` : ''}${settings.me ? ' · ' + esc(settings.me) : ''}</span>` : '';
+    const ver = document.getElementById('version');
+    if (ver) ver.textContent = VERSION ? 'v' + VERSION : '';
+    const p = myProfile();
+    const side = document.getElementById('side-me');
+    const chip = document.getElementById('me-chip');
+    const sig = p ? [p.id, p.name, p.xp, JSON.stringify(p.char), p.title].join('|') : '';
+    if (side && side.dataset.sig !== sig) {
+      side.dataset.sig = sig; side.hidden = !p;
+      if (p) {
+        const x = xpInfo(p);
+        side.innerHTML = `<span class="me-row">${avatar(p, 'md')}<span class="me-txt"><b>${esc(p.name)}</b><small>Nível ${x.lv} · ${x.tier[2]}</small></span></span>${xpBar(p)}<span class="xp-line"><span>${x.top ? 'Nível máximo' : 'XP do nível'}</span><b>${x.top ? p.xp : `${x.have} / ${x.need}`}</b></span>`;
+        side.setAttribute('aria-label', `Seu perfil: ${p.name}, nível ${x.lv}`);
+      }
+    }
+    if (chip && chip.dataset.sig !== sig) {
+      chip.dataset.sig = sig; chip.hidden = !p;
+      if (p) { const x = xpInfo(p); chip.innerHTML = `${avatar(p, 'sm')}<span>Nv <em>${x.lv}</em></span>`; chip.setAttribute('aria-label', `Seu perfil: nível ${x.lv}`); }
+    }
+  }
+
+  const HOME_ICONS = {
+    guess: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/>',
+    battle: '<rect x="3" y="6" width="8" height="12" rx="1.5"/><rect x="13" y="6" width="8" height="12" rx="1.5"/>',
+    inf: '<path d="M6.5 9C4.6 9 3 10.3 3 12s1.6 3 3.5 3c3.5 0 7.5-6 11-6 1.9 0 3.5 1.3 3.5 3s-1.6 3-3.5 3c-3.5 0-7.5-6-11-6z"/>',
+    chars: '<circle cx="12" cy="8.5" r="3.5"/><path d="M5 20c1-4 3.8-6 7-6s6 2 7 6"/>',
+    play: '<path d="M8 5.5v13l10.5-6.5z" fill="currentColor" stroke="none"/>',
+    room: '<path d="M5 12.5a10 10 0 0 1 14 0M8 15.5a6 6 0 0 1 8 0"/><circle cx="12" cy="18.5" r="1" fill="currentColor"/>',
+    crown: '<path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5z"/>',
+    arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>',
+  };
+  function hIco(n) { return `<svg class="h-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${HOME_ICONS[n] || ''}</svg>`; }
+  const BRAND_SYM = '<svg class="brand-sym" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30" fill="#C6F16D"/><circle cx="32" cy="32" r="24" fill="none" stroke="#0B0D0B" stroke-opacity=".22" stroke-width="1.5"/><circle cx="32" cy="32" r="18.5" fill="none" stroke="#0B0D0B" stroke-opacity=".22" stroke-width="1.5"/><path d="M44 13.5a24 24 0 0 1 8.5 10" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="2" stroke-linecap="round"/><circle cx="32" cy="32" r="11" fill="#0B0D0B"/><path d="M5 32h5l3-7 4 14 4-11 3 6 3-2h5" fill="none" stroke="#0B0D0B" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><circle cx="32" cy="32" r="4" fill="#C6F16D"/></svg>';
+  function eqBars(n) { return `<span class="eq" aria-hidden="true">${Array.from({ length: n }, (_, i) => `<i style="--i:${i}"></i>`).join('')}</span>`; }
+  function lastSetupLabel() {
+    const n = game.players.filter((pl) => pl.name || pl.user || pl.owner).length || game.players.length;
+    if (game.kind === 'battle') return `Batalha de capas · ${game.bcfg.size} ${kindWord(game.bcfg.kinds || 'album')} · ${game.bcfg.by === 'artist' ? 'por artista' : esc(game.bcfg.genre || '')}`;
+    return `${(ROOMS[room()] || {}).name || ''} · ${(MODES[game.mode] || {}).name || ''} · ${n} ${n === 1 ? 'jogador' : 'jogadores'}`;
+  }
+  function renderHome() {
+    const p = myProfile();
+    const playing = game.screen !== 'setup';
+    const h = history();
+    const recent = h.slice(0, 5);
+    const x = p ? xpInfo(p) : null;
+    const st = p ? p.stats : {};
+    const roomCard = Net.online ? (() => {
+      const on = game.online || [];
+      const names = game.players.filter((pl) => !vacant(pl)).slice(0, 8);
+      return `<section class="home-room" aria-label="Sala">
+        <div class="hr-head"><span class="live-dot" aria-hidden="true"></span><div><p class="eyebrow">${isHost() ? 'Você é o anfitrião' : 'Você está na sala'}</p><h3>${playing ? 'Partida em andamento' : 'Sala aberta, esperando a partida'}</h3></div></div>
+        <div class="hr-people">${names.map((pl) => `<span class="hr-person${isOnline(pl) ? '' : ' off'}" title="${esc(pl.name || '')}">${avatar(pl, 'sm')}</span>`).join('')}<span class="muted small">${on.length || 1} conectado${(on.length || 1) === 1 ? '' : 's'}</span></div>
+        <button class="btn primary small" data-action="nav" data-to="${playing ? 'game' : (game.kind === 'battle' ? 'battle' : 'guess')}">${playing ? 'Voltar para a partida' : 'Ir para a sala'}</button>
+      </section>`;
+    })() : '';
+    const tiles = [
+      ['guess', 'Adivinhar', 'O DJ da vez toca, você descobre a música. Sozinho, juntos ou online.', ['5 modos', 'Deezer, YouTube ou pasta'], `<span class="art-rings" aria-hidden="true"><i></i><i></i><i></i></span>${eqBars(18)}`],
+      ['battle', 'Batalha de capas', 'Duas capas por vez, vocês votam em qual segue até sobrar o campeão.', ['4 a 256 álbuns', 'Repescagem'], '<span class="art-covers" aria-hidden="true"><i></i><b>VS</b><i></i></span>'],
+      ['inf', 'Modo infinito', 'Um segundo de música. Errou? Ganha mais um. Não acaba nunca.', ['Trechos de 1 a 5s', 'Desafio do dia'], `<span class="art-steps" aria-hidden="true">${[1, 2, 3, 4, 5].map((n) => `<i style="--h:${n * 18}%"><small>${n}s</small></i>`).join('')}</span>`],
+      ['chars', 'Personagens', 'Monte o seu boneco, suba de nível e libere roupas, molduras e títulos.', ['Até o nível 100', 'Ligas e títulos'], `<span class="art-char" aria-hidden="true">${avatar(p || { name: 'NA' }, 'lg')}</span>`],
+    ];
+    return `
+      <section class="home-hero">
+        <div class="hh-copy">
+          <p class="eyebrow">NA MOSCA</p>
+          <h1>Acertou a música. <em>Na Mosca.</em></h1>
+          <p class="hh-sub">Adivinhe com os amigos, vote nas capas, encare o modo infinito e suba de nível.</p>
+          <div class="hh-btns">
+            <button class="btn primary big" data-action="nav" data-to="${playing ? 'game' : 'guess'}">${hIco('play')}${playing ? 'Voltar para a partida' : 'Jogar agora'}</button>
+            ${playing ? '' : `<button class="btn ghost big hh-last" data-action="nav" data-to="${game.kind === 'battle' ? 'battle' : 'guess'}"><span><small>Última configuração</small>${lastSetupLabel()}</span>${hIco('arrow')}</button>`}
+          </div>
+        </div>
+        <div class="hh-art" aria-hidden="true"><span class="hh-ring r1"></span><span class="hh-ring r2"></span><span class="hh-ring r3"></span>${BRAND_SYM}</div>
+      </section>
+      ${roomCard}
+      <section class="home-modes" aria-label="Modos de jogo">
+        ${tiles.map(([k, t, d, chips, art]) => `<button class="mode-tile t-${k}" data-action="nav" data-to="${k}">
+          <span class="mt-art">${art}</span>
+          <span class="mt-body"><span class="mt-title">${hIco(k)}<b>${t}</b></span><span class="mt-desc">${d}</span><span class="mt-chips">${chips.map((c) => `<span>${c}</span>`).join('')}</span></span>
+        </button>`).join('')}
+      </section>
+      <div class="home-cols">
+        <section class="home-panel home-prog" aria-label="Sua progressão">
+          <h2>Sua progressão</h2>
+          ${p ? `<div class="hp-me">${avatar(p, 'lg')}<div class="me-txt"><b>${esc(p.name)}</b><small>@${esc(p.id)} · ${esc(titleName(p))}</small><span class="tier" data-tier="${x.tier[1]}">Liga ${x.tier[2]} · Nível ${x.lv}</span></div></div>
+            ${xpBar(p)}<span class="xp-line"><span>${x.top ? 'Nível máximo alcançado' : `Faltam ${x.need - x.have} XP para o nível ${x.lv + 1}`}</span><b>${x.top ? p.xp : `${x.have} / ${x.need}`}</b></span>
+            <div class="hp-stats">${[['Partidas', st.games], ['Vitórias', st.wins], ['Acertos', st.hits], ['Melhor sequência', st.bestStreak]].map(([l, v]) => `<span><b>${v || 0}</b><small>${l}</small></span>`).join('')}</div>`
+          : `<p class="muted">Crie o seu personagem para ganhar XP, subir de liga e liberar itens.</p><button class="btn small" data-action="nav" data-to="chars">${hIco('chars')}Criar personagem</button>`}
+        </section>
+        <section class="home-panel home-recent" aria-label="Atividades recentes">
+          <h2>Atividades recentes</h2>
+          ${recent.length ? `<ul class="hr-list">${recent.map((it) => { const [d, k, a, b] = historyLine(it); return `<li><span class="hr-ico">${hIco(it.kind === 'battle' ? 'battle' : it.kind === 'game' ? 'guess' : 'inf')}</span><span class="hr-txt"><b>${k}</b><small>${a}${b ? ' · ' + b : ''}</small></span><span class="muted small">${d}</span></li>`; }).join('')}</ul>`
+          : '<p class="muted">Suas partidas, batalhas e sessões do infinito aparecem aqui.</p>'}
+        </section>
+      </div>`;
+  }
+
   function render() {
     const keep = focusSnapshot();
     if (Suggest.box) Suggest.close();
@@ -603,16 +725,15 @@
       const sig = (html.match(/data-keep="([^"]*)"/) || [])[1];
       $app.dataset.view = 'login';
       if (!$app.querySelector('section.gate') || !sig || !live.has(sig)) { $app.innerHTML = html; keepLive(live); }
-      Theme.paint(); Volume.paint(); focusRestore(keep); return;
+      paintShell(); Theme.paint(); Volume.paint(); focusRestore(keep); return;
     }
-    $app.innerHTML = ui.settingsOpen ? renderSettings() : ui.avatarId ? renderAvatarEditor() : ui.page === 'chars' ? renderChars() : ui.page === 'inf' ? renderInf() : ({ setup: renderSetup, turn: renderTurn, pick: renderPick, play: renderPlay, result: renderResult, end: renderEnd, battle: renderBattle, 'battle-end': renderBattleEnd }[game.screen] || renderSetup)();
+    $app.innerHTML = ui.settingsOpen ? renderSettings() : ui.avatarId ? renderAvatarEditor() : ui.page === 'home' ? renderHome() : ui.page === 'chars' ? renderChars() : ui.page === 'inf' ? renderInf() : ({ setup: renderSetup, turn: renderTurn, pick: renderPick, play: renderPlay, result: renderResult, end: renderEnd, battle: renderBattle, 'battle-end': renderBattleEnd }[game.screen] || renderSetup)();
     // O iframe do YouTube nunca muda de lugar no DOM (mover recarrega o vídeo); só aparece ou some.
     keepLive(live);
     $ytHolder.classList.toggle('show', !ui.settingsOpen && game.screen === 'play' && !!game.current && game.current.source === 'youtube' && (isDriver() || settings.sound || game.mode === 'video'));
     placeVideo();
     if (game.screen === 'play' && isImageMode()) drawPixel();
-    document.getElementById('net-badge').innerHTML = Net.online ? `Sala na rede${settings.me ? ' · ' + esc(settings.me) : ''}` : '';
-    document.getElementById('version').textContent = VERSION ? 'v' + VERSION : '';
+    paintShell();
     Theme.paint();
     Volume.paint();
     updateLive();
@@ -2227,7 +2348,7 @@
     if (!ui.accMode) ui.accMode = Accounts.list.length ? 'login' : 'create';
     return `
       <section class="card gate">
-        <h1>Bem-vindo ao Adivinha o Som</h1>
+        <h1>Bem-vindo ao <em>NA MOSCA</em></h1>
         <p class="muted">Para jogar, entre na sua conta ou crie uma agora. Ela fica salva no PC de quem hospeda e este aparelho continua conectado nas próximas vezes. É com ela que você entra na sala, ganha XP e aparece no ranking.</p>
         ${loginPanel()}
       </section>`;
@@ -3889,7 +4010,20 @@
   }
 
   const actions = {
-    home() { if (ui.settingsOpen) return actions['close-settings'](); if (ui.avatarId) return actions['close-avatar'](); window.scrollTo(0, 0); },
+    home() {
+      ui.settingsOpen = false; ui.avatarId = null; ui.error = '';
+      if (ui.page === 'inf') infStop();
+      ui.page = 'home'; render(); window.scrollTo(0, 0);
+    },
+    // Menu lateral e barra de baixo: Início, Adivinhar, Batalha, Infinito, Personagens (e "voltar para a partida")
+    nav(el) {
+      const to = el.dataset.to;
+      if (to === 'home') return actions.home();
+      ui.settingsOpen = false; ui.avatarId = null;
+      if (to === 'game') { if (ui.page === 'inf') infStop(); ui.page = null; render(); return window.scrollTo(0, 0); }
+      actions.kind({ dataset: { kind: to } });
+      window.scrollTo(0, 0);
+    },
     settings() { ui.settingsOpen = true; render(); window.scrollTo(0, 0); },
     theme() { Theme.toggle(); },
     'close-settings'() { ui.settingsOpen = false; render(); },
@@ -4077,6 +4211,11 @@
         ui.page = null; return render();
       }
       if (el.dataset.kind === 'chars' || el.dataset.kind === 'inf') { ui.page = el.dataset.kind; if (el.dataset.kind === 'chars') Accounts.load(); return render(); }
+      // Com uma partida (ou batalha) em andamento, o menu leva de volta para ela em vez de trocar o modo no meio
+      if (game.screen !== 'setup' && el.dataset.kind !== game.kind) {
+        toast(game.kind === 'battle' ? 'Tem uma batalha em andamento. Termine ou saia dela para começar outro modo.' : 'Tem uma partida em andamento. Termine ou saia dela para começar outro modo.');
+        ui.page = null; return render();
+      }
       ui.page = null; game.kind = el.dataset.kind; saveGame(); render();
     },
     'battle-start'() { buildBattle(); },
@@ -4302,7 +4441,7 @@
       file.text().then((txt) => {
         let d = null;
         try { d = JSON.parse(txt); } catch (e) { /* inválido */ }
-        if (!d || d.app !== 'adivinha-o-som' || !d.profiles) { ui.backupNote = 'Esse arquivo não é um backup do Adivinha o Som.'; return render(); }
+        if (!d || d.app !== 'adivinha-o-som' || !d.profiles) { ui.backupNote = 'Esse arquivo não é um backup do NA MOSCA (Adivinha o Som).'; return render(); }
         const n = Backup.merge(d.profiles);
         ui.backupNote = n ? `${n} personagem(ns) restaurado(s). Quem já tinha mais XP aqui ficou como estava.` : 'Nada novo nesse backup: aqui já está tudo igual ou com mais XP.';
         Backup.soon(); render();

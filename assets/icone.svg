@@ -1,19 +1,17 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
-  <!-- Adivinha o Som: disco verde-limão com um "?" no selo e ondas de som saindo -->
+  <!-- NA MOSCA: ícone do app. Disco de vinil + alvo + onda sonora que acerta o centro. -->
   <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#1c1c20"/>
-      <stop offset="1" stop-color="#0b0b0c"/>
-    </linearGradient>
+    <radialGradient id="bg" cx=".3" cy=".2" r="1.1"><stop offset="0" stop-color="#1d241b"/><stop offset=".6" stop-color="#0B0D0B"/></radialGradient>
   </defs>
   <rect width="256" height="256" rx="60" fill="url(#bg)"/>
-  <rect x="2" y="2" width="252" height="252" rx="58" fill="none" stroke="#2c2c32" stroke-width="4"/>
-  <circle cx="104" cy="128" r="82" fill="#c6f16d"/>
-  <circle cx="104" cy="128" r="64" fill="none" stroke="#0b0b0c" stroke-opacity=".18" stroke-width="4"/>
-  <circle cx="104" cy="128" r="49" fill="none" stroke="#0b0b0c" stroke-opacity=".18" stroke-width="4"/>
-  <circle cx="104" cy="128" r="35" fill="#0b0b0c"/>
-  <path d="M92 118c0-8 6-14 13-14s13 5 13 12c0 9-12 10-12 20" fill="none" stroke="#c6f16d" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
-  <circle cx="106" cy="149" r="5" fill="#c6f16d"/>
-  <path d="M198 96a48 48 0 0 1 0 64" fill="none" stroke="#c6f16d" stroke-width="12" stroke-linecap="round"/>
-  <path d="M218 76a76 76 0 0 1 0 104" fill="none" stroke="#c6f16d" stroke-opacity=".55" stroke-width="12" stroke-linecap="round"/>
+  <rect x="2" y="2" width="252" height="252" rx="58" fill="none" stroke="#20251F" stroke-width="4"/>
+  <g transform="translate(33.6 33.6) scale(2.95)">
+    <circle cx="32" cy="32" r="30" fill="#C6F16D"/>
+    <circle cx="32" cy="32" r="24" fill="none" stroke="#0B0D0B" stroke-opacity=".22" stroke-width="1.5"/>
+    <circle cx="32" cy="32" r="18.5" fill="none" stroke="#0B0D0B" stroke-opacity=".22" stroke-width="1.5"/>
+    <path d="M44 13.5a24 24 0 0 1 8.5 10" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="2" stroke-linecap="round"/>
+    <circle cx="32" cy="32" r="11" fill="#0B0D0B"/>
+    <path d="M5 32h5l3-7 4 14 4-11 3 6 3-2h5" fill="none" stroke="#0B0D0B" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="32" cy="32" r="4" fill="#C6F16D"/>
+  </g>
 </svg>
