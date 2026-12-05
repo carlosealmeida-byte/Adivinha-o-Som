@@ -101,6 +101,21 @@ func papel(dir string) string {
 	return "host"
 }
 
+// Avisa o "Entrar no Adivinha o Som.cmd" deste computador onde está a pasta do jogo:
+// aberto aqui, ele abre a sala direto em vez de ficar procurando o anfitrião.
+func marcarPasta(dir string) {
+	base := os.Getenv("LOCALAPPDATA")
+	if base == "" {
+		return
+	}
+	pasta := filepath.Join(base, "Adivinha o Som")
+	if strings.HasPrefix(strings.ToLower(dir), strings.ToLower(filepath.Join(pasta, "jogo"))) {
+		return // a cópia que o .cmd baixa para ser anfitrião desta vez não conta
+	}
+	os.MkdirAll(pasta, 0o755)
+	os.WriteFile(filepath.Join(pasta, "pasta-do-jogo.txt"), []byte(dir+"\r\n"), 0o644)
+}
+
 func liberarRede(dir string) {
 	out, _ := exec.Command("netsh", "http", "show", "urlacl", "url=http://+:8080/").Output()
 	if strings.Contains(string(out), "+:8080") {
@@ -137,6 +152,7 @@ func main() {
 		}
 	}
 	if os.Getenv("ADOS_HOSPEDAR") == "" {
+		marcarPasta(dir)
 		criarAtalho(dir, exe)
 		entrar := filepath.Join(dir, "entrar.ps1")
 		if papel(dir) == "convidado" {
