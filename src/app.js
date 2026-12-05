@@ -583,13 +583,31 @@
     if (el && !el.disabled) el.focus({ preventScroll: true });
   }
 
+  // Blocos com data-keep (login e senha) continuam os mesmos elementos entre um desenho e outro:
+  // o que a pessoa digitou não some quando a tela se atualiza sozinha.
+  function liveBlocks() { const m = new Map(); $app.querySelectorAll('[data-keep]').forEach((n) => m.set(n.dataset.keep, n)); return m; }
+  function keepLive(live) {
+    if (!live.size) return;
+    $app.querySelectorAll('[data-keep]').forEach((n) => { const o = live.get(n.dataset.keep); if (o && o !== n) n.replaceWith(o); });
+  }
+
   function render() {
     const keep = focusSnapshot();
     if (Suggest.box) Suggest.close();
     $app.dataset.view = ui.settingsOpen ? 'settings' : ui.avatarId ? 'avatar' : ui.page ? ui.page : (game.screen || 'setup');
-    if (loginGate()) { $app.dataset.view = 'login'; $app.innerHTML = renderLoginGate(); Theme.paint(); Volume.paint(); focusRestore(keep); return; }
+    const live = liveBlocks();
+    if (loginGate()) {
+      // Tela de entrada: só redesenha se mudou algo (aba ou erro). Redesenhar apagava o que estava sendo digitado
+      // e fazia o navegador achar que o login tinha sido enviado (o "Salvar senha?" do nada).
+      const html = renderLoginGate();
+      const sig = (html.match(/data-keep="([^"]*)"/) || [])[1];
+      $app.dataset.view = 'login';
+      if (!$app.querySelector('section.gate') || !sig || !live.has(sig)) { $app.innerHTML = html; keepLive(live); }
+      Theme.paint(); Volume.paint(); focusRestore(keep); return;
+    }
     $app.innerHTML = ui.settingsOpen ? renderSettings() : ui.avatarId ? renderAvatarEditor() : ui.page === 'chars' ? renderChars() : ui.page === 'inf' ? renderInf() : ({ setup: renderSetup, turn: renderTurn, pick: renderPick, play: renderPlay, result: renderResult, end: renderEnd, battle: renderBattle, 'battle-end': renderBattleEnd }[game.screen] || renderSetup)();
     // O iframe do YouTube nunca muda de lugar no DOM (mover recarrega o vídeo); só aparece ou some.
+    keepLive(live);
     $ytHolder.classList.toggle('show', !ui.settingsOpen && game.screen === 'play' && !!game.current && game.current.source === 'youtube' && (isDriver() || settings.sound || game.mode === 'video'));
     placeVideo();
     if (game.screen === 'play' && isImageMode()) drawPixel();
@@ -2161,6 +2179,7 @@
       if (!Accounts.on()) return;
       try {
         const j = await (await fetch('api/contas', { cache: 'no-store', headers: Accounts.headers() })).json();
+        const before = JSON.stringify([Accounts.list, Accounts.me, Accounts.loaded]);
         Accounts.list = j.list || [];
         Accounts.me = j.me || null;
         Accounts.loaded = true;
@@ -2172,7 +2191,7 @@
           Accounts.list.forEach((a) => { if (!getProfile(a.id)) { createProfile(a.name, a.id); made = true; } });
           if (made) { saveProfiles(); saveGame(); }
         }
-        render();
+        if (JSON.stringify([Accounts.list, Accounts.me, Accounts.loaded]) !== before) render(); // a cada 8s: só redesenha se mudou
         ensureJoined();
       } catch (e) { /* servidor antigo ou fora do ar */ }
     },
@@ -2224,14 +2243,14 @@
     }
     const mode = ui.accMode || 'login';
     return `
-      <div class="login">
+      <div class="login" data-keep="login:${mode}:${esc(ui.accError || '')}">
         <div class="seg">
           <button class="${mode === 'login' ? 'on' : ''}" data-action="acc-mode" data-mode="login">Entrar</button>
           <button class="${mode === 'create' ? 'on' : ''}" data-action="acc-mode" data-mode="create">Criar conta</button>
         </div>
-        ${mode === 'create' ? '<input type="text" data-field="acc-name" placeholder="Seu nome" maxlength="24" autocomplete="name">' : ''}
-        <input type="text" data-field="acc-id" placeholder="@usuário" maxlength="18" autocapitalize="none" autocomplete="username" spellcheck="false">
-        <input type="password" data-field="acc-pw" placeholder="Senha" maxlength="100" autocomplete="${mode === 'create' ? 'new-password' : 'current-password'}">
+        ${mode === 'create' ? '<input type="text" id="acc-name" data-field="acc-name" placeholder="Seu nome" maxlength="24" autocomplete="name">' : ''}
+        <input type="text" id="acc-id" data-field="acc-id" placeholder="@usuário" maxlength="18" autocapitalize="none" autocomplete="username" spellcheck="false">
+        <input type="password" id="acc-pw" data-field="acc-pw" placeholder="Senha" maxlength="100" autocomplete="${mode === 'create' ? 'new-password' : 'current-password'}">
         <button class="btn primary" data-action="acc-go">${mode === 'create' ? 'Criar conta' : 'Entrar'}</button>
         ${ui.accError ? `<p class="error">${esc(ui.accError)}</p>` : ''}
         <p class="muted small">A conta fica salva no PC de quem hospeda (pasta dados). Só aparece no ranking quem tem conta, e só você ganha XP com ela.</p>
@@ -2440,7 +2459,7 @@
       return `<select class="user-sel" data-field="user" data-i="${i}" aria-label="Conta de ${esc(pl.name || 'jogador ' + (i + 1))}">
         <option value="" ${!pl.user ? 'selected' : ''}>Sem conta (não ganha XP)</option>
         ${Accounts.list.map((a) => `<option value="${esc(a.id)}" ${pl.user === a.id ? 'selected' : ''} ${used.has(a.id) || (!host && a.id !== Accounts.me) ? 'disabled' : ''}>@${esc(a.id)} · ${esc(a.name)}</option>`).join('')}
-      </select>${auth ? `<span class="row-auth"><input type="password" data-field="row-pw" placeholder="Senha de @${esc(auth.id)}" autocomplete="off"><button class="btn small" data-action="row-auth">OK</button>${auth.err ? `<small class="error">${esc(auth.err)}</small>` : ''}</span>` : ''}`;
+      </select>${auth ? `<span class="row-auth" data-keep="rowpw:${i}:${esc(auth.id)}:${esc(auth.err || '')}"><input type="password" id="row-pw-${i}" data-field="row-pw" placeholder="Senha de @${esc(auth.id)}" autocomplete="off"><button class="btn small" data-action="row-auth">OK</button>${auth.err ? `<small class="error">${esc(auth.err)}</small>` : ''}</span>` : ''}`;
     }
     const eff = effUser(pl);
     const used = new Set(game.players.filter((o) => o !== pl).map(effUser).filter(Boolean));

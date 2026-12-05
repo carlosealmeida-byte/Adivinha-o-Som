@@ -1,5 +1,9 @@
 # Versões
 
+## v1.28.2
+
+- **Entrar na conta não apaga mais o que você digitou**: a tela de entrada se atualizava sozinha a cada poucos segundos e apagava o @usuário e a senha no meio da digitação. Por isso o navegador achava que o login tinha sido enviado e oferecia "Salvar senha?" do nada. Agora os campos ficam como estão até você apertar Entrar. Vale também para a senha pedida na lista de jogadores.
+
 ## v1.28.1
 
 - **O campo do chute não perde mais o foco**: a tela se redesenhava sozinha (relógio, sala na rede, nitidez da capa) e o campo de digitar saía do lugar no meio da palavra. Agora quem está digitando continua no campo, com o cursor onde estava.
